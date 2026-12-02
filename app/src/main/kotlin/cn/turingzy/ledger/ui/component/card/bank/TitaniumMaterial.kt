@@ -89,19 +89,17 @@ private val titaniumGlows = mapOf(
  * 在低版本或预览模式下退化为纯 Compose Canvas 径向渐变模拟。
  *
  * @param preset 钛金属预设类型。
- * @param motion 包含物理倾斜角度与拖拽强度的动效状态。
- * @param tuning 钛金属物理参数。
+ * @param tilt 当前设备倾斜方向。
  * @param modifier 修饰符。
  */
 @Composable
 internal fun TitaniumMaterial(
     preset: TitaniumPreset,
-    motion: State<TitaniumMotion>,
-    tuning: TitaniumCardTuning,
+    tilt: State<Offset>,
     modifier: Modifier,
 ) {
     if (Build.VERSION.SDK_INT >= 33 && !LocalInspectionMode.current) {
-        TitaniumShaderSurface(preset, motion, tuning, modifier)
+        TitaniumShaderSurface(preset, tilt, modifier)
     } else {
         Canvas(modifier.drawWithCache {
             val glows = titaniumGlows.getValue(preset).map { glow ->
@@ -114,11 +112,11 @@ internal fun TitaniumMaterial(
             }
             onDrawBehind {
                 drawRect(preset.base)
-                val (angle, dragStrength) = motion.value
+                val angle = tilt.value
                 scale(1.06f) {
                     translate(
-                        angle.x * size.width * (.023f + .095f * dragStrength),
-                        angle.y * size.height * (.023f + .080f * dragStrength),
+                        angle.x * size.width * .023f,
+                        angle.y * size.height * .023f,
                     ) {
                         glows.forEach {
                             drawRect(it, topLeft = Offset(-size.width, -size.height), size = size * 3f)
@@ -137,11 +135,10 @@ internal fun TitaniumMaterial(
 @Composable
 private fun TitaniumShaderSurface(
     preset: TitaniumPreset,
-    motion: State<TitaniumMotion>,
-    tuning: TitaniumCardTuning,
+    tilt: State<Offset>,
     modifier: Modifier,
 ) {
-    val shader = remember(preset, tuning.shaderDragBandStrength, tuning.shaderDragCoreStrength) {
+    val shader = remember(preset) {
         val glows = titaniumGlows.getValue(preset)
         val source = buildString {
             appendLine(lightingUniforms)
@@ -153,7 +150,7 @@ private fun TitaniumShaderSurface(
                 "color = mix(color, float3(glowColor$i.rgb), glow(uv, glowPosition$i));"
             }))
         }
-        titaniumLightingShader(source, tuning).apply {
+        RuntimeShader(source).apply {
             setColorUniform("baseColor", preset.base.toAndroidColor())
             glows.forEachIndexed { i, glow ->
                 setColorUniform("glowColor$i", glow.color.toAndroidColor())
@@ -164,7 +161,7 @@ private fun TitaniumShaderSurface(
     }
     val brush = remember(shader) { ShaderBrush(shader) }
     Canvas(modifier) {
-        shader.updateLighting(size.width, size.height, motion.value)
+        shader.updateLighting(size.width, size.height, tilt.value)
         drawRect(brush)
     }
 }
@@ -174,21 +171,19 @@ private fun Color.toAndroidColor() = android.graphics.Color.valueOf(red, green, 
 /**
  * 为自定义背景图片添加物理光照反射 [RenderEffect] 的修饰符。
  *
- * @param motion 倾斜与拖拽动效状态。
- * @param tuning 物理调节参数。
+ * @param tilt 当前设备倾斜方向。
  */
 @RequiresApi(33)
 @Composable
 internal fun Modifier.titaniumImageReflection(
-    motion: State<TitaniumMotion>,
-    tuning: TitaniumCardTuning,
+    tilt: State<Offset>,
 ): Modifier {
-    val shader = remember(tuning.shaderDragBandStrength, tuning.shaderDragCoreStrength) {
-        titaniumLightingShader("$lightingUniforms\n$imageReflectionShader", tuning)
+    val shader = remember {
+        RuntimeShader("$lightingUniforms\n$imageReflectionShader")
     }
     return graphicsLayer {
         if (size.width > 0f && size.height > 0f) {
-            shader.updateLighting(size.width, size.height, motion.value)
+            shader.updateLighting(size.width, size.height, tilt.value)
             renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "image").asComposeRenderEffect()
         }
     }
@@ -199,14 +194,12 @@ internal fun Modifier.titaniumImageReflection(
  *
  * 使用线性渐变矩形跟随倾斜角度平移，模拟金属光泽滑过的视觉反馈。
  *
- * @param motion 倾斜动效状态。
- * @param tuning 调节参数。
+ * @param tilt 当前设备倾斜方向。
  * @param modifier 修饰符。
  */
 @Composable
 internal fun TitaniumFallbackReflection(
-    motion: State<TitaniumMotion>,
-    tuning: TitaniumCardTuning,
+    tilt: State<Offset>,
     modifier: Modifier,
 ) {
     Canvas(modifier.drawWithCache {
@@ -222,13 +215,13 @@ internal fun TitaniumFallbackReflection(
             end = Offset(size.width * .76f, size.height * .65f),
         )
         onDrawBehind {
-            val (angle, dragStrength) = motion.value
+            val angle = tilt.value
             translate(angle.x * size.width * .55f, angle.y * size.height * .46f) {
                 drawRect(
                     band,
                     topLeft = Offset(-size.width, -size.height),
                     size = size * 3f,
-                    alpha = (.1875f + tuning.fallbackDragHighlightBoost * dragStrength).coerceIn(0f, 1f),
+                    alpha = .1875f,
                 )
             }
         }
@@ -236,44 +229,25 @@ internal fun TitaniumFallbackReflection(
 }
 
 /**
- * 创建并配置光照计算所需的 [RuntimeShader]。
- */
-@RequiresApi(33)
-private fun titaniumLightingShader(source: String, tuning: TitaniumCardTuning): RuntimeShader =
-    RuntimeShader(source).apply {
-        setFloatUniform("dragHighlight", tuning.shaderDragBandStrength, tuning.shaderDragCoreStrength)
-    }
-
-/**
  * 将当前视口尺寸与动态倾斜物理数据更新至着色器 uniform 变量中。
  */
 @RequiresApi(33)
-private fun RuntimeShader.updateLighting(width: Float, height: Float, motion: TitaniumMotion) {
+private fun RuntimeShader.updateLighting(width: Float, height: Float, tilt: Offset) {
     setFloatUniform("resolution", width, height)
-    setFloatUniform("tilt", motion.tilt.x, motion.tilt.y)
-    setFloatUniform("dragStrength", motion.dragStrength)
+    setFloatUniform("tilt", tilt.x, tilt.y)
 }
 
 private const val lightingUniforms = """
 uniform float2 resolution;
 uniform float2 tilt;
-uniform float dragStrength;
-uniform float2 dragHighlight;
 
-float2 reflection(float2 uv) {
-    float2 normal = normalize(float2(.85, .49 + tilt.y * (.28 + .25 * dragStrength)));
-    float travel = mix(.62 * tilt.x + .34 * tilt.y, .47 * tilt.x + .29 * tilt.y, dragStrength);
+float reflection(float2 uv) {
+    float2 normal = normalize(float2(.85, .49 + tilt.y * .28));
+    float travel = .62 * tilt.x + .34 * tilt.y;
     float d = dot(uv - .5, normal) - travel;
     float band = exp(-d * d * 42.);
     float ambient = .035 + .13 * min(length(tilt), 1.);
-    if (dragStrength <= 0.) return float2(band * ambient, 0.);
-
-    float core = exp(-d * d * 112.);
-    float strength = mix(ambient, dragHighlight.x, dragStrength);
-    float light = clamp(band * strength + core * dragHighlight.y * dragStrength, 0., 1.);
-    float shoulder = d - .22;
-    float shadow = exp(-shoulder * shoulder * 72.) * .13 * dragStrength;
-    return float2(light, shadow);
+    return band * ambient;
 }
 """
 
@@ -295,7 +269,7 @@ float glow(float2 uv, float3 pool) {
 
 half4 main(float2 position) {
     float2 face = position / resolution;
-    float2 uv = face - tilt * (float2(.045, .035) + dragStrength * float2(.085, .075));
+    float2 uv = face - tilt * float2(.045, .035);
     float3 color = float3(baseColor.rgb);
     APPLY_GLOWS
 
@@ -323,8 +297,8 @@ half4 main(float2 position) {
         sand = grain * .016 + brush * smoothstep(1., 5., radiusPx);
     }
     color = clamp(color + sand, 0., 1.);
-    float2 light = reflection(face);
-    color = mix(color * (1. - light.y), float3(1., .98, .95), light.x);
+    float light = reflection(face);
+    color = mix(color, float3(1., .98, .95), light);
     return half4(half3(color), 1.);
 }
 """
@@ -334,8 +308,8 @@ uniform shader image;
 
 half4 main(float2 position) {
     half4 sampleColor = image.eval(position);
-    half2 light = half2(reflection(position / resolution));
+    half light = half(reflection(position / resolution));
     half3 reflected = half3(1., .98, .95) * sampleColor.a;
-    return half4(mix(sampleColor.rgb * (1. - light.y), reflected, light.x), sampleColor.a);
+    return half4(mix(sampleColor.rgb, reflected, light), sampleColor.a);
 }
 """

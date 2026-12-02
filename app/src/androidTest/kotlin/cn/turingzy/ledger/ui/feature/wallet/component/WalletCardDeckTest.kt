@@ -1,11 +1,13 @@
 package cn.turingzy.ledger.ui.feature.wallet.component
 
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -21,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.account.AccountWithTemplate
+import cn.turingzy.ledger.ui.component.card.bank.BankCardAspectRatio
+import cn.turingzy.ledger.ui.component.card.bank.TitaniumBankCard
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -29,16 +33,30 @@ import org.junit.Test
 class WalletCardDeckTest {
     @get:Rule val compose = createComposeRule()
 
-    private val cash = AccountWithTemplate(Account(1L, "现金", AccountType.CASH), null)
+    private val cash = AccountWithTemplate(Account(1L, "现金", AccountType.WALLET), null)
     private val bank = AccountWithTemplate(Account(2L, "银行卡", AccountType.DEBIT), null)
 
-    @Test fun singleAccountUsesTheFullWidthWithoutAClickAction() {
+    @Test fun thumbnailUsesTheSameAspectRatioAsTheFullCard() {
         compose.setContent {
             LedgerTheme {
-                SwipeableBankCardDeck(listOf(cash), Modifier.width(280.dp))
+                TitaniumBankCard(null, Modifier.width(54.dp).testTag("thumbnail"), thumbnail = true)
             }
         }
-        compose.onNodeWithContentDescription("现金").assertWidthIsEqualTo(280.dp).assert(!hasClickAction())
+        compose.onNodeWithTag("thumbnail")
+            .assertWidthIsEqualTo(54.dp)
+            .assertHeightIsEqualTo(54.dp / BankCardAspectRatio)
+    }
+
+    @Test fun singleAccountCapsItsWidthAndPreservesTheCardRatio() {
+        compose.setContent {
+            LedgerTheme {
+                SwipeableBankCardDeck(listOf(cash), Modifier.requiredWidth(420.dp))
+            }
+        }
+        compose.onNodeWithContentDescription("现金")
+            .assertWidthIsEqualTo(312.dp)
+            .assertHeightIsEqualTo(312.dp / BankCardAspectRatio)
+            .assert(!hasClickAction())
     }
 
     @Test fun twoAccountsReserveEdgesAndLoopInBothDirections() {
@@ -58,7 +76,7 @@ class WalletCardDeckTest {
         assertEquals(singleBounds.bottom - singleBounds.top, stackBounds.bottom - stackBounds.top)
         val cashCard = compose.onNodeWithContentDescription("现金")
         val bankCard = compose.onNodeWithContentDescription("银行卡")
-        cashCard.assertWidthIsEqualTo(248.dp)
+        cashCard.assertWidthIsEqualTo(248.dp).assertHeightIsEqualTo(248.dp / BankCardAspectRatio)
         bankCard.assertDoesNotExist()
 
         deck.performTouchInput { swipeLeft() }

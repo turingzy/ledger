@@ -76,7 +76,7 @@ class BillActionPickerTest {
         compose.setContent {
             LedgerTheme {
                 picker.Sheet(
-                    accounts = listOf(AccountWithTemplate(Account(id = 1L, name = "现金", type = AccountType.CASH))),
+                    accounts = listOf(AccountWithTemplate(Account(id = 1L, name = "现金", type = AccountType.WALLET))),
                     categories = categories,
                     accountCount = { 1 },
                     categoryCount = { 1 },

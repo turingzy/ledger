@@ -50,7 +50,8 @@ class BottomBarContentPaddingTest {
     }
 
     @Test fun walletViewportReachesBottomEvenWithShortContent() {
-        show { WalletContent(WalletUiState.Success(0L, 0L, emptyList()), {}, {}, Modifier.testTag("page")) }
+        val state = WalletUiState.Success(accounts = emptyList(), totals = WalletCurrencyTotals("CNY"))
+        show { WalletContent(state, {}, {}, Modifier.testTag("page")) }
         assertViewportReachesBottom()
     }
 

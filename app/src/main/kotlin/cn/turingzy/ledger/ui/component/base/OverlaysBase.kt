@@ -1,10 +1,14 @@
 package cn.turingzy.ledger.ui.component.base
 
 import android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
@@ -47,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -59,12 +64,14 @@ import kotlinx.coroutines.launch
  *
  * @param onDismissRequest 请求关闭弹窗时的回调。
  * @param modifier 应用于弹窗内部内容容器的修饰符。
+ * @param fullScreen 是否由内容页管理全屏布局及系统安全区。
  * @param content 弹窗内容插槽。
  */
 @Composable
 fun DialogWindowBase(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    fullScreen: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Dialog(
@@ -81,7 +88,7 @@ fun DialogWindowBase(
             }
         }
         Box(
-            modifier.dialogBounds(),
+            if (fullScreen) modifier.fillMaxSize() else modifier.dialogBounds(),
         ) {
             content()
         }
@@ -310,9 +317,18 @@ internal fun DialogActions(
     }
 }
 
-/**
- * 在输入法（软键盘）弹出期间保持底部抽屉锚点稳定的布局修饰符。
- */
+/** 表单自行处理键盘边距时，避免系统移动或缩小宿主窗口，离开后恢复原模式。 */
+@Composable
+internal fun KeepActivityWindowStationaryDuringIme() {
+    val window = LocalActivity.current?.window ?: return
+    LifecycleResumeEffect(window) {
+        val previousMode = window.attributes.softInputMode
+        window.setSoftInputMode((previousMode and SOFT_INPUT_MASK_ADJUST.inv()) or SOFT_INPUT_ADJUST_NOTHING)
+        onPauseOrDispose { window.setSoftInputMode(previousMode) }
+    }
+}
+
+/** 在输入法（软键盘）弹出期间保持底部抽屉锚点稳定的布局修饰符。 */
 internal fun Modifier.keepSheetAnchorDuringIme(): Modifier = composed {
     val imeInsets = WindowInsets.ime
     Modifier.layout { measurable, constraints ->

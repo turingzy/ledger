@@ -18,7 +18,7 @@ import org.junit.Test
 
 class LedgerBackupValidatorTest {
     private val bills = LedgerBillSnapshot(
-        accounts = listOf(Account(1, "现金", AccountType.CASH, initialBalance = 10000, currentBalance = 9999)),
+        accounts = listOf(Account(1, "现金", AccountType.WALLET, initialBalance = 10000, currentBalance = 9999)),
         transactions = listOf(Transaction(1, TransactionType.EXPENSE, 1, 1, categoryId = 1, transactionTime = 1000)),
         categories = listOf(Category(1, "餐饮", CategoryType.EXPENSE, 1)),
         icons = listOf(Icon(1, "food", "餐饮", "res://food")), templates = emptyList(),

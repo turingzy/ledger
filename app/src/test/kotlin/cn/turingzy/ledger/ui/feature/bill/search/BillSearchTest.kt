@@ -100,7 +100,7 @@ class BillSearchTest {
             Transaction(id = id, type = if (target == null) TransactionType.EXPENSE else TransactionType.TRANSFER,
                 amount = amount, accountId = account, categoryId = 1, transactionTime = time, toAccountId = target,
                 baseCurrency = primaryAmount?.let { "CNY" }, baseAmount = primaryAmount),
-            Account(id = account, name = "Account", type = AccountType.CASH, currency = currency),
+            Account(id = account, name = "Account", type = AccountType.WALLET, currency = currency),
             category = CategoryWithIcon(Category(id = 1, name = "Food", type = CategoryType.EXPENSE, iconId = 1),
                 Icon(id = 1, keyName = "food", displayName = "Food", iconUri = "res://")),
         )

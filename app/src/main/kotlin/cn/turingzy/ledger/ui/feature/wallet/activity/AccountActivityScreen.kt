@@ -19,6 +19,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -91,6 +92,9 @@ internal fun AccountActivityContent(
 ) {
     val account = state?.account
     val list = rememberLazyListState()
+    val scrolled by remember(list) {
+        derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 }
+    }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
     var anchor by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
@@ -106,7 +110,7 @@ internal fun AccountActivityContent(
         title = account?.name ?: stringResource(R.string.ui_account),
         onBack = onBack,
         closeInsteadOfBack = true,
-        scrolled = list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0,
+        scrolled = scrolled,
     ) { pagePadding ->
         val spacing = LedgerStyle.spacing
         LazyColumn(
@@ -186,6 +190,7 @@ private fun AccountPeriodControls(
                 modifier = Modifier.weight(1f, fill = false).height(PeriodPickerPillHeight),
                 description = stringResource(if (month) R.string.ui_select_month else R.string.ui_select_year),
                 trailingIcon = MaterialSymbols.DateRange,
+                tabularDigits = month,
             )
             PeriodNavigationArrow(false, { onStep(-1L) })
             PeriodNavigationArrow(true, { onStep(1L) })

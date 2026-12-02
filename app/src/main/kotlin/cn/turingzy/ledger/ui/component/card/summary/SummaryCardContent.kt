@@ -1,9 +1,7 @@
 package cn.turingzy.ledger.ui.component.card.summary
 
-import cn.turingzy.ledger.ui.component.MaterialSymbols
 import cn.turingzy.ledger.ui.component.biz.currencySymbolBiz
 import cn.turingzy.ledger.ui.theme.LedgerStyle
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -88,13 +85,10 @@ fun SummaryCardContent(
                         ),
                     ),
                 )
-                SummaryCardIconButton(
-                    imageVector = if (amountsHidden) MaterialSymbols.VisibilityOff else MaterialSymbols.Visibility,
+                SummaryCardVisibilityButton(
+                    hidden = amountsHidden,
                     contentDescription = if (amountsHidden) textResources.getString(cn.turingzy.ledger.R.string.ui_show_amounts) else textResources.getString(cn.turingzy.ledger.R.string.ui_hide_amounts),
                     onClick = onToggleAmounts,
-                    modifier = Modifier.size(LedgerStyle.icons.default),
-                    containerColor = Color.Transparent,
-                    iconSize = LedgerStyle.icons.small,
                 )
             }
             Spacer(modifier = Modifier.height(2.dp))

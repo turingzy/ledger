@@ -4,11 +4,16 @@ import cn.turingzy.ledger.ui.feature.wallet.sheet.accountCurrencyCodes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cn.turingzy.ledger.data.repository.account.CardTemplateRepository
-import cn.turingzy.ledger.data.repository.transaction.TransactionRepository
 import cn.turingzy.ledger.data.repository.account.AccountRepository
+import cn.turingzy.ledger.data.repository.currency.CurrencyRepository
+import cn.turingzy.ledger.data.repository.transaction.TransactionRepository
 import cn.turingzy.ledger.model.account.Account
+import cn.turingzy.ledger.model.account.CardTemplate
+import cn.turingzy.ledger.data.repository.settings.SettingsDataRepository
+import kotlinx.coroutines.flow.first
 import cn.turingzy.ledger.model.currency.primaryAmount
 import cn.turingzy.ledger.model.currency.primaryBalance
+import cn.turingzy.ledger.model.transaction.TransactionType
 import cn.turingzy.ledger.di.Dispatcher
 import cn.turingzy.ledger.di.LedgerDispatchers
 import kotlinx.coroutines.CancellationException
@@ -37,7 +42,8 @@ class WalletViewModel @Inject constructor(
     private val cardTemplateRepository: CardTemplateRepository,
     @Dispatcher(LedgerDispatchers.Default) private val defaultDispatcher: CoroutineDispatcher,
     private val transactionRepository: TransactionRepository,
-    private val currencies: cn.turingzy.ledger.data.repository.currency.CurrencyRepository,
+    private val currencies: CurrencyRepository,
+    private val settingsDataRepository: SettingsDataRepository,
 ) : ViewModel() {
 
     init {
@@ -47,7 +53,7 @@ class WalletViewModel @Inject constructor(
     }
 
     /**
-     * 钱包页面 UI 状态流，订阅时保持活跃并在退火 5 秒后超时。
+     * 钱包页面 UI 状态流，最后一个订阅取消后保留上游 5 秒。
      */
     val uiState: StateFlow<WalletUiState> = combine(
         accountRepository.getAccountsStream(includeCardDetails = true),
@@ -55,14 +61,14 @@ class WalletViewModel @Inject constructor(
         transactionRepository.getTransactionsBetween(Long.MIN_VALUE, Long.MAX_VALUE),
         currencies.selection,
     ) { accounts, templates, transactions, selection ->
-        val totals = walletCurrencyTotals(accounts, transactions, selection.currency)
-        val primary = totals.first()
-
+        val currency = selection.currency
+        val assetsAvailable = accounts.all { !it.account.includeInTotal || it.account.primaryBalance(currency) != null }
+        val transactionsAvailable = transactions.all {
+            it.transaction.type == TransactionType.TRANSFER || it.primaryAmount(currency) != null
+        }
         WalletUiState.Success(
-            totalAsset = primary.assets,
-            amountsAvailable = accounts.filter { it.account.includeInTotal }.all { it.account.primaryBalance(selection.currency) != null } && transactions.filter { it.transaction.type != cn.turingzy.ledger.model.transaction.TransactionType.TRANSFER }.all { it.primaryAmount(selection.currency) != null },
-            totalDebt = primary.creditBalance,
-            currencyTotals = totals,
+            amountsAvailable = assetsAvailable && transactionsAvailable,
+            totals = walletCurrencyTotals(accounts, transactions, currency),
             accounts = accounts,
             templates = templates,
         )
@@ -74,6 +80,19 @@ class WalletViewModel @Inject constructor(
 
     /** 保存已通过表单校验的新账户和银行卡信息。 */
     fun createAccount(account: Account) = saveAccount { accountRepository.createAccount(account) }
+
+    /** 创建卡面后等钱包模板列表刷新，确保新卡面可立即应用。 */
+    suspend fun createCardFace(template: CardTemplate): Long? {
+        val id = try {
+            settingsDataRepository.saveTemplate(template.copy(id = 0L))
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            return null
+        }
+        uiState.first { state -> state is WalletUiState.Success && state.templates.any { it.id == id } }
+        return id
+    }
 
     /** 更新账户属性和银行卡信息，保留当前余额。 */
     fun updateAccountInfo(account: Account) = saveAccount { accountRepository.updateAccountInfo(account) }
@@ -92,18 +111,6 @@ class WalletViewModel @Inject constructor(
             } catch (_: Exception) {
                 _accountSaveErrors.emit(Unit)
             }
-        }
-    }
-
-    /**
-     * 调整指定账户的当前余额，并自动生成余额校准记录。
-     *
-     * @param accountId 目标账户 ID
-     * @param newBalance 调整后的新余额（单位：分）
-     */
-    fun adjustBalance(accountId: Long, newBalance: Long) {
-        viewModelScope.launch {
-            accountRepository.adjustBalance(accountId, newBalance)
         }
     }
 

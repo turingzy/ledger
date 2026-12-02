@@ -29,8 +29,8 @@ internal val accountCurrencyCodes: Set<String> by lazy {
  * 封装各字段的原始输入值并提供校验与转换逻辑。
  *
  * @property name 输入的账户名称
- * @property type 选中的账户类型（储蓄卡、信用卡、电子钱包、现金）
- * @property balance 输入的期初余额/负债金额字符串
+ * @property type 选中的账户类型（储蓄卡、信用卡、数字钱包）
+ * @property balance 输入的初始余额字符串
  * @property cardNumber 输入的银行卡号或尾号字符串
  * @property currency 选中的币种代码（如 "CNY"）
  * @property templateId 选中的卡面模板 ID
@@ -45,7 +45,6 @@ internal data class AccountFormInput(
     val templateId: Long? = null,
     val includeInTotal: Boolean = true,
     val cardExpiry: String = "",
-    val cardSecurityCode: String = "",
 ) {
     /** 将输入的余额文本解析为分单位金额；为空时默认为 0，格式不合法时返回 null */
     val balanceCents: Long?
@@ -69,15 +68,17 @@ internal data class AccountFormInput(
             (number.length == 4 || number.length in 12..19) && number.all { it in '0'..'9' }
         } ?: true
 
-    /** 有效期采用 MM/YY，安全码允许 3 或 4 位数字，两者都可留空。 */
+    /** 详情新填的卡号必须为 13 至 19 位，已保存的旧卡号或四位尾号可随原账户保留。 */
+    fun cardNumberValidForDetails(original: Account): Boolean {
+        val number = normalizedCardNumber ?: return true
+        val oldNumber = (original.cardDetails?.number ?: original.cardNumber).orEmpty()
+            .filterNot { it.isWhitespace() || it == '-' }
+        return cardNumberValid && (number.length in 13..19 || number == oldNumber)
+    }
+
+    /** 有效期采用 MM/YY，也可留空。 */
     val expiryValid: Boolean
         get() = !isBankCard || cardExpiry.isBlank() || cardExpiry.matches(Regex("(0[1-9]|1[0-2])/[0-9]{2}"))
-    val securityCodeValid: Boolean
-        get() = !isBankCard || cardSecurityCode.isBlank() || cardSecurityCode.matches(Regex("[0-9]{3,4}"))
-
-    /** 账户已命名，且已填写的卡号格式有效时允许选择卡面。 */
-    val canSelectCardFace: Boolean
-        get() = name.isNotBlank() && cardNumberValid
 
     /**
      * 校验当前输入并构建新的 [Account] 对象；校验失败时返回 null。
@@ -86,14 +87,13 @@ internal data class AccountFormInput(
      * @return 构建成功的新账户对象，或 null
      */
     fun toAccountOrNull(templates: List<CardTemplate>): Account? {
-        if (name.isBlank() || currencyCode !in accountCurrencyCodes || !cardNumberValid || !expiryValid || !securityCodeValid) return null
+        if (name.isBlank() || currencyCode !in accountCurrencyCodes || !cardNumberValid || !expiryValid) return null
         if (templateId != null && templates.none { it.id == templateId && !it.isDeleted }) return null
         val initialBalance = balanceCents ?: return null
         val number = normalizedCardNumber
         val details = BankCardDetails(
             number = number?.takeIf { it.length > 4 },
             expiry = cardExpiry.takeIf { isBankCard && it.isNotBlank() },
-            securityCode = cardSecurityCode.takeIf { isBankCard && it.isNotBlank() },
         )
         return Account(
             name = name.trim(),
@@ -103,7 +103,7 @@ internal data class AccountFormInput(
             currency = currencyCode,
             templateId = templateId,
             cardNumber = number?.takeLast(4),
-            cardDetails = details.takeIf { it.number != null || it.expiry != null || it.securityCode != null },
+            cardDetails = details.takeIf { it.number != null || it.expiry != null },
             includeInTotal = includeInTotal,
         )
     }
@@ -119,12 +119,16 @@ internal data class AccountFormInput(
         val newTemplateId = templateId.takeUnless { it == original.templateId }
         val edited = copy(currency = original.currency, balance = "", templateId = newTemplateId)
             .toAccountOrNull(templates) ?: return null
+        // 表单已移除安全码，修改其他字段时保留已存数据。
+        val securityCode = original.cardDetails?.securityCode?.takeIf { edited.type.isBankCard }
+        val cardDetails = if (securityCode == null) edited.cardDetails
+            else (edited.cardDetails ?: BankCardDetails()).copy(securityCode = securityCode)
         return original.copy(
             name = edited.name,
             type = edited.type,
             templateId = templateId,
             cardNumber = edited.cardNumber,
-            cardDetails = edited.cardDetails,
+            cardDetails = cardDetails,
             includeInTotal = edited.includeInTotal,
         )
     }

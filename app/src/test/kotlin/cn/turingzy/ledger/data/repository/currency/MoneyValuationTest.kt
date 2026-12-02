@@ -19,8 +19,8 @@ class MoneyValuationTest {
     private val database: LedgerDatabase = mockk(relaxed = true)
     private val rates: ExchangeRateRepository = mockk()
     private val valuation = MoneyValuation(database, rates)
-    private val usd = Account(1, "美元", AccountType.CASH, currency = "USD")
-    private val cny = Account(2, "人民币", AccountType.CASH)
+    private val usd = Account(1, "美元", AccountType.WALLET, currency = "USD")
+    private val cny = Account(2, "人民币", AccountType.WALLET)
     private val transaction = Transaction(type = TransactionType.EXPENSE, amount = 10000L, accountId = 1, categoryId = 1,
         transactionTime = Instant.parse("2026-01-02T12:00:00Z").toEpochMilli())
 

@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
@@ -36,6 +37,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.component.MaterialSymbols
+import cn.turingzy.ledger.ui.interaction.uiClickable
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 
 /**
@@ -50,6 +52,7 @@ import cn.turingzy.ledger.ui.theme.LedgerStyle
  * @param error 错误提示文本，为 null 时不显示。
  * @param isError 是否使用错误色。跨字段校验可在组下显示统一提示。
  * @param onClick 可选的点击事件回调，传入时使整个外框可点击。
+ * @param underlined 是否以独立标签与底部细线展示。
  * @param content 字段内部行内容插槽。
  */
 @Composable
@@ -61,6 +64,7 @@ fun FormFieldFrameBase(
     error: String? = null,
     isError: Boolean = error != null,
     onClick: (() -> Unit)? = null,
+    underlined: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -79,26 +83,40 @@ fun FormFieldFrameBase(
         if (!enabled) disabled()
         if (error != null && enabled) this.error(error)
     }) {
-        Box(Modifier.fillMaxWidth().padding(top = LedgerStyle.dimensions.fieldLabelOffset)) {
+        if (underlined) {
+            Text(label, style = LedgerStyle.typography.cardTitle, color = labelColor)
+            val valueModifier = Modifier.fillMaxWidth().heightIn(min = LedgerStyle.dimensions.compactIconButton)
             Row(
-                Modifier.fillMaxWidth().height(LedgerStyle.dimensions.rowMinHeight)
-                    .border(LedgerStyle.dimensions.formBorderThickness, borderColor, LedgerStyle.shapes.field)
-                    .then(if (onClick == null) Modifier else Modifier.clickable(
-                        enabled = enabled, interactionSource = remember { MutableInteractionSource() },
-                        indication = null, onClick = onClick,
-                    ))
-                    .padding(horizontal = LedgerStyle.spacing.large),
+                modifier = if (onClick == null) valueModifier else valueModifier.clip(LedgerStyle.shapes.control)
+                    .uiClickable(enabled = enabled, showPressFeedback = false, onClick = onClick),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium),
                 content = content,
             )
-            Text(
-                label,
-                Modifier.align(Alignment.TopStart).offset(x = LedgerStyle.spacing.large, y = -LedgerStyle.dimensions.fieldLabelOffset)
-                    .background(labelBackground).padding(horizontal = LedgerStyle.spacing.extraSmall),
-                style = MaterialTheme.typography.bodyMedium,
-                color = labelColor,
-            )
+            DividerBase()
+        } else {
+            Box(Modifier.fillMaxWidth().padding(top = LedgerStyle.dimensions.fieldLabelOffset)) {
+                Row(
+                    Modifier.fillMaxWidth().height(LedgerStyle.dimensions.rowMinHeight)
+                        .clip(LedgerStyle.shapes.field)
+                        .border(LedgerStyle.dimensions.formBorderThickness, borderColor, LedgerStyle.shapes.field)
+                        .then(if (onClick == null) Modifier else Modifier.clickable(
+                            enabled = enabled, interactionSource = remember { MutableInteractionSource() },
+                            indication = null, onClick = onClick,
+                        ))
+                        .padding(horizontal = LedgerStyle.spacing.large),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium),
+                    content = content,
+                )
+                Text(
+                    label,
+                    Modifier.align(Alignment.TopStart).offset(x = LedgerStyle.spacing.large, y = -LedgerStyle.dimensions.fieldLabelOffset)
+                        .background(labelBackground).padding(horizontal = LedgerStyle.spacing.extraSmall),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = labelColor,
+                )
+            }
         }
         if (error != null && enabled) {
             Text(error, Modifier.padding(start = LedgerStyle.spacing.large, top = LedgerStyle.spacing.extraSmall), style = MaterialTheme.typography.labelSmall, color = colors.error)

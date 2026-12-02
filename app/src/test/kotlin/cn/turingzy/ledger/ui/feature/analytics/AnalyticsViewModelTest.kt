@@ -365,7 +365,7 @@ class AnalyticsViewModelTest {
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(emptyList())
         fun rows(income: Long, expense: Long) = listOf(TransactionType.INCOME to income, TransactionType.EXPENSE to expense).mapIndexed { index, (type, amount) ->
             TransactionDetail(Transaction(id = index.toLong() + 1, type = type, amount = amount, accountId = 1, categoryId = 1, transactionTime = 1),
-                Account(id = 1, name = "账户", type = AccountType.CASH), category = CategoryWithIcon(
+                Account(id = 1, name = "账户", type = AccountType.WALLET), category = CategoryWithIcon(
                     Category(1, "分类", CategoryType.valueOf(type.name), 1), Icon(1, "test", "分类", "res://")))
         }
         coEvery { transactionRepository.getTransactionsBetween(januaryStart, januaryEnd, "CNY") } returns flowOf(rows(20000L, 12000L))

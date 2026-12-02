@@ -19,7 +19,7 @@ import cn.turingzy.ledger.ui.theme.LedgerStyle
 /**
  * 账户徽标图标组件。
  *
- * 根据账户类型（储蓄卡、信用卡、钱包、现金）及名称特征（如支付宝、微信）呈现对应的 Material Symbols 图标与专属底色。
+ * 根据账户类型（储蓄卡、信用卡、数字钱包）及名称特征（如支付宝、微信）呈现对应的 Material Symbols 图标与专属底色。
  *
  * @param account 待展示的账户对象。
  * @param modifier 应用于图标容器的修饰符。
@@ -31,13 +31,11 @@ fun AccountIconBiz(account: Account, modifier: Modifier = Modifier) {
         AccountAccent.Primary -> colors.accountDebit
         AccountAccent.Income -> colors.accountWallet
         AccountAccent.Credit -> colors.accountCredit
-        AccountAccent.Cash -> colors.accountCash
     }
     val icon = when (account.type) {
         AccountType.DEBIT -> MaterialSymbols.AccountBalance
         AccountType.CREDIT -> MaterialSymbols.Contactless
         AccountType.WALLET -> MaterialSymbols.AccountBalanceWallet
-        AccountType.CASH -> MaterialSymbols.Payments
     }
     Box(
         modifier.size(LedgerStyle.dimensions.compactIconButton).clip(LedgerStyle.shapes.pill).background(background),
@@ -57,8 +55,6 @@ internal enum class AccountAccent {
     Income,
     /** 信用卡色调（如橙色/紫色）。 */
     Credit,
-    /** 现金色调（如黄色/棕色）。 */
-    Cash,
 }
 
 /**
@@ -71,7 +67,6 @@ internal fun Account.displayAccent(): AccountAccent = when {
     name.contains("微信") -> AccountAccent.Income
     type == AccountType.DEBIT -> AccountAccent.Primary
     type == AccountType.CREDIT -> AccountAccent.Credit
-    type == AccountType.CASH -> AccountAccent.Cash
     else -> AccountAccent.Income
 }
 

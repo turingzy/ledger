@@ -21,7 +21,6 @@
   <string name="ui_use_accounts_from_the_file">Use accounts from the file</string>
   <string name="ui_save_rule">Save rule</string>
   <string name="ui_save_account">Save account</string>
-  <string name="ui_enter_an_account_name_first">Enter an account name first</string>
   <string name="ui_all">All</string>
   <string name="ui_all_transactions">All transactions</string>
   <string name="ui_sat">Sat</string>
@@ -39,7 +38,6 @@
   <string name="ui_category_breakdown">Category breakdown</string>
   <string name="ui_minute">Minute</string>
   <string name="ui_opening_balance">Opening balance</string>
-  <string name="ui_opening_debt">Opening debt</string>
   <string name="ui_delete_card_design">Delete card design</string>
   <string name="ui_delete_last_digit">Delete last digit</string>
   <string name="ui_delete_rule">Delete rule</string>
@@ -93,16 +91,16 @@
   <string name="ui_less">Less</string>
   <string name="wallet_card_number">Card number</string>
   <string name="wallet_card_expiry">Expiry date</string>
-  <string name="wallet_card_security_code">Security code (CVC/CVV)</string>
+  <string name="wallet_account_balance">Account balance</string>
+  <string name="wallet_invalid_detail_card_number">Enter a card number with 13 to 19 digits</string>
   <string name="wallet_invalid_card_number">Enter a valid card number</string>
   <string name="wallet_copy_card_field">Copy %1$s</string>
   <string name="wallet_field_copied">Copied</string>
-  <string name="wallet_show_security_code">Show security code</string>
-  <string name="wallet_hide_security_code">Hide security code</string>
   <string name="wallet_delete_account_confirmation">Delete “%1$s”? Its transaction history will be kept.</string>
   <string name="wallet_account_unavailable">Account unavailable</string>
   <string name="wallet_balance_chart">Balance trend</string>
   <string name="wallet_no_balance_points">No balance data</string>
+  <string name="wallet_account_position">%1$d / %2$d</string>
   <string name="wallet_account_transactions">Transactions</string>
   <string name="wallet_account_save_failed">Could not save the account. Try again.</string>
   <string name="ui_salary_account">Salary account</string>
@@ -122,7 +120,6 @@
   <string name="ui_start_date">Start date</string>
   <string name="ui_license">License</string>
   <string name="ui_open_source_licenses">Open-source licenses</string>
-  <string name="ui_current_balance">Current balance</string>
   <string name="ui_current_debt">Current debt</string>
   <string name="ui_total_expenses">Total expenses</string>
   <string name="ui_total_income">Total income</string>
@@ -215,7 +212,6 @@
   <string name="ui_account">Account</string>
   <string name="ui_account_name">Account name</string>
   <string name="ui_account_type">Account type</string>
-  <string name="ui_account_details">Account details</string>
   <string name="ui_bill">Ledger</string>
   <string name="ui_starting_row">Starting row</string>
   <string name="ui_skip_duplicates">Skip duplicates</string>
@@ -256,7 +252,6 @@
   <string name="ui_debit_card">Debit card</string>
   <string name="ui_credit_card">Credit card</string>
   <string name="ui_digital_wallet">Digital wallet</string>
-  <string name="ui_cash">Cash</string>
   <string name="ui_monthly_average">Monthly average</string>
   <string name="ui_yearly_average">Yearly average</string>
   <string name="ui_daily_average">Daily average</string>

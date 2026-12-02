@@ -83,6 +83,7 @@ internal fun FormInputBase(
  * @param isError 是否使用错误色。跨字段校验可在组下显示统一提示。
  * @param keyboardType 软键盘类型，默认为 [KeyboardType.Text]。
  * @param imeAction 软键盘动作键类型，默认为 [ImeAction.Next]（切换到下一个焦点）。
+ * @param underlined 是否使用标签和底部细线的样式。
  */
 @Composable
 internal fun FormTextField(
@@ -99,20 +100,23 @@ internal fun FormTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    underlined: Boolean = false,
 ) {
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val supportingColor = LedgerStyle.colors.textSupporting.copy(alpha = if (enabled) 1f else LedgerStyle.opacity.disabled)
+    val style = if (underlined) LedgerStyle.typography.bodyMedium else MaterialTheme.typography.bodyMedium
     val readOnlyDescription = if (readOnly) stringResource(R.string.ui_read_only) else null
     FormFieldFrameBase(
         label, modifier, focused = focused && !readOnly, enabled = enabled, error = error, isError = isError,
+        underlined = underlined,
         onClick = if (enabled && !readOnly) ({ focusRequester.requestFocus() }) else null,
     ) {
         FormInputBase(
             value = value, onValueChange = onValueChange, enabled = enabled, readOnly = readOnly,
-            interactionSource = source, isError = isError, textStyle = MaterialTheme.typography.bodyMedium,
+            interactionSource = source, isError = isError, textStyle = style,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
             visualTransformation = visualTransformation,
             keyboardActions = KeyboardActions(
@@ -125,7 +129,7 @@ internal fun FormTextField(
             },
             decorationBox = { inner ->
                 Box {
-                    if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = supportingColor)
+                    if (value.isEmpty()) Text(placeholder, style = style, color = supportingColor)
                     inner()
                 }
             },

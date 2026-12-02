@@ -1,10 +1,10 @@
 package cn.turingzy.ledger.ui.feature.wallet.sheet
 
+import cn.turingzy.ledger.ui.component.base.KeepActivityWindowStationaryDuringIme
 import cn.turingzy.ledger.ui.component.base.ModalBottomSheetBase
 import cn.turingzy.ledger.ui.component.base.keepSheetAnchorDuringIme
 import cn.turingzy.ledger.ui.component.base.rememberSheetDismiss
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -22,7 +22,6 @@ import cn.turingzy.ledger.ui.theme.LedgerTheme
  * @param onDismissRequest 关闭弹窗请求回调
  * @param onConfirm 确认创建账户回调
  * @param modifier 外部修饰符
- * @param sheetState 底部弹窗状态
  * @param templates 可用的卡面模板列表
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,9 +30,11 @@ fun AddAccountSheet(
     onDismissRequest: () -> Unit,
     onConfirm: (Account) -> Unit,
     modifier: Modifier = Modifier,
-    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     templates: List<CardTemplate> = emptyList(),
+    onCreateCardFace: (suspend (CardTemplate) -> Long?)? = null,
 ) {
+    KeepActivityWindowStationaryDuringIme()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val dismiss = rememberSheetDismiss(sheetState, onDismissRequest)
 
     ModalBottomSheetBase(
@@ -50,38 +51,11 @@ fun AddAccountSheet(
                 }
             },
             templates = templates,
+            onCreateCardFace = onCreateCardFace,
             onDismiss = dismiss::close,
         )
     }
 }
-
-/**
- * 新增账户表单内容组件。
- *
- * 嵌入 [AccountEditorContent]，当保存成功后将账户回调给调用方。
- *
- * @param onConfirm 确认创建账户回调
- * @param modifier 外部修饰符
- * @param templates 可用的卡面模板列表
- * @param onDismiss 取消或关闭回调
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AddAccountSheetContent(
-    onConfirm: (Account) -> Unit,
-    modifier: Modifier = Modifier,
-    templates: List<CardTemplate> = emptyList(),
-    onDismiss: () -> Unit = {},
-) {
-    AccountEditorContent(
-        account = null,
-        onDismiss = onDismiss,
-        templates = templates,
-        onSave = onConfirm,
-        modifier = modifier,
-    )
-}
-
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable

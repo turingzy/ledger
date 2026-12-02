@@ -18,10 +18,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -41,8 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +55,7 @@ import cn.turingzy.ledger.ui.component.card.summary.SummaryCard
 import cn.turingzy.ledger.ui.component.card.summary.SummaryCardContent
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.account.Account
+import cn.turingzy.ledger.model.account.CardTemplate
 
 /**
  * 钱包页面根 Composable。
@@ -89,11 +95,14 @@ fun WalletScreen(
         onOpenAccount = { onOpenAccount(it.id) },
         onUpdateAccount = viewModel::updateAccountInfo,
         onDeleteAccount = viewModel::deleteAccount,
+        onCreateCardFace = viewModel::createCardFace,
         modifier = modifier,
         cardBackground = background,
         cardSettingsEnabled = !cardUiState.loading && !cardUiState.importing,
         onCardBackgroundSelected = cardViewModel::importBackground,
         snackbarHostState = snackbarHostState,
+        // 新增账户弹窗自行避让键盘，钱包列表只避让系统栏和刘海。
+        windowInsets = if (addingAccount) WindowInsets.systemBars.union(WindowInsets.displayCutout) else WindowInsets.safeDrawing,
     )
 
     if (addingAccount) {
@@ -101,6 +110,7 @@ fun WalletScreen(
             templates = (uiState as? WalletUiState.Success)?.templates.orEmpty(),
             onDismissRequest = { addingAccount = false },
             onConfirm = viewModel::createAccount,
+            onCreateCardFace = viewModel::createCardFace,
         )
     }
 }
@@ -118,6 +128,7 @@ fun WalletScreen(
  * @param cardSettingsEnabled 是否允许修改卡片设置
  * @param onCardBackgroundSelected 选中卡片背景图片后的回调。
  * @param snackbarHostState 轻量消息提示状态
+ * @param windowInsets 钱包主内容需要避让的窗口内边距。
  */
 @Composable
 fun WalletContent(
@@ -131,19 +142,20 @@ fun WalletContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onUpdateAccount: (Account) -> Unit = {},
     onDeleteAccount: (Long) -> Unit = {},
+    onCreateCardFace: (suspend (CardTemplate) -> Long?)? = null,
+    windowInsets: WindowInsets = WindowInsets.safeDrawing,
 ) {
-    val textResources = androidx.compose.ui.platform.LocalContext.current.resources
+    val textResources = LocalResources.current
     val bottomBarPadding = LocalBottomBarContentPadding.current
-    PageFrameBase(modifier) {
+    PageFrameBase(modifier, windowInsets = windowInsets) {
         when (uiState) {
             WalletUiState.Loading -> Unit
             is WalletUiState.Success -> {
                 val accounts = uiState.accounts
-                val currencyTotals = uiState.currencyTotals.ifEmpty { listOf(WalletCurrencyTotals("CNY", assets = uiState.totalAsset)) }
-                val totals = currencyTotals.first()
+                val totals = uiState.totals
                 var selectedAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
-                val selectedAccount = accounts.firstOrNull { it.account.id == selectedAccountId }
-                    ?: accounts.firstOrNull()
+                val selectedIndex = accounts.indexOfFirst { it.account.id == selectedAccountId }.coerceAtLeast(0)
+                val selectedAccount = accounts.getOrNull(selectedIndex)
 
                 val listState = rememberLazyListState()
                 ScrollTitleContainerBase(
@@ -191,8 +203,13 @@ fun WalletContent(
                         }
 
                         item(key = "accounts_section") {
-                            Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.labelGap)) {
-                                WalletSectionHeading(stringResource(R.string.ui_account))
+                            Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium)) {
+                                WalletSectionHeading(
+                                    title = stringResource(R.string.ui_account),
+                                    position = if (accounts.size > 1) {
+                                        stringResource(R.string.wallet_account_position, selectedIndex + 1, accounts.size)
+                                    } else null,
+                                )
 
                                 SwipeableBankCardDeck(
                                     accounts = accounts,
@@ -201,8 +218,8 @@ fun WalletContent(
                                     onSelectedAccountChange = { selectedAccountId = it },
                                     onOpenAccount = onOpenAccount,
                                 )
-                                if (selectedAccount != null) {
-                                    WalletAccountInfo(selectedAccount, uiState.templates, onUpdateAccount, onDeleteAccount)
+                                if (selectedAccount != null) key(selectedAccount.account.id) {
+                                    WalletAccountInfo(selectedAccount, uiState.templates, onUpdateAccount, onDeleteAccount, onCreateCardFace)
                                 }
                             }
                         }
@@ -219,9 +236,10 @@ fun WalletContent(
 
 /** 钱包主页面和账户子页共用的区块标题。 */
 @Composable
-internal fun WalletSectionHeading(title: String) {
+internal fun WalletSectionHeading(title: String, position: String? = null) {
     Row(
-        Modifier.fillMaxWidth().height(LedgerStyle.dimensions.compactIconButton).padding(start = 4.dp),
+        Modifier.fillMaxWidth().height(LedgerStyle.dimensions.compactIconButton).padding(horizontal = LedgerStyle.spacing.extraSmall),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -230,6 +248,9 @@ internal fun WalletSectionHeading(title: String) {
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (position != null) {
+            Text(position, style = LedgerStyle.typography.amountSmall, color = LedgerStyle.colors.textSecondary)
+        }
     }
 }
 
@@ -258,7 +279,7 @@ fun WalletHeroCard(
     onBackgroundSelected: (Uri) -> Unit = {},
     currency: String = "CNY",
 ) {
-    val textResources = androidx.compose.ui.platform.LocalContext.current.resources
+    val textResources = LocalResources.current
     var amountsHidden by rememberSaveable { mutableStateOf(false) }
     SummaryCard(
         modifier = modifier,

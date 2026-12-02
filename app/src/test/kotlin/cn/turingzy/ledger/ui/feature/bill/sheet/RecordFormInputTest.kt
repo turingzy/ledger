@@ -20,7 +20,7 @@ import org.junit.Test
 
 class RecordFormInputTest {
     private val accounts = listOf(
-        AccountWithTemplate(Account(id = 1L, name = "现金", type = AccountType.CASH)),
+        AccountWithTemplate(Account(id = 1L, name = "现金", type = AccountType.WALLET)),
         AccountWithTemplate(Account(id = 2L, name = "银行卡", type = AccountType.DEBIT)),
     )
     private val categories = listOf(

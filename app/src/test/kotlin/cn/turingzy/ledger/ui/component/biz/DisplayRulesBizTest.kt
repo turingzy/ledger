@@ -62,10 +62,10 @@ class DisplayRulesBizTest {
     @Test
     fun accountGlyphAccentPreservesBrandPriorityAndEveryAccountType() {
         mapOf(AccountType.DEBIT to AccountAccent.Primary, AccountType.CREDIT to AccountAccent.Credit,
-            AccountType.WALLET to AccountAccent.Income, AccountType.CASH to AccountAccent.Cash).forEach { (type, accent) ->
+            AccountType.WALLET to AccountAccent.Income).forEach { (type, accent) ->
             assertEquals(accent, Account(name = "账户", type = type).displayAccent())
         }
-        assertEquals(AccountAccent.Primary, Account(name = "支付宝", type = AccountType.CASH).displayAccent())
+        assertEquals(AccountAccent.Primary, Account(name = "支付宝", type = AccountType.WALLET).displayAccent())
         assertEquals(AccountAccent.Income, Account(name = "微信", type = AccountType.CREDIT).displayAccent())
     }
 

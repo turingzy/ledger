@@ -41,6 +41,7 @@ internal val PeriodPickerPillHeight = 32.dp
  * @param background 胶囊背景颜色，默认为 [LedgerStyle.colors.surface]。
  * @param description 无障碍语义描述文案。
  * @param trailingIcon 尾部图标（例如下拉小箭头），为空时不展示。
+ * @param tabularDigits 使用等宽数字，让等长的日期文案在切换时保持相同宽度。
  */
 @Composable
 internal fun PeriodPickerPill(
@@ -50,6 +51,7 @@ internal fun PeriodPickerPill(
     background: Color = LedgerStyle.colors.surface,
     description: String? = null,
     trailingIcon: ImageVector? = null,
+    tabularDigits: Boolean = false,
 ) {
     val foreground = LedgerStyle.colors.textPrimary
     val twoLines = '\n' in text
@@ -64,7 +66,8 @@ internal fun PeriodPickerPill(
         horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val labelStyle = LedgerStyle.typography.periodPill
+        val periodStyle = LedgerStyle.typography.periodPill
+        val labelStyle = if (tabularDigits) periodStyle.copy(fontFeatureSettings = "tnum") else periodStyle
         Text(
             text,
             modifier = if (trailingIcon != null) Modifier.weight(1f, fill = false) else Modifier,

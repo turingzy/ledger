@@ -16,9 +16,9 @@ import org.junit.Test
 class BillBatchOptionsTest {
     @Test
     fun mixedSelectionOffersCompatibleSubsetsAndExcludesTransferDestination() {
-        val yuan = Account(id = 1L, name = "Yuan", type = AccountType.CASH)
-        val dollars = Account(id = 2L, name = "Dollars", type = AccountType.CASH, currency = "USD")
-        val savings = Account(id = 3L, name = "Savings", type = AccountType.CASH)
+        val yuan = Account(id = 1L, name = "Yuan", type = AccountType.WALLET)
+        val dollars = Account(id = 2L, name = "Dollars", type = AccountType.WALLET, currency = "USD")
+        val savings = Account(id = 3L, name = "Savings", type = AccountType.WALLET)
         val icon = Icon(id = 1L, keyName = "test", displayName = "Test", iconUri = "res://")
         val food = CategoryWithIcon(Category(1L, "Food", CategoryType.EXPENSE, 1L), icon)
         val salary = CategoryWithIcon(Category(2L, "Salary", CategoryType.INCOME, 1L), icon)

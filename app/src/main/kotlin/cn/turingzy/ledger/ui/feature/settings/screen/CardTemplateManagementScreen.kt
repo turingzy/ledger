@@ -233,6 +233,7 @@ internal fun CardTemplateManagementScreen(
  * @param onClose 点击关闭或返回的回调
  * @param onSave 点击确认保存的回调
  * @param saving 是否正在执行保存操作
+ * @param saveFailed 是否在表单中提示上次保存失败
  */
 @Composable
 internal fun NewCardTemplatePage(
@@ -242,6 +243,7 @@ internal fun NewCardTemplatePage(
     onClose: () -> Unit,
     onSave: () -> Unit,
     saving: Boolean,
+    saveFailed: Boolean = false,
 ) {
     val canSave = !saving && pending.name.isNotBlank() && pending.coverUri.isNotBlank()
     SettingsSubpageScaffold(
@@ -264,6 +266,12 @@ internal fun NewCardTemplatePage(
         ) {
             TemplateCoverPreview(pending, onChooseImage = onChooseImage)
             CardFaceProperties(pending, onChange = onChange)
+            if (saveFailed) {
+                Text(
+                    stringResource(R.string.ui_operation_failed_please_try_again),
+                    style = LedgerStyle.typography.bodySmall, color = LedgerStyle.colors.destructive,
+                )
+            }
             if (pending.coverUri.isNotBlank()) CardFaceActions(pending.id, onChooseImage = onChooseImage)
         }
     }
@@ -340,7 +348,7 @@ private fun CardFaceProperties(
  *
  * @param template 待预览的卡片模板
  * @param onChooseImage 点击选择封面图片的回调（为 null 表示只读预览）
- * @param motionEnabled 是否开启触摸拖拽和倾斜动画
+ * @param motionEnabled 是否按设备重力方向调整卡面的倾斜和光影
  */
 @Composable
 private fun TemplateCoverPreview(

@@ -10,7 +10,7 @@ import org.junit.Test
 
 class BillImportPlannerTest {
     private val rule = BillParseRule.defaults().first()
-    private val accounts = listOf(Account(1, "现金", AccountType.CASH), Account(2, "银行卡", AccountType.DEBIT))
+    private val accounts = listOf(Account(1, "现金", AccountType.WALLET), Account(2, "银行卡", AccountType.DEBIT))
     private val categories = listOf(Category(1, "其他支出", CategoryType.EXPENSE, 1), Category(2, "其他收入", CategoryType.INCOME, 1), Category(3, "转账", CategoryType.TRANSFER, 1))
     private val header = listOf("交易时间", "金额", "收支类型", "分类", "备注", "账户", "转入账户", "币种")
     private fun row(type: String, amount: String = "0.01", account: String = "现金", target: String = "") = listOf("2026-11-14 12:00:00", amount, type, "", "备注", account, target, "CNY")

@@ -44,6 +44,8 @@ import cn.turingzy.ledger.ui.theme.LedgerStyle
  * @param modifier 应用于该组件的修饰符。
  * @param alignMenuToStart 菜单弹出时是否与锚点左侧（Start）对齐；为 false 时与右侧（End）对齐。
  * @param menuWidth 弹出菜单的宽度。
+ * @param direction 菜单相对字段的展开方向。
+ * @param underlined 是否使用标签和底部细线的样式。
  * @param menuTestTag 菜单的测试标签。
  * @param isSelected 判断某选项是否处于选中状态的函数，默认根据文本匹配。
  */
@@ -59,6 +61,8 @@ internal fun <T> FormDropdown(
     menuTestTag: String = "accountDropdownOptions",
     isSelected: (T) -> Boolean = { optionLabel(it) == value },
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
+    direction: DropdownDirection = DropdownDirection.DOWN,
+    underlined: Boolean = false,
 ) {
     LedgerDropdown(
         options = options,
@@ -68,16 +72,21 @@ internal fun <T> FormDropdown(
         modifier = modifier,
         alignMenuToStart = alignMenuToStart,
         menuTestTag = menuTestTag,
-        direction = DropdownDirection.DOWN,
+        direction = direction,
         menuWidth = menuWidth,
     ) { anchorModifier, expanded, opensUp, onToggle ->
         FormFieldFrameBase(
             label = label,
             modifier = anchorModifier.semantics { contentDescription = label },
             focused = expanded,
+            underlined = underlined,
             onClick = onToggle,
         ) {
-            Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                value, Modifier.weight(1f),
+                style = if (underlined) LedgerStyle.typography.bodyMedium else MaterialTheme.typography.bodyMedium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
             DropdownIndicatorBase(expanded, opensUp = opensUp)
         }
     }

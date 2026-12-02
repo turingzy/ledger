@@ -16,9 +16,8 @@ import cn.turingzy.ledger.ui.theme.LedgerTheme
 
 private fun previewAccounts(): List<AccountWithTemplate> = listOf(
     Account(1L, "银行卡", AccountType.DEBIT, currentBalance = 1234500L, cardNumber = "6222000012345678"),
-    Account(2L, "电子钱包", AccountType.WALLET, currentBalance = 56000L),
+    Account(2L, "数字钱包", AccountType.WALLET, currentBalance = 56000L),
     Account(3L, "信用卡", AccountType.CREDIT, currentBalance = -230000L, cardNumber = "4392000012349012"),
-    Account(4L, "现金", AccountType.CASH, currentBalance = 50000L),
 ).zip(BuiltInCardFace.entries) { account, face -> AccountWithTemplate(account, face.asTemplate()) }
 
 @Preview(name = "Wallet Deck Light", showBackground = true, widthDp = 420, uiMode = Configuration.UI_MODE_NIGHT_NO)

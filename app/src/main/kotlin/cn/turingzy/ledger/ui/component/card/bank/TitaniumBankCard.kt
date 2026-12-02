@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -20,53 +21,55 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.ui.theme.LedgerShapes
+
+// 主卡的 18dp 圆角约占短边的 9%，缩略图沿用这个比例。
+private val ThumbnailShape = RoundedCornerShape(percent = 9)
+private const val GravityTiltDegrees = 4.6f
 
 /**
  * 渲染账户与卡面预览共用的卡面材质、封面图片及光影。
  *
- * 触摸倾斜可独立于设备感应关闭。
+ * @param motionEnabled 是否根据设备重力方向调整倾斜和光影。
+ * @param thumbnail 使用低分辨率封面和静态光影，按原始卡面比例绘制缩略图。
  */
 @Composable
 internal fun TitaniumBankCard(
     template: CardTemplate?,
     modifier: Modifier = Modifier,
     motionEnabled: Boolean = true,
-    drag: TitaniumDrag = TitaniumDrag.AfterLongPress,
     aspectRatio: Float = BankCardAspectRatio,
+    thumbnail: Boolean = false,
 ) {
     val preset = template.titaniumPreset()
     val imageUri = template.titaniumImageUri()
-    val tuning = DefaultTitaniumCardTuning
     val inspection = LocalInspectionMode.current
-    val image = rememberTitaniumCardImage(imageUri, preset.base.toArgb())
+    val image = rememberTitaniumCardImage(imageUri, preset.base.toArgb(), maxEdgePx = if (thumbnail) 256 else 1536)
     val dark = image?.luminance?.let { it < .20 } ?: preset.dark
-    val (motion, gesture) = rememberTitaniumTilt(motionEnabled && !inspection, drag, tuning)
+    val tilt = rememberTitaniumTilt(motionEnabled && !inspection && !thumbnail)
+    val faceShape = if (thumbnail) ThumbnailShape else LedgerShapes.bankCard
     Box(
         modifier.aspectRatio(aspectRatio)
-            .then(gesture)
             .graphicsLayer {
-                val (angle, dragStrength) = motion.value
-                val maxAngle = lerp(tuning.gravityAngleDegrees, tuning.dragAngleDegrees, dragStrength)
-                rotationX = -angle.y * maxAngle
-                rotationY = angle.x * maxAngle
-                cameraDistance = (size.width * (1.4f - .35f * dragStrength)).coerceAtLeast(1f)
-                shape = LedgerShapes.bankCard
+                val angle = tilt.value
+                rotationX = -angle.y * GravityTiltDegrees
+                rotationY = angle.x * GravityTiltDegrees
+                cameraDistance = (size.width * 1.4f).coerceAtLeast(1f)
+                shape = faceShape
                 clip = true
-                shadowElevation = 6.dp.toPx()
+                shadowElevation = if (thumbnail) 0f else 6.dp.toPx()
                 ambientShadowColor = Color.Black.copy(alpha = .36f)
                 spotShadowColor = Color.Black.copy(alpha = .30f)
             }
-            .titaniumEdge(dark),
+            .titaniumEdge(dark, faceShape),
     ) {
         if (image == null) {
-            TitaniumMaterial(preset, motion, tuning, Modifier.matchParentSize())
-            if (Build.VERSION.SDK_INT < 33 || inspection) TitaniumFallbackReflection(motion, tuning, Modifier.matchParentSize())
+            TitaniumMaterial(preset, tilt, Modifier.matchParentSize())
+            if (Build.VERSION.SDK_INT < 33 || inspection) TitaniumFallbackReflection(tilt, Modifier.matchParentSize())
         } else {
             val reflection = if (Build.VERSION.SDK_INT >= 33 && !inspection) {
-                Modifier.titaniumImageReflection(motion, tuning)
+                Modifier.titaniumImageReflection(tilt)
             } else Modifier
             Box(Modifier.matchParentSize().then(reflection).background(preset.base)) {
                 Image(
@@ -76,7 +79,7 @@ internal fun TitaniumBankCard(
                     contentScale = ContentScale.Crop,
                 )
             }
-            if (Build.VERSION.SDK_INT < 33 || inspection) TitaniumFallbackReflection(motion, tuning, Modifier.matchParentSize())
+            if (Build.VERSION.SDK_INT < 33 || inspection) TitaniumFallbackReflection(tilt, Modifier.matchParentSize())
         }
     }
 }
@@ -86,10 +89,11 @@ internal fun TitaniumBankCard(
  *
  * @param dark 卡片背景是否偏暗，用于调整边框白反光与暗部阴影的透明度。
  */
-private fun Modifier.titaniumEdge(dark: Boolean): Modifier = drawWithCache {
-    val stroke = .75.dp.toPx()
+private fun Modifier.titaniumEdge(dark: Boolean, shape: RoundedCornerShape): Modifier = drawWithCache {
+    val corner = shape.topStart.toPx(size, this)
+    val stroke = corner * (.75.dp / LedgerShapes.bankCardRadius)
     val inset = stroke / 2f
-    val radius = LedgerShapes.bankCardRadius.toPx() - inset
+    val radius = corner - inset
     val edge = Brush.linearGradient(
         0f to Color.White.copy(alpha = if (dark) .42f else .86f),
         .48f to Color.White.copy(alpha = if (dark) .08f else .20f),

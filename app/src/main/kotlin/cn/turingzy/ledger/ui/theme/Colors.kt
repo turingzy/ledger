@@ -37,7 +37,6 @@ import cn.turingzy.ledger.model.transaction.TransactionType
  * @property accountDebit 储蓄卡账户指示色
  * @property accountCredit 信用卡账户指示色
  * @property accountWallet 电子钱包账户指示色
- * @property accountCash 现金账户指示色
  * @property chartComparison 图表对比基准线颜色
  * @property chartInfoBackground 图表浮层背景色
  */
@@ -67,7 +66,6 @@ data class SemanticColors(
     val accountDebit: Color,
     val accountCredit: Color,
     val accountWallet: Color,
-    val accountCash: Color,
     val chartComparison: Color,
     val chartInfoBackground: Color,
 ) {
@@ -108,7 +106,6 @@ data class SemanticColors(
         AccountType.DEBIT -> accountDebit
         AccountType.CREDIT -> accountCredit
         AccountType.WALLET -> accountWallet
-        AccountType.CASH -> accountCash
     }
 
     /**
@@ -153,7 +150,6 @@ fun semanticColors(scheme: ColorScheme): SemanticColors {
         accountDebit = scheme.primary,
         accountCredit = IosPurple,
         accountWallet = scheme.tertiary,
-        accountCash = IosOrange,
         chartComparison = scheme.onSurfaceVariant,
         chartInfoBackground = if (lightSurface) {
             lerp(scheme.surface, scheme.surfaceVariant, 0.48f)

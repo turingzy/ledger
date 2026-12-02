@@ -39,9 +39,9 @@ class TransactionBatchTest {
                 database, transactions, accounts, AppPreferencesRepository(context),
                 MoneyValuation(database, rates), rates, Dispatchers.IO,
             )
-            val source = accounts.insertAccount(AccountEntity(name = "Source", type = AccountType.CASH, currentBalance = 800L))
-            val target = accounts.insertAccount(AccountEntity(name = "Target", type = AccountType.CASH, currentBalance = 1_000L))
-            val dollar = accounts.insertAccount(AccountEntity(name = "Dollars", type = AccountType.CASH, currency = "USD", currentBalance = 900L))
+            val source = accounts.insertAccount(AccountEntity(name = "Source", type = AccountType.WALLET, currentBalance = 800L))
+            val target = accounts.insertAccount(AccountEntity(name = "Target", type = AccountType.WALLET, currentBalance = 1_000L))
+            val dollar = accounts.insertAccount(AccountEntity(name = "Dollars", type = AccountType.WALLET, currency = "USD", currentBalance = 900L))
             val icon = database.iconDao().insertIcon(IconEntity(keyName = "batch", displayName = "Batch", iconUri = "res://"))
             val firstCategory = database.categoryDao().insertCategory(CategoryEntity(name = "First", type = CategoryType.EXPENSE, iconId = icon))
             val secondCategory = database.categoryDao().insertCategory(CategoryEntity(name = "Second", type = CategoryType.EXPENSE, iconId = icon))

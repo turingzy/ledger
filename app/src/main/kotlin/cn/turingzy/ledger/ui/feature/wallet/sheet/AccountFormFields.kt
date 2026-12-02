@@ -1,80 +1,87 @@
 package cn.turingzy.ledger.ui.feature.wallet.sheet
 
-import cn.turingzy.ledger.ui.component.base.FormFieldFrameBase
-import cn.turingzy.ledger.ui.component.base.IconButtonContentBase
-import cn.turingzy.ledger.ui.theme.LedgerStyle
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import cn.turingzy.ledger.R
+import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.ui.component.MaterialSymbols
+import cn.turingzy.ledger.ui.component.base.FormFieldFrameBase
+import cn.turingzy.ledger.ui.component.card.bank.titaniumTitle
+import cn.turingzy.ledger.ui.component.input.DropdownDirection
+import cn.turingzy.ledger.ui.component.input.FormDropdown
+import cn.turingzy.ledger.ui.component.input.FormTextField
+import cn.turingzy.ledger.ui.theme.LedgerStyle
 
-/**
- * 账户表单保存按钮（勾选图标）。
- *
- * @param enabled 是否可点击保存
- * @param onClick 点击保存回调
- * @param modifier 外部修饰符
- * @param contentDescription 无障碍辅助功能说明
- */
+/** 显示当前卡面名称，点击打开卡面选择器。 */
 @Composable
-internal fun AccountSaveButton(
-    enabled: Boolean,
+internal fun AccountCardFaceField(
+    template: CardTemplate?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    contentDescription: String = androidx.compose.ui.res.stringResource(cn.turingzy.ledger.R.string.ui_save_account),
 ) {
-    val color = MaterialTheme.colorScheme.tertiary
-    IconButtonContentBase(showPressFeedback = false, onClick = onClick, enabled = enabled, modifier = modifier) {
+    FormFieldFrameBase(stringResource(R.string.ui_card_design), modifier = modifier, onClick = onClick) {
+        Text(
+            template.titaniumTitle(),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Icon(
-            MaterialSymbols.Check,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(LedgerStyle.icons.default),
-            tint = if (enabled) color else color.copy(alpha = 0.38f),
+            MaterialSymbols.ChevronRight, stringResource(R.string.ui_select_card_design),
+            Modifier.size(LedgerStyle.icons.inline), tint = LedgerStyle.colors.textSecondary,
         )
     }
 }
 
-/**
- * 账户卡面样式选择入口字段。
- *
- * 显示当前卡面名称及右箭头，未启用时显示置灰状态及引导提示文本。
- *
- * @param value 当前选中的卡面名称或占位文案
- * @param onClick 点击打开卡面选择弹窗回调
- * @param modifier 外部修饰符
- * @param enabled 是否允许点击选择
- * @param disabledHint 禁用状态下的提示文案
- */
+/** 添加账户和账户详情共享是否计入总资产的表单控件。 */
 @Composable
-internal fun AccountCardFaceField(
-    value: String,
-    onClick: () -> Unit,
+internal fun AccountTotalAssetsField(
+    included: Boolean,
+    onSelect: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    disabledHint: String = androidx.compose.ui.res.stringResource(cn.turingzy.ledger.R.string.ui_enter_an_account_name_first),
+    direction: DropdownDirection = DropdownDirection.DOWN,
+    underlined: Boolean = false,
 ) {
-    val textResources = androidx.compose.ui.platform.LocalContext.current.resources
-    val colors = MaterialTheme.colorScheme
-    val contentColor = colors.onSurface.copy(alpha = if (enabled) 1f else LedgerStyle.opacity.disabled)
-    Column(modifier.fillMaxWidth()) {
-        FormFieldFrameBase(textResources.getString(cn.turingzy.ledger.R.string.ui_card_design), enabled = enabled, onClick = if (enabled) onClick else null) {
-            Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = contentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(MaterialSymbols.ChevronRight, null, Modifier.size(LedgerStyle.icons.inline), tint = contentColor)
-        }
-        if (!enabled) {
-            Text(
-                disabledHint,
-                Modifier.padding(start = 12.dp, top = 4.dp),
-                style = MaterialTheme.typography.labelSmall, color = LedgerStyle.colors.textSupporting,
-            )
-        }
-    }
+    val yes = stringResource(R.string.ui_yes)
+    val no = stringResource(R.string.ui_no)
+    FormDropdown(
+        label = stringResource(R.string.ui_include_in_total_assets),
+        value = if (included) yes else no,
+        options = listOf(true, false),
+        optionLabel = { if (it) yes else no },
+        onSelect = onSelect,
+        modifier = modifier,
+        isSelected = { it == included },
+        direction = direction,
+        underlined = underlined,
+    )
+}
+
+/** 共用有效期的输入样式和 MM/YY 格式。 */
+@Composable
+internal fun AccountExpiryField(
+    value: String,
+    onChange: (String) -> Unit,
+    isError: Boolean,
+    modifier: Modifier = Modifier,
+    underlined: Boolean = false,
+) {
+    FormTextField(
+        label = stringResource(R.string.wallet_card_expiry),
+        value = value,
+        onValueChange = { raw ->
+            val digits = raw.filter { it in '0'..'9' }.take(4)
+            onChange(if (digits.length > 2) digits.take(2) + "/" + digits.drop(2) else digits)
+        },
+        modifier = modifier, placeholder = "MM/YY", keyboardType = KeyboardType.Number,
+        isError = isError, underlined = underlined,
+    )
 }

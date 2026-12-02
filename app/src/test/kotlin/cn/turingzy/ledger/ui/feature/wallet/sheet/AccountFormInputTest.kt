@@ -2,14 +2,36 @@ package cn.turingzy.ledger.ui.feature.wallet.sheet
 
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
+import cn.turingzy.ledger.model.account.BankCardDetails
 import cn.turingzy.ledger.model.account.CardTemplate
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AccountFormInputTest {
+    @Test
+    fun creditCardOpeningBalancePreservesItsSign() {
+        val input = AccountFormInput(name = "信用卡", type = AccountType.CREDIT, balance = "-123.45")
+        val account = checkNotNull(input.toAccountOrNull(emptyList()))
+        assertEquals(-12345L, account.initialBalance)
+        assertEquals(-12345L, account.currentBalance)
+    }
+
+    @Test
+    fun detailEditsRequireThirteenToNineteenDigitsAndCanKeepAnExistingTail() {
+        val original = Account(name = "工资卡", type = AccountType.DEBIT, cardNumber = "1234")
+        val input = AccountFormInput(name = original.name)
+        assertTrue(input.copy(cardNumber = "1234").cardNumberValidForDetails(original))
+        assertFalse(input.copy(cardNumber = "5678").cardNumberValidForDetails(original))
+        assertFalse(input.copy(cardNumber = "1".repeat(12)).cardNumberValidForDetails(original))
+        assertFalse(input.copy(cardNumber = "1".repeat(20)).cardNumberValidForDetails(original))
+        for (length in 13..19) {
+            assertTrue(input.copy(cardNumber = "1".repeat(length)).cardNumberValidForDetails(original))
+        }
+    }
+
     @Test
     fun formPreservesRealAccountFieldsAndInitializesCurrentBalance() {
         val template = CardTemplate(id = 42L, name = "自定义卡面", coverUri = "file:///card.png")
@@ -23,7 +45,6 @@ class AccountFormInputTest {
                 templateId = template.id,
                 includeInTotal = false,
                 cardExpiry = "08/29",
-                cardSecurityCode = "123",
             ).toAccountOrNull(listOf(template)),
         )
         assertEquals("工资卡", account.name)
@@ -32,7 +53,7 @@ class AccountFormInputTest {
         assertEquals("1111", account.cardNumber)
         assertEquals("4111111111111111", account.cardDetails?.number)
         assertEquals("08/29", account.cardDetails?.expiry)
-        assertEquals("123", account.cardDetails?.securityCode)
+        assertNull(account.cardDetails?.securityCode)
         assertEquals("USD", account.currency)
         assertEquals(42L, account.templateId)
         assertFalse(account.includeInTotal)
@@ -40,21 +61,17 @@ class AccountFormInputTest {
 
     @Test
     fun emptyOptionalFieldsDoNotCreateDemoValues() {
-        val account = checkNotNull(AccountFormInput(name = "现金", type = AccountType.CASH).toAccountOrNull(emptyList()))
+        val account = checkNotNull(AccountFormInput(name = "现金", type = AccountType.WALLET).toAccountOrNull(emptyList()))
         assertEquals(0L, account.initialBalance)
         assertNull(account.cardNumber)
         assertNull(account.templateId)
     }
 
     @Test
-    fun nonBankAccountsCanSelectCardFacesWithoutKeepingHiddenCardNumbers() {
-        listOf(AccountType.WALLET, AccountType.CASH).forEach { type ->
-            val input = AccountFormInput(name = "钱包", type = type)
-            assertFalse(input.isBankCard)
-            assertTrue(input.canSelectCardFace)
-            assertFalse(input.copy(name = " ").canSelectCardFace)
-            assertNull(checkNotNull(input.copy(cardNumber = "invalid").toAccountOrNull(emptyList())).cardNumber)
-        }
+    fun digitalWalletDoesNotKeepHiddenCardNumbers() {
+        val input = AccountFormInput(name = "钱包", type = AccountType.WALLET, cardNumber = "invalid")
+        assertFalse(input.isBankCard)
+        assertNull(checkNotNull(input.toAccountOrNull(emptyList())).cardNumber)
     }
 
     @Test
@@ -74,23 +91,17 @@ class AccountFormInputTest {
             valid.copy(cardNumber = "123x"),
             valid.copy(cardNumber = "12345678901234567890"),
             valid.copy(cardExpiry = "13/29"),
-            valid.copy(cardSecurityCode = "12"),
             valid.copy(templateId = 42L),
         ).forEach { assertNull(it.toAccountOrNull(emptyList())) }
     }
 
     @Test
-    fun cardFaceSelectionRequiresNameAndAcceptsOptionalCardNumber() {
-        val valid = AccountFormInput(name = "工资卡", cardNumber = "1234")
-        assertTrue(valid.canSelectCardFace)
-        assertTrue(valid.copy(type = AccountType.CREDIT).canSelectCardFace)
-        assertTrue(valid.copy(cardNumber = "1234 5678 9012 3456").canSelectCardFace)
-        assertTrue(valid.copy(cardNumber = "").canSelectCardFace)
-        listOf(
-            valid.copy(name = " "),
-            valid.copy(cardNumber = "123"),
-            valid.copy(cardNumber = "12x4"),
-        ).forEach { assertFalse(it.canSelectCardFace) }
+    fun preselectedFaceIsKeptWhenTheRemainingFieldsBecomeValid() {
+        val face = CardTemplate(id = 42L, name = "卡面", coverUri = "")
+        val draft = AccountFormInput(templateId = face.id)
+        assertNull(draft.toAccountOrNull(listOf(face)))
+        assertNull(draft.copy(name = "工资卡", cardNumber = "12").toAccountOrNull(listOf(face)))
+        assertEquals(face.id, draft.copy(name = "工资卡").toAccountOrNull(listOf(face))?.templateId)
     }
 
     @Test
@@ -118,6 +129,7 @@ class AccountFormInputTest {
             initialBalance = 10000L,
             currentBalance = 34567L,
             currency = "CNY",
+            cardDetails = BankCardDetails(securityCode = "123"),
         )
         val edited = checkNotNull(
             AccountFormInput(
@@ -136,6 +148,7 @@ class AccountFormInputTest {
         assertEquals(AccountType.CREDIT, edited.type)
         assertEquals(original.initialBalance, edited.initialBalance)
         assertEquals("1234", edited.cardNumber)
+        assertEquals("123", edited.cardDetails?.securityCode)
         assertFalse(edited.includeInTotal)
     }
 

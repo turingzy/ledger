@@ -25,6 +25,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import cn.turingzy.ledger.ui.component.MaterialSymbols
 import cn.turingzy.ledger.ui.interaction.rememberPressFeedbackProgress
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 
@@ -76,6 +77,27 @@ internal fun SummaryCardIconButton(
     }
 }
 
+/** 汇总卡标题旁的显隐按钮，也用于需要同款尺寸与反馈的账户卡号。 */
+@Composable
+internal fun SummaryCardVisibilityButton(
+    hidden: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
+) {
+    SummaryCardIconButton(
+        imageVector = if (hidden) MaterialSymbols.VisibilityOff else MaterialSymbols.Visibility,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        modifier = Modifier.size(LedgerStyle.icons.default),
+        enabled = enabled,
+        containerColor = Color.Transparent,
+        contentColor = contentColor,
+        iconSize = LedgerStyle.icons.small,
+    )
+}
+
 /**
  * 顶部工具栏使用的轻量级圆形图标按钮。
  *
@@ -87,6 +109,7 @@ internal fun SummaryCardIconButton(
  * @param modifier 修饰符。
  * @param showPressFeedback 是否启用按下淡入淡出反馈。
  * @param iconSize 图标显示尺寸。
+ * @param contentColor 图标颜色，按压背景仍使用顶栏样式。
  */
 @Composable
 internal fun TopBarIconButton(
@@ -96,6 +119,7 @@ internal fun TopBarIconButton(
     modifier: Modifier = Modifier,
     showPressFeedback: Boolean = true,
     iconSize: Dp = LedgerStyle.icons.default,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Box(
@@ -109,7 +133,7 @@ internal fun TopBarIconButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(imageVector, contentDescription, Modifier.size(iconSize), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(imageVector, contentDescription, Modifier.size(iconSize), tint = contentColor)
     }
 }
 

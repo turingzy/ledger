@@ -35,14 +35,15 @@ internal data class TitaniumCardImage(val bitmap: ImageBitmap, val luminance: Do
  *
  * @param uri 背景图片 URI，可为 content URI、android resource URI 或本地文件路径。
  * @param background 底色 ARGB 值，用于在分析半透明图片时合成有效背景色。
+ * @param maxEdgePx 解码的最长边限制，缩略图只分配小图所需的像素。
  * @return 加载完成的 [TitaniumCardImage]，加载中或失败时返回 `null`。
  */
 @Composable
-internal fun rememberTitaniumCardImage(uri: Uri?, background: Int): TitaniumCardImage? {
+internal fun rememberTitaniumCardImage(uri: Uri?, background: Int, maxEdgePx: Int): TitaniumCardImage? {
     val resolver = LocalContext.current.contentResolver
-    return key(resolver, uri, background) {
+    return key(resolver, uri, background, maxEdgePx) {
         produceState<TitaniumCardImage?>(null) {
-            if (uri != null) value = withContext(Dispatchers.IO) { loadCardImage(resolver, uri, background) }
+            if (uri != null) value = withContext(Dispatchers.IO) { loadCardImage(resolver, uri, background, maxEdgePx) }
         }.value
     }
 }
@@ -55,7 +56,7 @@ internal fun rememberTitaniumCardImage(uri: Uri?, background: Int): TitaniumCard
  * @param background 背景填充色 ARGB 值。
  * @return 构造的 [TitaniumCardImage]，若读取失败或无权限则返回 `null`。
  */
-private fun loadCardImage(resolver: ContentResolver, uri: Uri, background: Int): TitaniumCardImage? = try {
+private fun loadCardImage(resolver: ContentResolver, uri: Uri, background: Int, maxEdgePx: Int): TitaniumCardImage? = try {
     val source = when (uri.scheme) {
         ContentResolver.SCHEME_CONTENT, ContentResolver.SCHEME_ANDROID_RESOURCE -> ImageDecoder.createSource(resolver, uri)
         ContentResolver.SCHEME_FILE -> uri.path?.let { ImageDecoder.createSource(File(it)) }
@@ -65,8 +66,8 @@ private fun loadCardImage(resolver: ContentResolver, uri: Uri, background: Int):
         val bitmap = ImageDecoder.decodeBitmap(it) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             val longestEdge = maxOf(info.size.width, info.size.height)
-            if (longestEdge > 1536) {
-                val scale = 1536f / longestEdge
+            if (longestEdge > maxEdgePx) {
+                val scale = maxEdgePx.toFloat() / longestEdge
                 decoder.setTargetSize(
                     (info.size.width * scale).toInt().coerceAtLeast(1),
                     (info.size.height * scale).toInt().coerceAtLeast(1),

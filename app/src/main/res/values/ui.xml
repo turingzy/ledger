@@ -24,7 +24,6 @@
   <string name="ui_use_accounts_from_the_file">使用文件中的账户</string>
   <string name="ui_save_rule">保存规则</string>
   <string name="ui_save_account">保存账户</string>
-  <string name="ui_enter_an_account_name_first">先填写账户名称</string>
   <string name="ui_all">全部</string>
   <string name="ui_all_transactions">全部账单</string>
   <string name="ui_sat">六</string>
@@ -42,7 +41,6 @@
   <string name="ui_category_breakdown">分类占比</string>
   <string name="ui_minute">分钟</string>
   <string name="ui_opening_balance">初始余额</string>
-  <string name="ui_opening_debt">初始欠款</string>
   <string name="ui_delete_card_design">删除卡面</string>
   <string name="ui_delete_last_digit">删除最后一位</string>
   <string name="ui_delete_rule">删除规则</string>
@@ -94,18 +92,18 @@
   <string name="ui_decimal_point">小数点</string>
   <string name="ui_hour">小时</string>
   <string name="ui_less">少</string>
-  <string name="wallet_card_number">银行卡号</string>
+  <string name="wallet_card_number">卡号</string>
   <string name="wallet_card_expiry">有效期</string>
-  <string name="wallet_card_security_code">安全码 (CVC/CVV)</string>
-  <string name="wallet_invalid_card_number">请输入有效的银行卡号</string>
+  <string name="wallet_account_balance">账户余额</string>
+  <string name="wallet_invalid_detail_card_number">请输入 13 至 19 位卡号</string>
+  <string name="wallet_invalid_card_number">请输入有效的卡号</string>
   <string name="wallet_copy_card_field">复制%1$s</string>
   <string name="wallet_field_copied">已复制</string>
-  <string name="wallet_show_security_code">显示安全码</string>
-  <string name="wallet_hide_security_code">隐藏安全码</string>
   <string name="wallet_delete_account_confirmation">删除“%1$s”后，历史交易仍会保留。</string>
   <string name="wallet_account_unavailable">账户已不可用</string>
   <string name="wallet_balance_chart">余额走势</string>
   <string name="wallet_no_balance_points">暂无余额数据</string>
+  <string name="wallet_account_position">%1$d / %2$d</string>
   <string name="wallet_account_transactions">交易流水</string>
   <string name="wallet_account_save_failed">账户保存失败，请重试</string>
   <string name="ui_salary_account">工资卡</string>
@@ -125,7 +123,6 @@
   <string name="ui_start_date">开始日期</string>
   <string name="ui_license">开源协议</string>
   <string name="ui_open_source_licenses">开源许可证</string>
-  <string name="ui_current_balance">当前余额</string>
   <string name="ui_current_debt">当前欠款</string>
   <string name="ui_total_expenses">总支出</string>
   <string name="ui_total_income">总收入</string>
@@ -218,7 +215,6 @@
   <string name="ui_account">账户</string>
   <string name="ui_account_name">账户名称</string>
   <string name="ui_account_type">账户类型</string>
-  <string name="ui_account_details">账户详情</string>
   <string name="ui_bill">账本</string>
   <string name="ui_starting_row">起始行</string>
   <string name="ui_skip_duplicates">跳过重复</string>
@@ -258,8 +254,7 @@
   <string name="ui_this_week">（本周）</string>
   <string name="ui_debit_card">储蓄卡</string>
   <string name="ui_credit_card">信用卡</string>
-  <string name="ui_digital_wallet">电子钱包</string>
-  <string name="ui_cash">现金</string>
+  <string name="ui_digital_wallet">数字钱包</string>
   <string name="ui_monthly_average">月均支出</string>
   <string name="ui_yearly_average">年均支出</string>
   <string name="ui_daily_average">日均支出</string>

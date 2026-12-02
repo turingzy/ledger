@@ -292,7 +292,7 @@ class BillViewModelTest {
         val historical = TransactionDetail(
             Transaction(id = 10, type = TransactionType.EXPENSE, amount = 1000L, accountId = 2,
                 categoryId = 1, transactionTime = 0L, note = "旧账"),
-            Account(id = 2, name = "美元账户", type = AccountType.CASH, currency = "USD"),
+            Account(id = 2, name = "美元账户", type = AccountType.WALLET, currency = "USD"),
             category = CategoryWithIcon(Category(id = 1, name = "餐饮", type = CategoryType.EXPENSE, iconId = 1),
                 Icon(id = 1, keyName = "food", displayName = "餐饮", iconUri = "res://")),
         )

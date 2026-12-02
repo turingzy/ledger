@@ -8,9 +8,7 @@ import cn.turingzy.ledger.ui.feature.settings.component.settingsPageContentPaddi
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageScaffold
 import cn.turingzy.ledger.ui.feature.settings.component.settingsPageScroll
 import cn.turingzy.ledger.ui.component.base.DropdownIndicatorBase
-import android.view.WindowManager
-import androidx.activity.compose.LocalActivity
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import cn.turingzy.ledger.ui.component.base.KeepActivityWindowStationaryDuringIme
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -222,7 +220,7 @@ internal fun ParseRuleEditor(
     val focusManager = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
     val existing = onDelete != null
-    KeepRuleEditorWindowStationary()
+    KeepActivityWindowStationaryDuringIme()
 
     fun updateRule(value: ParseRulePreview) {
         if (value == draft) return
@@ -309,24 +307,6 @@ internal fun ParseRuleEditor(
                 )
             }
         }
-    }
-}
-
-/**
- * 临时设置窗口输入法模式为 [WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING]，
- * 避免在弹出软键盘时系统平移整个窗口导致背景位移，改由 Compose 自身响应输入法内边距。
- * 离开界面时自动恢复原模式。
- */
-@Composable
-private fun KeepRuleEditorWindowStationary() {
-    val window = LocalActivity.current?.window ?: return
-    LifecycleResumeEffect(window) {
-        val previousMode = window.attributes.softInputMode
-        // The form handles IME insets; letting Android pan the window also moves its background.
-        val stationaryMode = (previousMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST.inv()) or
-            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
-        window.setSoftInputMode(stationaryMode)
-        onPauseOrDispose { window.setSoftInputMode(previousMode) }
     }
 }
 
