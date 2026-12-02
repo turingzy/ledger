@@ -8,6 +8,9 @@ import androidx.compose.ui.unit.dp
  */
 internal val BottomBarHeight = 52.dp
 
+/** 菜单和记账按钮共用的图标尺寸。 */
+internal val BottomControlIconSize = 28.dp
+
 /**
  * 悬浮底栏上下的垂直内边距。
  */

@@ -133,7 +133,6 @@ object AppDimensions {
     val topBarBlur = 3.dp
     val primaryTopBarFade = 6.dp
     val subpageTopBarFade = 4.dp
-    val bottomBarBlur = 12.dp
     val compactButtonHeight = 36.dp
     val calendarEmptyIllustrationWidth = 140.dp
     val calendarEmptyIllustrationHeight = 105.dp
@@ -156,7 +155,6 @@ object AppOpacity {
     const val selectedBackground = 0.08f
     const val cardIconBackground = 0.24f
     const val topBarScrolled = 0.55f
-    const val bottomBarTint = 0.72f
 }
 
 /** [AppOpacity] 的别名 */

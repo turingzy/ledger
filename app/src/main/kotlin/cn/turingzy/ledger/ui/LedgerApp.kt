@@ -5,11 +5,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import cn.turingzy.ledger.ui.component.navigation.BottomBarContentPadding
+import cn.turingzy.ledger.ui.component.navigation.BottomNavigationLayout
 import cn.turingzy.ledger.ui.component.navigation.LocalBottomBarContentPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,7 +18,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -31,11 +30,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.navigation.LedgerNavHost
 import cn.turingzy.ledger.navigation.TopLevelDestination
-import cn.turingzy.ledger.ui.component.base.rememberBackdropStateBaseBase
-import cn.turingzy.ledger.ui.component.base.recordBackdropBase
 import cn.turingzy.ledger.ui.component.card.summary.LocalSummaryAmountsObscured
 import cn.turingzy.ledger.ui.component.navigation.LedgerBottomBar
-import cn.turingzy.ledger.ui.component.navigation.LedgerFloatingActionButton
 import cn.turingzy.ledger.ui.interaction.LocalSystemClickFeedback
 import cn.turingzy.ledger.ui.interaction.rememberSystemClickFeedback
 import cn.turingzy.ledger.ui.theme.LedgerStyle
@@ -43,7 +39,7 @@ import cn.turingzy.ledger.ui.theme.LedgerStyle
 /**
  * 账本应用主框架界面。
  *
- * 托管顶级底部导航栏 [LedgerBottomBar]、全局记账悬浮按钮 [LedgerFloatingActionButton]，
+ * 托管带有全局记账入口的顶级底部导航栏 [LedgerBottomBar]，
  * 以及主导航宿主 [LedgerNavHost]。管理顶级目的地切换、子页面与多选操作下的底部栏显隐，
  * 并处理全屏任务转场时的遮罩与裁剪联动。
  *
@@ -53,9 +49,9 @@ import cn.turingzy.ledger.ui.theme.LedgerStyle
 fun LedgerApp(
     modifier: Modifier = Modifier,
 ) {
-    val navigationBackdrop = rememberBackdropStateBaseBase()
     val systemClickFeedback = rememberSystemClickFeedback()
     var currentTopLevelDestination by rememberSaveable { mutableStateOf(TopLevelDestination.BILL) }
+    var bottomNavigationLayout by rememberSaveable { mutableStateOf(BottomNavigationLayout.Tabs) }
 
     var billSelectionVisible by remember { mutableStateOf(false) }
     val isBillTab = currentTopLevelDestination == TopLevelDestination.BILL
@@ -65,7 +61,8 @@ fun LedgerApp(
     val isSubpage = subpages[currentTopLevelDestination] == true
     val billSelectionActive = isBillTab && billSelectionVisible
     var showGlobalRecordSheet by remember { mutableStateOf(false) }
-    val bottomContentPadding = BottomBarContentPadding + LedgerStyle.dimensions.touchTarget
+    val bottomContentPadding = BottomBarContentPadding +
+        if (bottomNavigationLayout == BottomNavigationLayout.Tabs) LedgerStyle.dimensions.touchTarget else 0.dp
 
     val isAccountSubpage = currentTopLevelDestination == TopLevelDestination.WALLET && isSubpage
     BackHandler(enabled = !isBillTab && !isAccountSubpage && !showGlobalRecordSheet) {
@@ -88,7 +85,7 @@ fun LedgerApp(
                     val task = destination to entryId
                     if (top == null) taskTops.remove(task) else taskTops[task] = top
                 },
-                modifier = Modifier.fillMaxSize().recordBackdropBase(navigationBackdrop)
+                modifier = Modifier.fillMaxSize()
                     .then(if (billSelectionActive) Modifier.navigationBarsPadding() else Modifier),
             )
 
@@ -106,21 +103,15 @@ fun LedgerApp(
             ) {
                 // Reattach both bottom controls together as the root page returns.
                 if (!isSubpage) {
-                    LedgerFloatingActionButton(
-                        visible = !billSelectionActive,
-                        onClick = { showGlobalRecordSheet = true },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
-                            .padding(bottom = BottomBarContentPadding),
-                    )
                     LedgerBottomBar(
                         visible = !billSelectionActive,
+                        layout = bottomNavigationLayout,
+                        onLayoutChange = { bottomNavigationLayout = it },
                         destinations = TopLevelDestination.entries,
                         currentDestination = currentTopLevelDestination,
                         onNavigateToDestination = { currentTopLevelDestination = it },
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        backdrop = navigationBackdrop,
+                        onRecord = { showGlobalRecordSheet = true },
+                        modifier = Modifier.matchParentSize(),
                     )
                 }
             }

@@ -65,7 +65,7 @@ internal fun LedgerFloatingActionButton(
                 .recordButtonBackground(LedgerStyle.colors.surface),
             enabled = visible,
             contentColor = LedgerStyle.colors.textPrimary,
-            iconSize = 28.dp,
+            iconSize = BottomControlIconSize,
             interaction = UiInteractionKind.Navigation,
         )
     }

@@ -49,8 +49,16 @@ class NavigationAndScrollHeaderTest {
                     TextButton(onClick = { actionCount++ }, modifier = Modifier.align(Alignment.BottomCenter)
                         .navigationBarsPadding().padding(bottom = BottomBarVerticalPadding)
                         .height(BottomBarHeight).testTag("billAction")) { Text("编辑") }
-                    LedgerBottomBar(TopLevelDestination.entries, TopLevelDestination.BILL, {},
-                        modifier = Modifier.align(Alignment.BottomCenter), visible = false)
+                    LedgerBottomBar(
+                        layout = BottomNavigationLayout.Tabs,
+                        onLayoutChange = {},
+                        destinations = TopLevelDestination.entries,
+                        currentDestination = TopLevelDestination.BILL,
+                        onNavigateToDestination = {},
+                        onRecord = {},
+                        modifier = Modifier.matchParentSize(),
+                        visible = false,
+                    )
                 }
             }
         }
@@ -64,10 +72,18 @@ class NavigationAndScrollHeaderTest {
         var navigationCount = 0
         compose.setContent {
             LedgerTheme {
-                LedgerBottomBar(TopLevelDestination.entries, selected, {
-                    selected = it
-                    navigationCount++
-                })
+                LedgerBottomBar(
+                    layout = BottomNavigationLayout.Tabs,
+                    onLayoutChange = {},
+                    destinations = TopLevelDestination.entries,
+                    currentDestination = selected,
+                    onNavigateToDestination = {
+                        selected = it
+                        navigationCount++
+                    },
+                    onRecord = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
         val labels = listOf("账本", "钱包", "统计", "设置")
@@ -88,7 +104,15 @@ class NavigationAndScrollHeaderTest {
         var navigationCount = 0
         compose.setContent {
             LedgerTheme {
-                LedgerBottomBar(TopLevelDestination.entries, TopLevelDestination.BILL, { navigationCount++ })
+                LedgerBottomBar(
+                    layout = BottomNavigationLayout.Tabs,
+                    onLayoutChange = {},
+                    destinations = TopLevelDestination.entries,
+                    currentDestination = TopLevelDestination.BILL,
+                    onNavigateToDestination = { navigationCount++ },
+                    onRecord = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
         val tab = compose.onNodeWithText("钱包")

@@ -192,6 +192,11 @@
   <string name="ui_yes">Yes</string>
   <string name="ui_no">No</string>
   <string name="ui_record_transaction">Record transaction</string>
+  <string name="ui_open_navigation_menu">Open navigation menu</string>
+  <string name="ui_close_navigation_menu">Close navigation menu</string>
+  <string name="ui_move_navigation_menu_left">Collapse navigation to the left</string>
+  <string name="ui_move_navigation_menu_right">Collapse navigation to the right</string>
+  <string name="ui_show_navigation_tabs">Restore navigation tabs</string>
   <string name="ui_new_transaction">New transaction</string>
   <string name="ui_record_selected_date">Record transaction</string>
   <string name="ui_settings">Settings</string>

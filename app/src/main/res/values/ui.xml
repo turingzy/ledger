@@ -195,6 +195,11 @@
   <string name="ui_yes">是</string>
   <string name="ui_no">否</string>
   <string name="ui_record_transaction">记一笔</string>
+  <string name="ui_open_navigation_menu">打开导航菜单</string>
+  <string name="ui_close_navigation_menu">收起导航菜单</string>
+  <string name="ui_move_navigation_menu_left">将导航收起到左侧</string>
+  <string name="ui_move_navigation_menu_right">将导航收起到右侧</string>
+  <string name="ui_show_navigation_tabs">恢复横排导航</string>
   <string name="ui_new_transaction">新建交易</string>
   <string name="ui_record_selected_date">记一笔</string>
   <string name="ui_settings">设置</string>
