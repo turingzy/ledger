@@ -10,13 +10,17 @@ import java.util.Locale
  *
  * @property language 界面语言选项（如 "system"、"zh"、"en"）
  * @property theme 主题外观模式（如 "system"、"light"、"dark"）
- * @property primaryCurrency 默认主币种代码，符合 ISO 4217
+ * @property primaryCurrency 汇总币种代码，符合 ISO 4217
+ * @property reportingCurrencyConfirmed 本地账本是否已固定汇总币种，此状态由 DataStore 读取
+ * @property reportingCurrencySuggestion 首次确认时预选的币种，缺少地区时可以为空
  */
 @kotlinx.serialization.Serializable
 data class AppPreferences(
     val language: String = "system",
-    val theme: String = "system",
+    val theme: String = "light",
     val primaryCurrency: String = defaultPrimaryCurrency(),
+    @kotlinx.serialization.Transient val reportingCurrencyConfirmed: Boolean = false,
+    @kotlinx.serialization.Transient val reportingCurrencySuggestion: String? = null,
 )
 
 /**
@@ -29,6 +33,23 @@ val supportedCurrencyCodes: Set<String> by lazy {
 }
 
 /**
+ * 首次初始化可选的汇总币种。参考 Google Wallet 支持付款方式的地区及其日常支付币种，另保留人民币。
+ * https://support.google.com/wallet/answer/12059326
+ */
+internal val reportingCurrencyCodes: Set<String> by lazy {
+    setOf(
+        "AED", "ALL", "AMD", "ARS", "AUD", "AZN", "BAM", "BBD", "BDT", "BHD", "BMD",
+        "BRL", "BSD", "BWP", "CAD", "CHF", "CLP", "CNY", "COP", "CRC", "CZK", "DKK",
+        "DOP", "EUR", "GBP", "GEL", "GIP", "GTQ", "HKD", "HNL", "HUF", "ILS", "ISK",
+        "JMD", "JOD", "JPY", "KGS", "KHR", "KWD", "KYD", "KZT", "LBP", "LKR", "MAD",
+        "MDL", "MKD", "MNT", "MOP", "MUR", "MXN", "MYR", "NGN", "NIO", "NOK", "NZD",
+        "OMR", "PAB", "PEN", "PHP", "PKR", "PLN", "PYG", "QAR", "RON", "RSD", "SAR",
+        "SCR", "SEK", "SGD", "THB", "TJS", "TTD", "TWD", "UAH", "USD", "UYU", "UZS",
+        "VND", "ZAR",
+    ).intersect(supportedCurrencyCodes)
+}
+
+/**
  * 根据语言环境推导默认的主货币代码。
  *
  * 尝试通过 [Locale.getDefault] 获取地区对应货币，若无法获取或不在支持列表中则回退为 "USD"。
@@ -36,7 +57,9 @@ val supportedCurrencyCodes: Set<String> by lazy {
  * @param locale 目标语言环境，默认为当前系统的 [Locale.getDefault]
  * @return 3 位大写货币代码（如 "CNY"、"USD"）
  */
-fun defaultPrimaryCurrency(locale: Locale = Locale.getDefault()): String =
-    if (locale.country.isBlank()) "USD"
+fun defaultPrimaryCurrency(locale: Locale = Locale.getDefault()): String = currencyForLocale(locale) ?: "USD"
+
+/** 根据地区预选币种。没有地区时，留给用户明确选择。 */
+fun currencyForLocale(locale: Locale): String? = if (locale.country.isBlank()) null
     else runCatching { Currency.getInstance(locale)?.currencyCode }
-        .getOrNull()?.takeIf { it in supportedCurrencyCodes } ?: "USD"
+        .getOrNull()?.takeIf { it in supportedCurrencyCodes }

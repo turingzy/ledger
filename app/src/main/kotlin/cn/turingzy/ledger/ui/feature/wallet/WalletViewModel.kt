@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import cn.turingzy.ledger.data.repository.account.CardTemplateRepository
 import cn.turingzy.ledger.data.repository.account.AccountRepository
 import cn.turingzy.ledger.data.repository.currency.CurrencyRepository
+import cn.turingzy.ledger.data.repository.currency.ExchangeRateRepository
 import cn.turingzy.ledger.data.repository.transaction.TransactionRepository
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.CardTemplate
@@ -20,8 +21,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -30,6 +33,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
+import java.time.LocalDate
+import timber.log.Timber
 
 /**
  * 钱包页面业务逻辑 ViewModel。
@@ -44,6 +49,7 @@ class WalletViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val currencies: CurrencyRepository,
     private val settingsDataRepository: SettingsDataRepository,
+    private val rates: ExchangeRateRepository,
 ) : ViewModel() {
 
     init {
@@ -77,6 +83,28 @@ class WalletViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = WalletUiState.Loading,
     )
+
+    private val _refreshingRates = MutableStateFlow(false)
+    val refreshingRates = _refreshingRates.asStateFlow()
+
+    /** 钱包汇总缺汇率时重试当前报价，并让缺失的历史折算重新计算。 */
+    fun retryExchangeRates() {
+        val state = uiState.value as? WalletUiState.Success ?: return
+        if (!_refreshingRates.compareAndSet(expect = false, update = true)) return
+        viewModelScope.launch {
+            try {
+                val codes = state.accounts.map { it.account.currency }.toSet() + state.totals.currency
+                rates.prepare(setOf(LocalDate.now()), codes, refresh = true)
+                rates.invalidate()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Timber.w(error, "Unable to refresh wallet exchange rates")
+            } finally {
+                _refreshingRates.value = false
+            }
+        }
+    }
 
     /** 保存已通过表单校验的新账户和银行卡信息。 */
     fun createAccount(account: Account) = saveAccount { accountRepository.createAccount(account) }

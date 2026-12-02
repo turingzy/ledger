@@ -183,7 +183,9 @@
   <string name="ui_balance">Balance</string>
   <string name="ui_end_date">End date</string>
   <string name="ui_end_time_must_not_precede_start_time">End time must not precede start time</string>
-  <string name="ui_exchange_rate_needed_refresh_or_enter_a_rate">Missing exchange rate. Go to %1$s → %2$s → %3$s to refresh or enter a rate.</string>
+  <string name="ui_missing_exchange_rate_summary">Missing exchange rates. Totals are temporarily unavailable.</string>
+  <string name="ui_checking_exchange_rates">Checking exchange rates</string>
+  <string name="ui_retry">Retry</string>
   <string name="ui_custom_color">Custom color</string>
   <string name="ui_rule_name">Rule name</string>
   <string name="ui_rule_details">Rule details</string>
@@ -264,6 +266,7 @@
   <string name="ui_delete_transaction_message">Balances for affected accounts will be updated.</string>
   <string name="ui_close_named_sheet">Close %1$s</string>
   <string name="ui_edit_primary_amount">Edit converted amount</string>
+  <string name="ui_enter_converted_amount">Enter amount (%1$s)</string>
   <string name="ui_primary_amount_in_currency">Converted amount (%1$s)</string>
   <string name="bill_select_all">Select all</string>
   <string name="bill_action_failed">Could not update transactions. Try again.</string>

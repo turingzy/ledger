@@ -220,6 +220,7 @@ fun RecordTransactionSheet(
             ?: original.baseAmount.takeIf { original.baseCurrency == primaryCurrency }
     }
     var primaryRate by remember(sourceCurrency, primaryCurrency, transactionTime) { mutableStateOf<String?>(null) }
+    var primaryRateUnavailable by remember(sourceCurrency, primaryCurrency, transactionTime) { mutableStateOf(false) }
     LaunchedEffect(sourceCurrency, primaryCurrency, transactionTime, historicalAmount != null) {
         if (sourceCurrency == null || !needsConversion || historicalAmount != null || primaryRate != null) return@LaunchedEffect
         try {
@@ -229,6 +230,7 @@ fun RecordTransactionSheet(
         } catch (error: Exception) {
             timber.log.Timber.w(error, "Unable to load the primary currency rate")
         }
+        primaryRateUnavailable = primaryRate == null
     }
     val canEditPrimaryAmount = needsConversion && enteredAmount != null && enteredAmount > 0L
     var manualAmount by rememberSaveable(accountId, primaryCurrency, transactionTime, enteredAmount) { mutableStateOf<Long?>(null) }
@@ -237,6 +239,7 @@ fun RecordTransactionSheet(
     val primaryAmount = amountOverride?.amount ?: historicalAmount ?: enteredAmount?.takeIf { it > 0L }?.let { amount ->
         primaryRate?.let { rate -> runCatching { convertCents(amount, rate) }.getOrNull() }
     }
+    val canSave = canEdit && transaction != null && (!needsConversion || primaryAmount != null)
 
     fun openPanel(target: RecordPanel) {
         if (!canEdit) return
@@ -267,6 +270,7 @@ fun RecordTransactionSheet(
             primaryAmountLabel = if (canEditPrimaryAmount) {
                 val amountText = amountTextBiz(primaryAmount, primaryCurrency, primaryCurrency, useGrouping = true)
                 when {
+                    primaryAmount == null && primaryRateUnavailable -> stringResource(R.string.ui_enter_converted_amount, primaryCurrency)
                     primaryAmount == null -> "$amountText $primaryCurrency"
                     amountOverride == null -> "≈ $amountText"
                     else -> amountText
@@ -288,7 +292,7 @@ fun RecordTransactionSheet(
             transferredAmount = transaction?.toAmount?.toFormattedAmount()?.let { "$it ${targetCurrency.orEmpty()}" },
             onTransferRateChange = { rateEdited = true; transferRate = it; rateError = null },
             hasCalculation = hasCalculation,
-            actionEnabled = if (hasCalculation) canEvaluate else canEdit && transaction != null,
+            actionEnabled = if (hasCalculation) canEvaluate else canSave,
             onTypeChange = { selected ->
                 if (canEdit && selected != type) {
                     type = selected
@@ -303,11 +307,13 @@ fun RecordTransactionSheet(
             onTimeClick = { openPanel(RecordPanel.DATE_TIME) },
             onSwapAccounts = { if (canEdit) { val previous = accountId; accountId = destinationId; destinationId = previous } },
             onConfirm = {
-                if (canEdit) {
-                    if (hasCalculation) expression = evaluatedExpression
-                    else transaction?.let { value ->
-                        onConfirm(value.type, value.amount, value.accountId, value.toAccountId, value.categoryId, value.note, value.transactionTime, value.toAmount, amountOverride)
-                    }
+                if (hasCalculation) {
+                    if (canEvaluate) expression = evaluatedExpression
+                } else if (canSave) {
+                    onConfirm(
+                        transaction.type, transaction.amount, transaction.accountId, transaction.toAccountId,
+                        transaction.categoryId, transaction.note, transaction.transactionTime, transaction.toAmount, amountOverride,
+                    )
                 }
             },
             keyHeight = if (fixedHeight < 540.dp) 40.dp else 48.dp,

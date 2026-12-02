@@ -6,19 +6,19 @@
   <string name="preference_theme">Theme</string>
   <string name="light_theme">Light</string>
   <string name="dark_theme">Dark</string>
-  <string name="display_currency">Display currency</string>
-  <string name="account_currency">Account currency</string>
+  <string name="display_currency">Reporting currency</string>
+  <string name="reporting_currency_locked">Reporting currency locked</string>
+  <string name="initial_setup_title">Initial setup</string>
+  <string name="reporting_currency_setup_help">Your reporting currency is fixed after confirmation. You can change the language and theme in Settings → General.</string>
+  <string name="reporting_currency_info_title">About reporting currency</string>
+  <string name="reporting_currency_info_body">The ledger, wallet, and statistics convert amounts to the reporting currency before adding them together. Individual transactions show their original amounts and account currencies.</string>
+  <string name="reporting_currency_select">Select currency</string>
   <string name="save">Save</string>
-  <string name="exchange_rates">Exchange rates</string>
-  <string name="refresh_rates">Refresh rates</string>
-  <string name="rates_refreshed">Exchange rates refreshed</string>
   <string name="imported_count">Imported %1$d transactions</string>
   <string name="exported_count">Exported %1$d transactions</string>
   <string name="skipped_count">, skipped %1$d duplicates</string>
   <string name="duplicate_prompt">%1$d transactions match existing accounts, dates, amounts and notes. Skip them?</string>
   <string name="calendar_day_count">%1$s · %2$d expenses</string>
   <string name="calendar_month_expense">Month %1$d expenses </string>
-  <string name="reference_rate">Reference rate</string>
-  <string name="rate_as_of">Reference rate · %1$s</string>
   <string name="destination_amount">Receiving %1$s</string>
 </resources>

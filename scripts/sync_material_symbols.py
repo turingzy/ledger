@@ -24,6 +24,7 @@ symbols = {
 'Leaderboard':'leaderboard', 'LeaderboardFilled':'leaderboard', 'HomeFilled':'home', 'CreditCard':'credit_card', 'CreditCardFilled':'credit_card', 'DateRange':'date_range', 'CalendarMonth':'calendar_month', 'Tune':'tune',
 'AccountBalanceWallet':'account_balance_wallet', 'Settings':'settings',
 'SettingsFilled':'settings',
+'Lock':'lock',
 # Built-in expense and income category icons.
 'Grocery':'grocery', 'LocalCafe':'local_cafe', 'ShoppingCart':'shopping_cart', 'Key':'key',
 'Bolt':'bolt', 'Wifi':'wifi', 'School':'school', 'FitnessCenter':'fitness_center', 'Pets':'pets',

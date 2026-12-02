@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -60,6 +61,34 @@ class RecordTransactionSheetTest {
         Category(id = 100L, name = "转账分类", type = CategoryType.TRANSFER, iconId = 1L),
         Icon(id = 1L, keyName = "transfer", displayName = "转账", iconUri = "res://"),
     )
+
+    @Test
+    fun missingHistoricalRateAllowsSavingWithAnExplicitConvertedAmount() {
+        val account = AccountWithTemplate(Account(id = 3L, name = "美元账户", type = AccountType.DEBIT, currency = "USD"))
+        var savedOverride: CurrencyAmountOverride? = null
+        compose.setContent {
+            MaterialTheme {
+                RecordTransactionSheet(
+                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                    categories = categories,
+                    accounts = listOf(account),
+                    onDismissRequest = {},
+                    onConfirm = { _, _, _, _, _, _, _, _, amountOverride -> savedOverride = amountOverride },
+                    initialTransaction = Transaction(
+                        id = 9L, type = TransactionType.EXPENSE, amount = 100L, accountId = 3L,
+                        categoryId = 1L, transactionTime = 1L,
+                    ),
+                    onLoadExchangeRate = { _, _, _ -> null },
+                )
+            }
+        }
+        compose.onNodeWithTag("keypad_action").assertIsNotEnabled()
+        compose.onNodeWithText("填写折算额（CNY）").performClick()
+        compose.onNodeWithTag("primaryAmountInput").performTextReplacement("7.20")
+        compose.onNodeWithText("确认").performClick()
+        compose.onNodeWithTag("keypad_action").performClick()
+        compose.runOnIdle { assertEquals(CurrencyAmountOverride("CNY", 720L), savedOverride) }
+    }
 
     @Test
     fun expenseAndIncomeSelectFirstCategoryOnOpeningAndTypeChange() {

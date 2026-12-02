@@ -186,7 +186,9 @@
   <string name="ui_balance">结余</string>
   <string name="ui_end_date">结束日期</string>
   <string name="ui_end_time_must_not_precede_start_time">结束时间不能早于开始时间</string>
-  <string name="ui_exchange_rate_needed_refresh_or_enter_a_rate">缺少汇率。请前往「%1$s → %2$s → %3$s」刷新或手动填写。</string>
+  <string name="ui_missing_exchange_rate_summary">缺少汇率，暂时无法汇总金额。</string>
+  <string name="ui_checking_exchange_rates">正在查询汇率</string>
+  <string name="ui_retry">重试</string>
   <string name="ui_custom_color">自定义颜色</string>
   <string name="ui_rule_name">规则名称</string>
   <string name="ui_rule_details">规则详情</string>
@@ -267,6 +269,7 @@
   <string name="ui_delete_transaction_message">删除后，相关账户余额将随之更新。</string>
   <string name="ui_close_named_sheet">关闭%1$s</string>
   <string name="ui_edit_primary_amount">修改折算金额</string>
+  <string name="ui_enter_converted_amount">填写折算额（%1$s）</string>
   <string name="ui_primary_amount_in_currency">折算金额（%1$s）</string>
   <string name="bill_select_all">全选</string>
   <string name="bill_action_failed">交易操作失败，请重试。</string>

@@ -1,18 +1,18 @@
 package cn.turingzy.ledger.data.repository.settings
 
+import android.app.LocaleManager
 import android.content.Context
+import android.os.Build
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import cn.turingzy.ledger.model.settings.AppPreferences
-import cn.turingzy.ledger.model.settings.defaultPrimaryCurrency
-import cn.turingzy.ledger.model.settings.supportedCurrencyCodes
+import cn.turingzy.ledger.model.settings.currencyForLocale
+import cn.turingzy.ledger.model.settings.reportingCurrencyCodes
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import timber.log.Timber
 
 private val Context.appPreferences by preferencesDataStore("app_preferences")
 
@@ -21,38 +21,66 @@ private val Context.appPreferences by preferencesDataStore("app_preferences")
  *
  * 基于 Jetpack DataStore Preferences 管理应用的通用设置，如语言、主题以及主货币。
  *
- * @param context 应用程序上下文
+ * 单独保存首次确认状态，旧版记录的币种可用于预选。
  */
 @Singleton
-class AppPreferencesRepository @Inject constructor(@param:ApplicationContext private val context: Context) {
+class AppPreferencesRepository internal constructor(
+    private val dataStore: DataStore<Preferences>,
+    private val suggestCurrency: () -> String?,
+) {
+    @Inject constructor(@ApplicationContext context: Context) : this(context.appPreferences, {
+        val systemLocale = if (Build.VERSION.SDK_INT >= 33) context.getSystemService(LocaleManager::class.java)?.systemLocales?.get(0)
+            else null
+        currencyForLocale(systemLocale ?: context.resources.configuration.locales[0])
+    })
+
     private val language = stringPreferencesKey("language")
     private val theme = stringPreferencesKey("theme")
     private val currency = stringPreferencesKey("primary_currency")
+    private val currencyConfirmed = booleanPreferencesKey("reporting_currency_confirmed")
+
+    /** 响应式偏好包含语言、主题和汇总币种的确认状态。 */
+    val preferences = dataStore.data.map { stored ->
+        val savedCurrency = stored[currency]
+        val confirmed = stored[currencyConfirmed] == true
+        val selectedCurrency = if (confirmed) savedCurrency else {
+            savedCurrency?.takeIf { it in reportingCurrencyCodes }
+                ?: suggestCurrency()?.takeIf { it in reportingCurrencyCodes }
+        }
+        AppPreferences(
+            language = stored[language] ?: "system",
+            theme = stored[theme] ?: "light",
+            primaryCurrency = selectedCurrency ?: "USD",
+            reportingCurrencyConfirmed = confirmed,
+            reportingCurrencySuggestion = selectedCurrency.takeUnless { confirmed },
+        )
+    }
+
+    /** 一次保存初始化选项，并固定汇总币种。 */
+    suspend fun completeSetup(value: AppPreferences) {
+        require(value.primaryCurrency in reportingCurrencyCodes)
+        dataStore.edit {
+            if (it[currencyConfirmed] != true) {
+                it.updateLanguageAndTheme(value)
+                it[currency] = value.primaryCurrency
+                it[currencyConfirmed] = true
+            }
+        }
+    }
 
     /**
-     * 应用偏好设置的响应式数据流。
-     *
-     * 包含语言、主题模式以及主币种代码。
-     */
-    val preferences = context.appPreferences.data.catch { error ->
-        if (error !is IOException) throw error
-        Timber.e(error, "Unable to read app preferences")
-        emit(emptyPreferences())
-    }.map { AppPreferences(it[language] ?: "system", it[theme] ?: "system", it[currency] ?: defaultPrimaryCurrency(context.resources.configuration.locales[0])) }
-
-    /**
-     * 保存应用偏好设置。
+     * 保存语言和主题设置，汇总币种由首次确认单独保存。
      *
      * @param value 待保存的偏好设置对象
-     * @throws IllegalArgumentException 当语言、主题或主币种代码不受支持时抛出
+     * @throws IllegalArgumentException 当语言或主题不受支持时抛出
      */
     suspend fun save(value: AppPreferences) {
+        dataStore.edit { it.updateLanguageAndTheme(value) }
+    }
+
+    private fun MutablePreferences.updateLanguageAndTheme(value: AppPreferences) {
         require(value.language in setOf("system", "zh", "en") && value.theme in setOf("system", "light", "dark"))
-        require(value.primaryCurrency in supportedCurrencyCodes)
-        context.appPreferences.edit {
-            it[language] = value.language
-            it[theme] = value.theme
-            it[currency] = value.primaryCurrency
-        }
+        this[language] = value.language
+        this[theme] = value.theme
     }
 }

@@ -3,10 +3,14 @@ package cn.turingzy.ledger.ui.component.biz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import cn.turingzy.ledger.R
+import cn.turingzy.ledger.ui.component.base.ActionButtonBase
+import cn.turingzy.ledger.ui.component.base.ButtonVariantBase
 import cn.turingzy.ledger.ui.component.base.StatusMessageBase
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import cn.turingzy.ledger.util.AmountFormatter
@@ -19,19 +23,19 @@ import java.util.Locale
  */
 internal val LocalCurrencyBiz = staticCompositionLocalOf { "CNY" }
 
-/** 提示汇总无法折算，并给出汇率设置的入口路径。 */
+/** 提示汇总暂时无法折算，钱包可直接重试查询。 */
 @Composable
-internal fun MissingExchangeRateNoticeBiz(modifier: Modifier = Modifier) {
-    StatusMessageBase(
-        message = stringResource(
-            R.string.ui_exchange_rate_needed_refresh_or_enter_a_rate,
-            stringResource(R.string.ui_settings),
-            stringResource(R.string.general_settings),
-            stringResource(R.string.exchange_rates),
-        ),
-        color = LedgerStyle.colors.warning,
-        modifier = modifier,
-    )
+internal fun MissingExchangeRateNoticeBiz(
+    modifier: Modifier = Modifier,
+    refreshing: Boolean = false,
+    onRetry: (() -> Unit)? = null,
+) {
+    Column(modifier) {
+        StatusMessageBase(stringResource(R.string.ui_missing_exchange_rate_summary), color = LedgerStyle.colors.warning)
+        if (onRetry != null) ActionButtonBase(onClick = onRetry, enabled = !refreshing, variant = ButtonVariantBase.Text) {
+            Text(stringResource(if (refreshing) R.string.ui_checking_exchange_rates else R.string.ui_retry))
+        }
+    }
 }
 
 /**

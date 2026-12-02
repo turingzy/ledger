@@ -7,21 +7,30 @@ import android.view.ContextThemeWrapper
 import android.view.Window
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.settings.AppPreferences
+import cn.turingzy.ledger.ui.component.base.ActionButtonBase
+import cn.turingzy.ledger.ui.component.base.StatusMessageBase
 import cn.turingzy.ledger.ui.component.biz.LocalCurrencyBiz
+import cn.turingzy.ledger.ui.feature.settings.screen.LedgerSetupScreen
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import cn.turingzy.ledger.ui.theme.ThemeWipe
 import java.util.Locale
@@ -35,7 +44,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * 1. 根据偏好设置覆写应用语言和区域（[Locale]），并提供本地化的 [Context] 和 [Configuration]；
  * 2. 计算深浅色主题模式并同步系统状态栏与导航栏的高亮外观；
  * 3. 在应用处于 [Lifecycle.State.RESUMED] 状态时，定时（每小时）自动刷新汇率；
- * 4. 向下注入本位币 [LocalCurrencyBiz]，并在偏好数据加载完成前展示全屏加载指示器。
+ * 4. 首次使用时预览并确认初始设置，再通过 [LocalCurrencyBiz] 注入汇总币种。
  *
  * @param window 当前宿主 Activity 的窗口对象，用于控制系统栏外观样式。
  * @param viewModel 全局应用状态 ViewModel，默认通过 Hilt 获取。
@@ -43,7 +52,13 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 internal fun LedgerRoot(window: Window, viewModel: AppStateViewModel = hiltViewModel()) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
-    val settings = preferences ?: AppPreferences()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    val ready = preferences?.reportingCurrencyConfirmed == true
+    val stored = preferences ?: AppPreferences()
+    var setupLanguage by rememberSaveable(ready) { mutableStateOf<String?>(null) }
+    var setupTheme by rememberSaveable(ready) { mutableStateOf<String?>(null) }
+    val settings = if (ready) stored else stored.copy(language = setupLanguage ?: stored.language, theme = setupTheme ?: stored.theme)
     val context = LocalContext.current
     val systemConfiguration = LocalConfiguration.current
     val configuration = remember(settings.language, systemConfiguration) {
@@ -55,8 +70,8 @@ internal fun LedgerRoot(window: Window, viewModel: AppStateViewModel = hiltViewM
     val dark = when (settings.theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
     val systemBars = remember(window) { WindowCompat.getInsetsController(window, window.decorView) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle, preferences?.primaryCurrency) {
-        if (preferences == null) return@LaunchedEffect
+    LaunchedEffect(lifecycle, ready) {
+        if (!ready) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 viewModel.refreshRates()
@@ -73,8 +88,24 @@ internal fun LedgerRoot(window: Window, viewModel: AppStateViewModel = hiltViewM
                     systemBars.isAppearanceLightNavigationBars = !bottomDark
                 }
                 LedgerTheme(darkTheme = topDark) {
-                    if (preferences == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    else LedgerApp()
+                    when {
+                        ready -> LedgerApp()
+                        preferences != null -> LedgerSetupScreen(
+                            draft = settings, busy = busy, message = message,
+                            onPreferencesChange = {
+                                setupLanguage = it.language
+                                setupTheme = it.theme
+                            },
+                            onConfirm = viewModel::completeSetup,
+                        )
+                        else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            if (message == null) CircularProgressIndicator()
+                            else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                StatusMessageBase(message.orEmpty(), color = MaterialTheme.colorScheme.error)
+                                ActionButtonBase(onClick = viewModel::retryInitialization) { Text(stringResource(R.string.ui_retry)) }
+                            }
+                        }
+                    }
                 }
             }
         }

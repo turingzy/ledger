@@ -27,53 +27,41 @@ class AppStateViewModelTest {
     @Before fun setup() { Dispatchers.setMain(dispatcher) }
     @After fun cleanup() { Dispatchers.resetMain() }
 
-    @Test fun refreshShowsSuccessForFiveSecondsAndIncludesTheSelectedCurrency() = runTest {
-        val model = AppStateViewModel(preferences, accounts, rates)
+    @Test fun foregroundRefreshIncludesTheAccountAndReportingCurrencies() = runTest {
+        every { accounts.getAccountsStream() } returns flowOf(
+            listOf(AccountWithTemplate(Account(name = "Dollar cash", type = AccountType.WALLET, currency = "USD")))
+        )
         coEvery { rates.prepare(any(), any(), refresh = true) } coAnswers { delay(100) }
-        val scheduler = dispatcher.scheduler
-        model.refreshRates("USD")
-        scheduler.runCurrent()
-        assertEquals(RateRefreshStatus.REFRESHING, model.rateRefreshStatus.value)
-        scheduler.advanceTimeBy(100)
-        scheduler.runCurrent()
-        assertEquals(RateRefreshStatus.SUCCESS, model.rateRefreshStatus.value)
-        coVerify { rates.prepare(any(), setOf("USD", "CNY"), refresh = true) }
-        scheduler.advanceTimeBy(4_999)
-        assertEquals(RateRefreshStatus.SUCCESS, model.rateRefreshStatus.value)
-        scheduler.advanceTimeBy(1)
-        scheduler.runCurrent()
-        assertEquals(RateRefreshStatus.IDLE, model.rateRefreshStatus.value)
-    }
-
-    @Test fun failedRefreshDoesNotShowSuccess() = runTest {
         val model = AppStateViewModel(preferences, accounts, rates)
-        coEvery { rates.prepare(any(), any(), refresh = true) } throws java.io.IOException("offline")
-        model.refreshRates("USD")
-        dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(RateRefreshStatus.IDLE, model.rateRefreshStatus.value)
-        assertEquals("offline", model.message.value)
+        model.refreshRates()
+        model.refreshRates()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { rates.prepare(any(), setOf("USD", "CNY"), refresh = true) }
+        assertFalse(model.busy.value)
     }
 
     @Test fun generalSettingsCanBeSavedWithoutCreatingAnAccount() = runTest {
         val model = AppStateViewModel(preferences, accounts, rates)
-        val settings = AppPreferences(language = "en", theme = "dark", primaryCurrency = "EUR")
+        val settings = AppPreferences(language = "en", theme = "dark", primaryCurrency = "CNY")
         model.save(settings)
         model.save(settings)
-        dispatcher.scheduler.advanceUntilIdle()
+        advanceUntilIdle()
+
         coVerify(exactly = 1) { preferences.save(settings) }
-        coVerify(exactly = 0) { rates.setManualRate(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { preferences.completeSetup(any()) }
         coVerify(exactly = 0) { accounts.createAccount(any()) }
         assertFalse(model.busy.value)
     }
 
-    @Test fun changingPrimaryCurrencyDoesNotChangeAnAccountsOwnCurrency() = runTest {
-        every { accounts.getAccountsStream() } returns flowOf(listOf(AccountWithTemplate(Account(name = "港币钱包", type = AccountType.WALLET, currency = "HKD"))))
+    @Test fun firstUseSavesAllThreePreferencesThroughTheDedicatedWrite() = runTest {
         val model = AppStateViewModel(preferences, accounts, rates)
-        val settings = AppPreferences(primaryCurrency = "JPY")
-        model.save(settings)
-        dispatcher.scheduler.advanceUntilIdle()
-        coVerify { preferences.save(settings) }
-        coVerify(exactly = 0) { accounts.updateAccount(any()) }
+        val setup = AppPreferences(language = "en", theme = "dark", primaryCurrency = "JPY")
+        model.completeSetup(setup)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { preferences.completeSetup(setup) }
+        coVerify(exactly = 0) { preferences.save(any()) }
         coVerify(exactly = 0) { accounts.createAccount(any()) }
     }
 
@@ -112,26 +100,4 @@ class AppStateViewModelTest {
         coVerify(exactly = 2) { preferences.save(settings) }
         assertNull(model.message.value)
     }
-    @Test fun manualRateEditingSavesOnlyTheLatestValidValueForThePair() = runTest {
-        val model = AppStateViewModel(preferences, accounts, rates)
-        var saved = false
-        model.editManualRate("USD", "CNY", "7") { fail("Superseded value was saved") }
-        model.editManualRate("USD", "CNY", "7.25") { saved = true }
-        dispatcher.scheduler.advanceUntilIdle()
-        coVerify(exactly = 1) { rates.setManualRate("USD", "CNY", "7.25", any()) }
-        coVerify(exactly = 0) { rates.setManualRate("USD", "CNY", "7", any()) }
-        coVerify(exactly = 0) { preferences.save(any()) }
-        assertTrue(saved)
-        assertFalse(model.busy.value)
-    }
-
-    @Test fun invalidManualRateDoesNotWriteOrCommitAPendingValue() = runTest {
-        val model = AppStateViewModel(preferences, accounts, rates)
-        model.editManualRate("USD", "EUR", "7") { fail("Superseded value was saved") }
-        model.editManualRate("USD", "EUR", "0") { fail("Invalid value was saved") }
-        dispatcher.scheduler.advanceUntilIdle()
-        coVerify(exactly = 0) { rates.setManualRate(any(), any(), any(), any()) }
-        coVerify(exactly = 0) { preferences.save(any()) }
-    }
-
 }

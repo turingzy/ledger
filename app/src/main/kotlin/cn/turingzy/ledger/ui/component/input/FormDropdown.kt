@@ -106,6 +106,7 @@ internal fun <T> FormDropdown(
  * @param menuWidth 弹出菜单的宽度。
  * @param menuTestTag 菜单测试标签。
  * @param direction 菜单展开方向（向上或向下）。
+ * @param centerSelectedOptionOnOpen 展开时尽量将已选项放在可视区域中央。
  * @param anchor 锚点组件插槽，接收锚点修饰符、展开状态、是否向上展开以及切换展开状态的回调。
  */
 @Composable
@@ -119,6 +120,7 @@ internal fun <T> LedgerDropdown(
     menuTestTag: String = "dropdownOptions",
     direction: DropdownDirection = DropdownDirection.UP,
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
+    centerSelectedOptionOnOpen: Boolean = false,
     anchor: @Composable (modifier: Modifier, expanded: Boolean, opensUp: Boolean, onToggle: () -> Unit) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -162,6 +164,7 @@ internal fun <T> LedgerDropdown(
                 positionProvider = menuPositionProvider,
                 maxHeight = menuMaxHeight,
                 menuWidth = menuWidth,
+                centerSelectedOptionOnOpen = centerSelectedOptionOnOpen,
                 modifier = Modifier.testTag(menuTestTag),
             )
         }

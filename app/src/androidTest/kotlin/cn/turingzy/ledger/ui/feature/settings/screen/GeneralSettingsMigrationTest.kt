@@ -10,9 +10,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.ui.component.input.GeneralPreferencesForm
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import cn.turingzy.ledger.model.settings.AppPreferences
+import cn.turingzy.ledger.ui.theme.LedgerStyle
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -24,7 +29,8 @@ class GeneralSettingsMigrationTest {
     @Test fun preferenceSelectionAppliesWithoutAConfirmationButton() {
         var changed: AppPreferences? = null
         compose.setContent { Content(onPreferencesChange = { changed = it }) }
-        compose.onNodeWithContentDescription("展示货币").assert(hasText("CNY"))
+        compose.onNode(hasText("汇总币种") and hasText("CNY") and hasContentDescription("汇总币种已锁定"))
+            .assertHasNoClickAction()
         compose.onNodeWithText("人民币 CNY").assertDoesNotExist()
         compose.onNodeWithContentDescription("语言").performClick()
         compose.onNode(hasText("跟随系统") and hasAnyAncestor(hasTestTag("dropdownOptions"))).assertDoesNotExist()
@@ -32,8 +38,7 @@ class GeneralSettingsMigrationTest {
         compose.onNodeWithTag("dropdownOptions").assertDoesNotExist()
         compose.runOnIdle { assertEquals("en", changed?.language) }
         compose.onNodeWithContentDescription("保存").assertDoesNotExist()
-        compose.onNodeWithContentDescription("展示货币").performClick()
-        compose.onNode(hasText("人民币 CNY") and hasAnyAncestor(hasTestTag("dropdownOptions"))).assertIsDisplayed()
+        compose.onNodeWithText("汇率").assertDoesNotExist()
     }
 
     @Test fun busyDisablesSelectionAndEditingButKeepsBackAvailable() {
@@ -41,19 +46,56 @@ class GeneralSettingsMigrationTest {
         compose.setContent { Content(busy = true, onBack = { backs++ }) }
         compose.onNodeWithContentDescription("保存").assertDoesNotExist()
         compose.onNodeWithContentDescription("语言").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("1 USD, CNY").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.runOnIdle { assertEquals(1, backs) }
     }
 
-    @Test fun rateEditEmitsTextWithoutTriggeringRefresh() {
-        val changes = mutableListOf<String>()
-        var refreshes = 0
-        compose.setContent { Content(onRateChange = { changes += it }, onRefresh = { refreshes++ }) }
-        compose.onNodeWithContentDescription("1 USD, CNY").performScrollTo().performTextReplacement("7.25")
-        compose.runOnIdle { assertEquals(listOf("7.25"), changes); assertEquals(0, refreshes) }
-        compose.onNodeWithText("刷新汇率").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(1, refreshes) }
+    @Test fun firstUseConfirmsLanguageThemeAndCurrencyTogether() {
+        var confirmed: AppPreferences? = null
+        compose.setContent {
+            LedgerTheme {
+                var draft by remember { mutableStateOf(AppPreferences()) }
+                LedgerSetupScreen(draft, busy = false, message = null, onPreferencesChange = { draft = it }, onConfirm = { confirmed = it })
+            }
+        }
+        compose.onNodeWithText("初始化").assertIsDisplayed()
+        compose.onNodeWithContentDescription("汇总币种的作用")
+            .assertWidthIsEqualTo(LedgerStyle.icons.default)
+            .assertHeightIsEqualTo(LedgerStyle.icons.default)
+            .performClick()
+        compose.onNodeWithText("会先折算成汇总币种再相加", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("dropdownOptions").assertDoesNotExist()
+        compose.onNodeWithText("确定").performClick()
+        compose.onNodeWithText("确认").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("语言").performClick()
+        compose.onNode(hasText("English") and hasAnyAncestor(hasTestTag("dropdownOptions"))).performClick()
+        compose.onNodeWithContentDescription("主题").performClick()
+        compose.onNode(hasText("深色") and hasAnyAncestor(hasTestTag("dropdownOptions"))).performClick()
+        compose.onNodeWithText("确认").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("汇总币种").performClick()
+        compose.onNodeWithTag("dropdownOptions").performScrollToNode(hasText("人民币 CNY"))
+        compose.onNode(hasText("人民币 CNY") and hasAnyAncestor(hasTestTag("dropdownOptions"))).performClick()
+        compose.onNodeWithText("确认后无法更改", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("确认").performClick()
+        compose.runOnIdle { assertEquals(AppPreferences(language = "en", theme = "dark", primaryCurrency = "CNY"), confirmed) }
+    }
+
+    @Test fun reportingCurrencyMenuOpensWithTheSuggestedOptionCentered() {
+        compose.setContent {
+            LedgerTheme {
+                LedgerSetupScreen(
+                    AppPreferences(reportingCurrencySuggestion = "CNY"), busy = false, message = null,
+                    onPreferencesChange = {}, onConfirm = {},
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("汇总币种").assert(hasText("CNY")).performClick()
+        val menu = compose.onNodeWithTag("dropdownOptions").getUnclippedBoundsInRoot()
+        val selected = compose.onNode(hasText("人民币 CNY") and hasAnyAncestor(hasTestTag("dropdownOptions")))
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
+        val menuCenter = (menu.top + menu.bottom).value / 2
+        val selectedCenter = (selected.top + selected.bottom).value / 2
+        assertEquals(menuCenter, selectedCenter, 1f)
     }
 
     @Test fun preferencePressDoesNotHighlightTheRow() {
@@ -81,14 +123,11 @@ class GeneralSettingsMigrationTest {
     private fun Content(
         busy: Boolean = false,
         onPreferencesChange: (AppPreferences) -> Unit = {},
-        onRateChange: (String) -> Unit = {},
-        onRefresh: () -> Unit = {},
         onBack: () -> Unit = {},
     ) {
         LedgerTheme {
             GeneralSettingsContent(
-                AppPreferences(primaryCurrency = "CNY"), busy, "USD", "7.20", null, null,
-                listOf("USD", "EUR"), onPreferencesChange, {}, onRateChange, onRefresh, onBack,
+                AppPreferences(primaryCurrency = "CNY"), busy, null, onPreferencesChange, onBack,
             )
         }
     }

@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.error
@@ -140,6 +141,7 @@ fun FormFieldFrameBase(
  * @param maxHeight 下拉菜单的最大允许高度。
  * @param menuWidth 弹出菜单的宽度。
  * @param optionTextColor 选项文字颜色。
+ * @param centerSelectedOptionOnOpen 展开时尽量将已选项放在可视区域中央。
  */
 @Composable
 fun <T> DropdownMenuBase(
@@ -153,29 +155,41 @@ fun <T> DropdownMenuBase(
     maxHeight: Dp = LedgerStyle.dimensions.dropdownMaxHeight,
     optionTextColor: Color = LedgerStyle.colors.textPrimary,
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
+    centerSelectedOptionOnOpen: Boolean = false,
 ) {
     val dimensions = LedgerStyle.dimensions
     val colors = LedgerStyle.colors
+    val itemHeight = dimensions.dropdownItemHeight
+    val padding = LedgerStyle.spacing.extraSmall
+    val menuHeight = minOf(maxHeight, itemHeight * options.size + padding * 2)
+    val selectedIndex = options.indexOfFirst(isSelected)
+    val (initialIndex, initialOffset) = if (centerSelectedOptionOnOpen && selectedIndex >= 0) with(LocalDensity.current) {
+        val itemPx = itemHeight.roundToPx()
+        val paddingPx = padding.roundToPx()
+        val viewportPx = menuHeight.roundToPx()
+        val maxScroll = (itemPx * options.size + paddingPx * 2 - viewportPx).coerceAtLeast(0)
+        val scroll = (selectedIndex * itemPx + paddingPx - (viewportPx - itemPx) / 2).coerceIn(0, maxScroll)
+        scroll / itemPx to scroll % itemPx
+    } else selectedIndex.coerceAtLeast(0) to 0
     Popup(
         popupPositionProvider = positionProvider,
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(focusable = true),
     ) {
         SurfaceBase(
-            Modifier.width(menuWidth).height(minOf(maxHeight,
-                dimensions.dropdownItemHeight * options.size + LedgerStyle.spacing.extraSmall * 2)),
+            Modifier.width(menuWidth).height(menuHeight),
             shape = LedgerStyle.shapes.card, color = colors.overlay, contentColor = colors.textPrimary,
             tonalElevation = LedgerStyle.spacing.none, shadowElevation = dimensions.dropdownShadow,
             border = BorderStroke(dimensions.dropdownBorder, colors.outline),
         ) {
             LazyColumn(
                 modifier = modifier,
-                state = rememberLazyListState(initialFirstVisibleItemIndex = options.indexOfFirst(isSelected).coerceAtLeast(0)),
-                contentPadding = PaddingValues(vertical = LedgerStyle.spacing.extraSmall),
+                state = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex, initialFirstVisibleItemScrollOffset = initialOffset),
+                contentPadding = PaddingValues(vertical = padding),
             ) {
                 itemsIndexed(options, key = { index, _ -> index }) { _, option ->
                     DropdownMenuItem(
-                        modifier = Modifier.height(dimensions.dropdownItemHeight),
+                        modifier = Modifier.height(itemHeight),
                         contentPadding = PaddingValues(horizontal = LedgerStyle.spacing.large),
                         text = {
                             Text(optionLabel(option), style = MaterialTheme.typography.bodyMedium,

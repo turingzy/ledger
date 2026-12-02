@@ -28,7 +28,7 @@ data class ExchangeQuote(val rate: String, val date: String, val updatedAtMillis
 /**
  * 汇率数据仓库。
  *
- * 负责汇率数据的本地缓存、在线按需同步、交叉汇率换算与手动汇率覆盖管理。
+ * 负责汇率数据的本地缓存、在线按需同步与交叉汇率换算。
  *
  * @property database 账本本地数据库
  * @property source 在线汇率数据源接口
@@ -100,6 +100,7 @@ class ExchangeRateRepository @Inject constructor(private val database: LedgerDat
      * 查询指定日期下两个币种之间的汇率报价。
      *
      * 若两者相同直接返回比率 1；否则以 USD 作为基准桥梁换算交叉汇率。
+     * 使用各币种在请求日期当天或更早的最近报价。
      *
      * @param from 源币种代码（如 "CNY"）
      * @param to 目标币种代码（如 "USD"）
@@ -114,42 +115,13 @@ class ExchangeRateRepository @Inject constructor(private val database: LedgerDat
         fun rate(currency: String): ExchangeRateEntity {
             if (currency == "USD") return ExchangeRateEntity(date.toString(), "USD", "1")
             val candidates = rows.filter { it.currency == currency }
-            return candidates.lastOrNull { it.date <= date.toString() } ?: candidates.firstOrNull()
-                ?: error("缺少 $currency 汇率，请联网刷新或在常规中填写")
+            return candidates.lastOrNull { it.date <= date.toString() }
+                ?: error("缺少 $currency 在 $date 或更早的汇率")
         }
         val source = rate(from)
         val target = rate(to)
         val ratio = target.perUsd.toBigDecimal().divide(source.perUsd.toBigDecimal(), 18, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
         val updatedAt = listOfNotNull(source.updatedAtMillis, target.updatedAtMillis).maxOrNull()
         return ExchangeQuote(ratio, minOf(source.date, target.date), updatedAt)
-    }
-
-    /**
-     * 手动录入或覆盖特定币种之间的汇率。
-     *
-     * 会折算并持久化为基于 USD 的汇率记录，同时清空冷却记录并通知下游汇率变更。
-     *
-     * @param from 源币种代码（3位字母大写）
-     * @param to 目标币种代码（必须为系统支持的币种）
-     * @param rate 汇率数值字符串（必须为正数，且精度在合理范围内）
-     * @param date 汇率生效日期，默认为当天
-     */
-    suspend fun setManualRate(from: String, to: String, rate: String, date: LocalDate = LocalDate.now()) = mutex.withLock {
-        require(from != to && from.matches(Regex("[A-Z]{3}")) && to in cn.turingzy.ledger.model.settings.supportedCurrencyCodes)
-        val value = rate.toBigDecimalOrNull()
-        require(value != null && value.signum() > 0 && value.scale() in -18..18 && value.precision() <= 36) { "请输入有效汇率" }
-        val rows = database.exchangeRateDao().rows()
-        val target = if (to == "USD") BigDecimal.ONE else if (from == "USD") value
-            else rows.lastOrNull { it.currency == to }?.perUsd?.toBigDecimal() ?: error("请先设置 USD 与 $to 的汇率")
-        val perUsd = if (from == "USD") value
-            else target.divide(value, 18, RoundingMode.HALF_UP).stripTrailingZeros()
-        val entry = ExchangeRateEntity(
-            date.toString(), if (from == "USD") to else from, perUsd.toPlainString(),
-            manual = true, updatedAtMillis = System.currentTimeMillis(),
-        )
-        database.exchangeRateDao().insert(listOf(entry))
-        attempts.clear()
-        lastFailureAt = 0L
-        _changes.value++
     }
 }

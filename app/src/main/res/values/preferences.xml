@@ -6,19 +6,19 @@
   <string name="preference_theme">主题</string>
   <string name="light_theme">浅色</string>
   <string name="dark_theme">深色</string>
-  <string name="display_currency">展示货币</string>
-  <string name="account_currency">账户币种</string>
+  <string name="display_currency">汇总币种</string>
+  <string name="reporting_currency_locked">汇总币种已锁定</string>
+  <string name="initial_setup_title">初始化</string>
+  <string name="reporting_currency_setup_help">汇总币种确认后无法更改。语言和主题可在「设置 → 常规」中调整。</string>
+  <string name="reporting_currency_info_title">汇总币种的作用</string>
+  <string name="reporting_currency_info_body">账本、钱包和统计汇总不同币种的金额时，会先折算成汇总币种再相加。单笔账单显示账户币种和原始金额。</string>
+  <string name="reporting_currency_select">请选择</string>
   <string name="save">保存</string>
-  <string name="exchange_rates">汇率</string>
-  <string name="refresh_rates">刷新汇率</string>
-  <string name="rates_refreshed">汇率刷新成功</string>
   <string name="imported_count">已导入 %1$d 笔账单</string>
   <string name="exported_count">已导出 %1$d 笔账单</string>
   <string name="skipped_count">，跳过重复 %1$d 笔</string>
   <string name="duplicate_prompt">%1$d 笔交易与已有账单的账户、时间、金额和备注相同。是否跳过？</string>
   <string name="calendar_day_count">%1$s 共%2$d笔消费</string>
   <string name="calendar_month_expense">%1$d月总支出 </string>
-  <string name="reference_rate">参考汇率</string>
-  <string name="rate_as_of">参考汇率 · %1$s</string>
   <string name="destination_amount">转入 %1$s</string>
 </resources>

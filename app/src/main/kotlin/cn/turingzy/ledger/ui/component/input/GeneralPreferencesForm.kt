@@ -7,7 +7,7 @@ import cn.turingzy.ledger.ui.component.base.ListRowDividerBase
 import cn.turingzy.ledger.ui.interaction.uiClickable
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -19,23 +19,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.settings.AppPreferences
-import cn.turingzy.ledger.model.settings.supportedCurrencyCodes
-import cn.turingzy.ledger.ui.component.biz.currencyOptionsBiz
+import cn.turingzy.ledger.ui.component.MaterialSymbols
 
 /**
  * 通用偏好设置表单卡片。
  *
- * 提供简体中文、英语、主题模式和展示货币的选择。
+ * 共用语言和主题选择，常规设置默认显示已固定的汇总币种。
  *
  * @param value 当前偏好设置配置 [AppPreferences]。
  * @param onChange 偏好设置变更时的回调。
  * @param enabled 是否允许用户交互，默认为 true。
+ * @param currencyField 初始化可提供可选的汇总币种行。
  */
 @Composable
-internal fun GeneralPreferencesForm(value: AppPreferences, onChange: (AppPreferences) -> Unit, enabled: Boolean = true) {
-    val currencies = remember(value.primaryCurrency) {
-        (listOf(value.primaryCurrency, "CNY", "USD") + supportedCurrencyCodes.sorted()).distinct()
-    }
+internal fun GeneralPreferencesForm(
+    value: AppPreferences,
+    onChange: (AppPreferences) -> Unit,
+    enabled: Boolean = true,
+    currencyField: @Composable () -> Unit = { LockedReportingCurrency(value.primaryCurrency) },
+) {
     val locale = LocalConfiguration.current.locales[0]
     val language = when (value.language) {
         "zh", "en" -> value.language
@@ -67,15 +69,27 @@ internal fun GeneralPreferencesForm(value: AppPreferences, onChange: (AppPrefere
             onSelect = { onChange(value.copy(theme = it)) },
         )
         ListRowDividerBase()
-        PreferenceChoice(
-            title = stringResource(R.string.display_currency),
-            selected = value.primaryCurrency,
-            options = currencyOptionsBiz(currencies),
-            enabled = enabled,
-            selectedLabel = value.primaryCurrency,
-            menuWidth = LedgerStyle.dimensions.currencyDropdownWidth,
-            horizontalPadding = LedgerStyle.spacing.rowHorizontal,
-            onSelect = { onChange(value.copy(primaryCurrency = it)) },
+        currencyField()
+    }
+}
+
+/** 设置页通过小锁标明汇总币种为只读。 */
+@Composable
+private fun LockedReportingCurrency(currency: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = LedgerStyle.dimensions.rowMinHeight)
+            .padding(horizontal = LedgerStyle.spacing.rowHorizontal)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.small),
+    ) {
+        Text(stringResource(R.string.display_currency), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(currency, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(
+            imageVector = MaterialSymbols.Lock,
+            contentDescription = stringResource(R.string.reporting_currency_locked),
+            modifier = Modifier.size(LedgerStyle.icons.small),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -92,6 +106,8 @@ internal fun GeneralPreferencesForm(value: AppPreferences, onChange: (AppPrefere
  * @param selectedLabel 收起时的显示值，默认沿用菜单里的选项文案。
  * @param menuWidth 弹出菜单的宽度。
  * @param horizontalPadding 行内容左右内边距。
+ * @param centerSelectedOptionOnOpen 展开时尽量将已选项放在可视区域中央。
+ * @param titleAccessory 标题旁的可选控件。
  * @param onSelect 选中某个选项 key 时的回调。
  */
 @Composable
@@ -103,6 +119,8 @@ internal fun PreferenceChoice(
     selectedLabel: String = options.firstOrNull { it.first == selected }?.second ?: selected,
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     horizontalPadding: Dp = LedgerStyle.spacing.large,
+    centerSelectedOptionOnOpen: Boolean = false,
+    titleAccessory: (@Composable () -> Unit)? = null,
     onSelect: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -113,6 +131,7 @@ internal fun PreferenceChoice(
         onSelect = { if (enabled) onSelect(it.first) },
         direction = DropdownDirection.DOWN,
         menuWidth = menuWidth,
+        centerSelectedOptionOnOpen = centerSelectedOptionOnOpen,
     ) { anchorModifier, expanded, opensUp, onToggle ->
         Box(
             Modifier.fillMaxWidth()
@@ -125,8 +144,15 @@ internal fun PreferenceChoice(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.inlineGap),
             ) {
-                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
-                    color = colors.onSurface.copy(alpha = if (enabled) 1f else LedgerStyle.opacity.disabled))
+                val titleColor = colors.onSurface.copy(alpha = if (enabled) 1f else LedgerStyle.opacity.disabled)
+                if (titleAccessory == null) {
+                    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = titleColor)
+                } else {
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge, color = titleColor)
+                        titleAccessory()
+                    }
+                }
                 Text(selectedLabel,
                     color = colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else LedgerStyle.opacity.disabled),
                     style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,

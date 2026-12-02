@@ -86,6 +86,7 @@ fun WalletScreen(
         cardViewModel.clearError()
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val refreshingRates by viewModel.refreshingRates.collectAsStateWithLifecycle()
 
     var addingAccount by rememberSaveable { mutableStateOf(false) }
 
@@ -96,6 +97,8 @@ fun WalletScreen(
         onUpdateAccount = viewModel::updateAccountInfo,
         onDeleteAccount = viewModel::deleteAccount,
         onCreateCardFace = viewModel::createCardFace,
+        onRetryExchangeRates = viewModel::retryExchangeRates,
+        refreshingRates = refreshingRates,
         modifier = modifier,
         cardBackground = background,
         cardSettingsEnabled = !cardUiState.loading && !cardUiState.importing,
@@ -144,6 +147,8 @@ fun WalletContent(
     onDeleteAccount: (Long) -> Unit = {},
     onCreateCardFace: (suspend (CardTemplate) -> Long?)? = null,
     windowInsets: WindowInsets = WindowInsets.safeDrawing,
+    onRetryExchangeRates: (() -> Unit)? = null,
+    refreshingRates: Boolean = false,
 ) {
     val textResources = LocalResources.current
     val bottomBarPadding = LocalBottomBarContentPadding.current
@@ -198,7 +203,7 @@ fun WalletContent(
                                     background = cardBackground,
                                     settingsEnabled = cardSettingsEnabled,
                                     onBackgroundSelected = onCardBackgroundSelected,
-                                ) else MissingExchangeRateNoticeBiz()
+                                ) else MissingExchangeRateNoticeBiz(refreshing = refreshingRates, onRetry = onRetryExchangeRates)
                             }
                         }
 

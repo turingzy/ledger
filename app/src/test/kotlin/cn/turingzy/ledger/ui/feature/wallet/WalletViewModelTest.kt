@@ -3,6 +3,7 @@ package cn.turingzy.ledger.ui.feature.wallet
 import app.cash.turbine.test
 import cn.turingzy.ledger.data.repository.account.CardTemplateRepository
 import cn.turingzy.ledger.data.repository.settings.SettingsDataRepository
+import cn.turingzy.ledger.data.repository.currency.ExchangeRateRepository
 import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.data.repository.account.AccountRepository
 import cn.turingzy.ledger.model.account.Account
@@ -37,6 +38,7 @@ class WalletViewModelTest {
     private val currencies = mockk<cn.turingzy.ledger.data.repository.currency.CurrencyRepository> {
         coEvery { selection } returns flowOf(cn.turingzy.ledger.data.repository.currency.CurrencySelection())
     }
+    private val rates: ExchangeRateRepository = mockk(relaxed = true)
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: WalletViewModel
 
@@ -59,7 +61,7 @@ class WalletViewModelTest {
         coEvery { templateRepository.getTemplatesStream() } returns templates
         coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(emptyList())
         coEvery { settingsDataRepository.saveTemplate(draft) } returns 42L
-        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository)
+        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
 
         val result = async { viewModel.createCardFace(draft) }
         testDispatcher.scheduler.runCurrent()
@@ -88,7 +90,7 @@ class WalletViewModelTest {
         coEvery { templateRepository.getTemplatesStream() } returns flowOf(templates)
         coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(testAccounts)
 
-        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository)
+        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
 
         viewModel.uiState.test {
             // First emission is Loading
@@ -110,7 +112,7 @@ class WalletViewModelTest {
     fun createAccount_delegatesToRepository() = runTest {
         coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(emptyList())
 
-        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository)
+        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.createAccount(
@@ -148,7 +150,7 @@ class WalletViewModelTest {
     fun deleteAccount_delegatesToRepository() = runTest {
         coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(emptyList())
 
-        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository)
+        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.deleteAccount(accountId = 10L)
@@ -162,7 +164,7 @@ class WalletViewModelTest {
     @Test
     fun updateAccountInfoUsesMetadataSaveInsteadOfBalanceAdjustment() = runTest {
         coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(emptyList())
-        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository)
+        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
         val edited = Account(id = 10L, name = "新名称", type = AccountType.DEBIT, currentBalance = 500L)
 
         viewModel.updateAccountInfo(edited)

@@ -63,10 +63,9 @@ class ExchangeRateRepositoryTest {
         assertTrue(error?.message.orEmpty().contains("CNY"))
     }
 
-    @Test fun manualQuotesAreNotOverwrittenByAutomaticRefresh() = runTest {
-        repository.setManualRate("USD", "CNY", "7.3", date)
-        val manualUpdate = storage.single().updatedAtMillis
-        assertNotNull(manualUpdate)
+    @Test fun previouslySavedManualQuotesAreNotOverwrittenByAutomaticRefresh() = runTest {
+        val manualUpdate = 1L
+        storage += ExchangeRateEntity(date.toString(), "CNY", "7.3", manual = true, updatedAtMillis = manualUpdate)
         coEvery { source.fetch(any(), any(), any()) } returns listOf(ExchangeRateEntity(date.toString(), "CNY", "7.1"))
         repository.prepare(setOf(date), setOf("CNY", "USD"), refresh = true)
         val quote = repository.quote("USD", "CNY", date)
@@ -74,14 +73,13 @@ class ExchangeRateRepositoryTest {
         assertEquals(manualUpdate, quote.updatedAtMillis)
     }
 
-    @Test fun manualQuoteToUsdCanBeUsedForOtherPairs() = runTest {
-        repository.setManualRate("HKD", "USD", "0.125", date)
-        storage += ExchangeRateEntity(date.toString(), "CNY", "7.2")
-        assertEquals("0.9", repository.quote("HKD", "CNY", date).rate)
-    }
-    @Test fun manualRateSupportsARegionalPrimaryCurrencyOtherThanCnyOrUsd() = runTest {
-        repository.setManualRate("USD", "EUR", "0.9", date)
-        assertEquals("0.9", repository.quote("USD", "EUR", date).rate)
+    @Test fun aLaterRateCannotBeUsedForAHistoricalTransaction() = runTest {
+        storage += ExchangeRateEntity(date.plusDays(1).toString(), "CNY", "7.2")
+        coEvery { source.fetch(any(), any(), any()) } returns emptyList()
+
+        val failure = runCatching { repository.quote("USD", "CNY", date) }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
     }
 
 }
