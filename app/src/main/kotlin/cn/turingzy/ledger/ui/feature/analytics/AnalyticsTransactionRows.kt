@@ -67,7 +67,6 @@ internal fun AnalyticsTransactionRows(
     val entriesById = remember(transactions) { transactions.associateBy { it.id } }
     val details = remember(transactions) { transactions.mapNotNull { it.detail } }
     BillTransactionActions(
-        dayGroups = emptyList(),
         ungroupedRows = details,
         viewModel = viewModel,
         transactionViewModel = transactionViewModel,

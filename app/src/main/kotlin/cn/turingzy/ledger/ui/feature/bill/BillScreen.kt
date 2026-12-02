@@ -110,7 +110,7 @@ fun BillScreen(
     }
 
     BillTransactionActions(
-        dayGroups = (uiState as? BillUiState.Success)?.dayGroups.orEmpty(),
+        groupedRows = (uiState as? BillUiState.Success)?.dayGroups.orEmpty().map { it.transactions },
         viewModel = viewModel,
         transactionViewModel = transactionViewModel,
         snackbarHostState = snackbarHostState,

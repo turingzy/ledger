@@ -82,6 +82,7 @@ private val SwipeActionsWidth = SwipeActionWidth * 3
  * @param timeText 调用方提供的时间文本。
  * @param roundTop 当前行是否需要裁剪顶部圆角（例如列表首项）。
  * @param roundBottom 当前行是否需要裁剪底部圆角（例如列表尾项）。
+ * @param rowContent 可替换的交易行内容，点击、长按和侧滑由外层处理。
  */
 @Composable
 internal fun BillSwipeRow(
@@ -100,6 +101,7 @@ internal fun BillSwipeRow(
     roundTop: Boolean = false,
     roundBottom: Boolean = false,
     timeText: String? = null,
+    rowContent: (@Composable (TransactionDetail, Modifier) -> Unit)? = null,
 ) {
     val colors = LedgerStyle.colors
     val width = with(LocalDensity.current) { SwipeActionsWidth.toPx() }
@@ -182,7 +184,12 @@ internal fun BillSwipeRow(
             ) {
                 BillSelectionIndicator(selected, Modifier.padding(start = LedgerStyle.spacing.rowHorizontal), enabled = enabled)
             }
-            DayTransactionRowItem(detail, Modifier.weight(1f), onClick = null, showDate = showDate, timeText = timeText)
+            val rowModifier = Modifier.weight(1f)
+            if (rowContent != null) {
+                rowContent(detail, rowModifier)
+            } else {
+                DayTransactionRowItem(detail, rowModifier, onClick = null, showDate = showDate, timeText = timeText)
+            }
         }
     }
 }

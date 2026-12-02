@@ -94,7 +94,7 @@ internal fun BillSearchScreen(
 
     CompositionLocalProvider(LocalBottomBarContentPadding provides 0.dp) {
         BillTransactionActions(
-            dayGroups = results?.groups.orEmpty(),
+            groupedRows = results?.groups.orEmpty().map { it.transactions },
             ungroupedRows = results?.ungrouped.orEmpty(),
             viewModel = viewModel,
             transactionViewModel = transactionViewModel,

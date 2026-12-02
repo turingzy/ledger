@@ -41,24 +41,26 @@ import timber.log.Timber
  *
  * 统一管理账单记录的侧滑操作、批量操作及复制和删除确认。
  *
- * @param dayGroups 按天分组的交易数据列表。
+ * @param groupedRows 按天分组的交易列表。
  * @param ungroupedRows 未分组的交易列表（例如搜索结果中），默认空列表。
  * @param viewModel 账单 ViewModel。
  * @param transactionViewModel 交易详情与编辑 ViewModel。
  * @param snackbarHostState 用于提示操作失败等信息的 [SnackbarHostState]。
  * @param onSelectionVisibleChange 批量多选状态（显示/隐藏底栏）变更回调。
  * @param timeText 自定义行内时间文本，例如分析弹窗的日期和时间。
+ * @param rowContent 需要保留账户原币和资金方向时，自定义交易行内容。
  * @param content 内容插槽，接收包装好的自定义交易行渲染组件。
  */
 @Composable
 internal fun BillTransactionActions(
-    dayGroups: List<DayTransactionGroup>,
+    groupedRows: Collection<List<TransactionDetail>> = emptyList(),
     ungroupedRows: List<TransactionDetail> = emptyList(),
     viewModel: BillViewModel,
     transactionViewModel: TransactionDetailsViewModel,
     snackbarHostState: SnackbarHostState,
     onSelectionVisibleChange: (Boolean) -> Unit = {},
     timeText: ((TransactionDetail) -> String)? = null,
+    rowContent: (@Composable (TransactionDetail, Modifier) -> Unit)? = null,
     content: @Composable (@Composable (detail: TransactionDetail, roundTop: Boolean, roundBottom: Boolean) -> Unit) -> Unit,
 ) {
     var selection by remember { mutableStateOf<Set<Long>?>(null) }
@@ -67,8 +69,8 @@ internal fun BillTransactionActions(
     var deleteIds by remember { mutableStateOf<Set<Long>?>(null) }
     var copyId by remember { mutableStateOf<Long?>(null) }
     var applying by remember { mutableStateOf(false) }
-    val transactions = remember(dayGroups, ungroupedRows) {
-        (dayGroups.flatMap { it.transactions } + ungroupedRows).associateBy { it.transaction.id }
+    val transactions = remember(groupedRows, ungroupedRows) {
+        (groupedRows.flatten() + ungroupedRows).associateBy { it.transaction.id }
     }
     val selecting = selection != null
     val selectedIds = selection.orEmpty().intersect(transactions.keys)
@@ -127,6 +129,7 @@ internal fun BillTransactionActions(
                     detail = detail,
                     showDate = ungroupedRows.isNotEmpty(),
                     timeText = timeText?.invoke(detail),
+                    rowContent = rowContent,
                     roundTop = roundTop,
                     roundBottom = roundBottom,
                     selecting = selecting,

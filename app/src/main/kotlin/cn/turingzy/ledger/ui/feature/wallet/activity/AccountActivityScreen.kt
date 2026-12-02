@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,12 +47,15 @@ import cn.turingzy.ledger.ui.component.biz.TransactionGroupRowBiz
 import cn.turingzy.ledger.ui.component.biz.TransactionRowBiz
 import cn.turingzy.ledger.ui.component.biz.categoryGlyphBiz
 import cn.turingzy.ledger.ui.component.input.SegmentedControl
+import cn.turingzy.ledger.ui.component.navigation.LocalBottomBarContentPadding
 import cn.turingzy.ledger.ui.component.picker.PeriodPickerPill
 import cn.turingzy.ledger.ui.component.picker.PeriodPickerPillHeight
 import cn.turingzy.ledger.ui.component.picker.PeriodNavigationArrow
 import cn.turingzy.ledger.ui.component.picker.PeriodPickerSheet
 import cn.turingzy.ledger.ui.component.picker.periodLabel
 import cn.turingzy.ledger.ui.feature.analytics.component.StatisticsMetric
+import cn.turingzy.ledger.ui.feature.bill.BillTransactionActions
+import cn.turingzy.ledger.ui.feature.bill.BillViewModel
 import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsScreen
 import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsViewModel
 import cn.turingzy.ledger.ui.feature.wallet.WalletSectionHeading
@@ -69,27 +73,11 @@ internal fun AccountActivityScreen(
     onBack: () -> Unit,
     viewModel: AccountActivityViewModel = hiltViewModel(),
     detailViewModel: TransactionDetailsViewModel = hiltViewModel(),
+    billViewModel: BillViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state = viewModel.state.collectAsStateWithLifecycle().value
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    Box(Modifier.fillMaxSize()) {
-        AccountActivityContent(state, onBack, detailViewModel::selectTransaction)
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
-    }
-    TransactionDetailsScreen(
-        onLoadFailure = { message -> scope.launch { snackbar.showSnackbar(message) } },
-        viewModel = detailViewModel,
-    )
-}
-
-/** 渲染账户的周期、汇总、走势图和流水，日期选择独立于当前读数。 */
-@Composable
-internal fun AccountActivityContent(
-    state: AccountActivityState?,
-    onBack: () -> Unit,
-    onTransactionClick: (Long) -> Unit = {},
-) {
     val account = state?.account
     val list = rememberLazyListState()
     val scrolled by remember(list) {
@@ -106,52 +94,76 @@ internal fun AccountActivityContent(
         if (account == null) null else accountPeriodActivity(account, state.transactions, period, date, today, zone)
     }
 
-    PageScaffoldBase(
-        title = account?.name ?: stringResource(R.string.ui_account),
-        onBack = onBack,
-        closeInsteadOfBack = true,
-        scrolled = scrolled,
-    ) { pagePadding ->
-        val spacing = LedgerStyle.spacing
-        LazyColumn(
-            state = list,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = spacing.pageHorizontal, end = spacing.pageHorizontal,
-                top = pagePadding.calculateTopPadding() + spacing.extraSmall, bottom = spacing.block,
-            ),
-        ) {
-            if (activity == null || account == null) {
-                if (state != null) item {
-                    CenteredEmptyStateBase(stringResource(R.string.wallet_account_unavailable), Modifier.height(160.dp))
+    CompositionLocalProvider(LocalBottomBarContentPadding provides 0.dp) {
+        BillTransactionActions(
+            groupedRows = activity?.groupedTransactions?.values.orEmpty(),
+            viewModel = billViewModel,
+            transactionViewModel = detailViewModel,
+            snackbarHostState = snackbar,
+            rowContent = { detail, modifier ->
+                if (account != null) {
+                    AccountActivityTransaction(detail, account.id, account.currency, zone, modifier)
                 }
-                return@LazyColumn
-            }
-            item(key = "account_sections") {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
-                    AccountPeriodControls(period, date, onPeriodChange = { period = it }, onDateClick = { selectingDate = true }) { step ->
-                        anchor = (if (yearly) date.plusYears(step) else date.plusMonths(step)).toEpochDay()
+            },
+        ) { transactionRow ->
+            Box(Modifier.fillMaxSize()) {
+                PageScaffoldBase(
+                    title = account?.name ?: stringResource(R.string.ui_account),
+                    onBack = onBack,
+                    closeInsteadOfBack = true,
+                    scrolled = scrolled,
+                ) { pagePadding ->
+                    val spacing = LedgerStyle.spacing
+                    LazyColumn(
+                        state = list,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = spacing.pageHorizontal, end = spacing.pageHorizontal,
+                            top = pagePadding.calculateTopPadding() + spacing.extraSmall,
+                            bottom = spacing.block + LocalBottomBarContentPadding.current,
+                        ),
+                    ) {
+                        if (activity == null || account == null) {
+                            if (state != null) item {
+                                CenteredEmptyStateBase(stringResource(R.string.wallet_account_unavailable), Modifier.height(160.dp))
+                            }
+                            return@LazyColumn
+                        }
+                        item(key = "account_sections") {
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
+                                AccountPeriodControls(period, date, onPeriodChange = { period = it }, onDateClick = { selectingDate = true }) { step ->
+                                    anchor = (if (yearly) date.plusYears(step) else date.plusMonths(step)).toEpochDay()
+                                }
+                                AccountPeriodSummary(activity, account.currency)
+                                AccountBalanceChart(activity.balances, account.currency, yearly)
+                                WalletSectionHeading(stringResource(R.string.wallet_account_transactions))
+                            }
+                        }
+                        if (activity.groupedTransactions.isEmpty()) item(key = "empty_transactions") {
+                            CenteredEmptyStateBase(stringResource(R.string.ui_no_transactions), Modifier.height(88.dp))
+                        }
+                        activity.groupedTransactions.entries.forEachIndexed { index, (day, rows) ->
+                            item(key = "date:$day") {
+                                TransactionGroupHeaderBiz(
+                                    day, summary = "",
+                                    modifier = Modifier.padding(top = if (index == 0) spacing.none else spacing.sectionGap, bottom = spacing.medium),
+                                )
+                            }
+                            itemsIndexed(rows, key = { _, detail -> detail.transaction.id }) { index, detail ->
+                                val first = index == 0
+                                val last = index == rows.lastIndex
+                                TransactionGroupRowBiz(first, last) {
+                                    transactionRow(detail, first, last)
+                                }
+                            }
+                        }
                     }
-                    AccountPeriodSummary(activity, account.currency)
-                    AccountBalanceChart(activity.balances, account.currency, yearly)
-                    WalletSectionHeading(stringResource(R.string.wallet_account_transactions))
                 }
-            }
-            if (activity.groupedTransactions.isEmpty()) item(key = "empty_transactions") {
-                CenteredEmptyStateBase(stringResource(R.string.ui_no_transactions), Modifier.height(88.dp))
-            }
-            activity.groupedTransactions.entries.forEachIndexed { index, (day, rows) ->
-                item(key = "date:$day") {
-                    TransactionGroupHeaderBiz(
-                        day, summary = "",
-                        modifier = Modifier.padding(top = if (index == 0) spacing.none else spacing.sectionGap, bottom = spacing.medium),
-                    )
-                }
-                itemsIndexed(rows, key = { _, detail -> detail.transaction.id }) { index, detail ->
-                    TransactionGroupRowBiz(index == 0, index == rows.lastIndex) {
-                        AccountActivityTransaction(detail, account.id, account.currency, zone) { onTransactionClick(detail.transaction.id) }
-                    }
-                }
+                SnackbarHost(
+                    snackbar,
+                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                        .padding(bottom = LocalBottomBarContentPadding.current),
+                )
             }
         }
     }
@@ -164,6 +176,10 @@ internal fun AccountActivityContent(
             showViewSelector = false,
         )
     }
+    TransactionDetailsScreen(
+        onLoadFailure = { message -> scope.launch { snackbar.showSnackbar(message) } },
+        viewModel = detailViewModel,
+    )
 }
 
 /** 周期胶囊与月年切换对应同一份日期选择。 */
@@ -224,7 +240,13 @@ private fun AccountPeriodSummary(activity: AccountPeriodActivity, currency: Stri
 
 /** 流水按当前账户的资金方向显示金额，转入使用目标账户的到账金额。 */
 @Composable
-private fun AccountActivityTransaction(detail: TransactionDetail, accountId: Long, currency: String, zone: ZoneId, onClick: () -> Unit) {
+private fun AccountActivityTransaction(
+    detail: TransactionDetail,
+    accountId: Long,
+    currency: String,
+    zone: ZoneId,
+    modifier: Modifier,
+) {
     val tx = detail.transaction
     val delta = tx.accountDelta(accountId)
     val clock = remember { DateTimeFormatter.ofPattern("HH:mm") }
@@ -238,6 +260,6 @@ private fun AccountActivityTransaction(detail: TransactionDetail, accountId: Lon
         icon = detail.category.icon.categoryGlyphBiz(),
         currency = currency,
         primaryCurrency = currency,
-        onClick = onClick,
+        modifier = modifier,
     )
 }
