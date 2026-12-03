@@ -120,6 +120,7 @@ internal fun AddAccountSheetContent(
                         optionLabel = { it.second }, isSelected = { it.first == currency },
                         onSelect = { currency = it.first }, modifier = Modifier.weight(1f),
                         menuWidth = LedgerStyle.dimensions.currencyDropdownWidth,
+                        searchPlaceholder = stringResource(R.string.ui_search_currencies),
                     )
                     AccountTotalAssetsField(
                         included = includeInTotal, onSelect = { includeInTotal = it }, modifier = Modifier.weight(1f),

@@ -73,7 +73,8 @@ class GeneralSettingsMigrationTest {
         compose.onNode(hasText("深色") and hasAnyAncestor(hasTestTag("dropdownOptions"))).performClick()
         compose.onNodeWithText("确认").assertIsNotEnabled()
         compose.onNodeWithContentDescription("汇总币种").performClick()
-        compose.onNodeWithTag("dropdownOptions").performScrollToNode(hasText("人民币 CNY"))
+        val search = compose.onNodeWithContentDescription("搜索币种")
+        search.performTextInput("  cny  ")
         compose.onNode(hasText("人民币 CNY") and hasAnyAncestor(hasTestTag("dropdownOptions"))).performClick()
         compose.onNodeWithText("确认后无法更改", substring = true).assertIsDisplayed()
         compose.onNodeWithText("确认").performClick()
@@ -96,6 +97,27 @@ class GeneralSettingsMigrationTest {
         val menuCenter = (menu.top + menu.bottom).value / 2
         val selectedCenter = (selected.top + selected.bottom).value / 2
         assertEquals(menuCenter, selectedCenter, 1f)
+    }
+
+    @Test fun currencySearchMatchesDisplayedNamesAndCanBeCleared() {
+        compose.setContent {
+            LedgerTheme {
+                LedgerSetupScreen(
+                    AppPreferences(reportingCurrencySuggestion = "CNY"), busy = false, message = null,
+                    onPreferencesChange = {}, onConfirm = {},
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("汇总币种").performClick()
+        val search = compose.onNodeWithContentDescription("搜索币种")
+        search.performTextInput("美元")
+        compose.onNodeWithText("美元 USD").assertIsDisplayed()
+        compose.onNodeWithText("人民币 CNY").assertDoesNotExist()
+        search.performTextReplacement("not-a-currency")
+        compose.onNodeWithText("未找到匹配选项").assertIsDisplayed()
+        compose.onNodeWithContentDescription("清空搜索").performClick()
+        compose.onNodeWithText("未找到匹配选项").assertDoesNotExist()
+        compose.onNodeWithText("人民币 CNY").assertIsDisplayed()
     }
 
     @Test fun preferencePressDoesNotHighlightTheRow() {

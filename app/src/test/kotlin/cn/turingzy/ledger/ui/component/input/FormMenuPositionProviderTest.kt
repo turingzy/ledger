@@ -34,4 +34,9 @@ class FormMenuPositionProviderTest {
         assertEquals(field.bottom, position.y)
         assertEquals(window.height, position.y + availableMenu.height)
     }
+
+    @Test fun currencyMenuMovesAboveTheAnchorWhenTheKeyboardCoversItsUsualPosition() {
+        val provider = FormMenuPositionProvider(false, DropdownDirection.DOWN, keyboardTop = { 410 })
+        assertEquals(IntOffset(160, 184), provider.calculatePosition(field, window, LayoutDirection.Ltr, menu))
+    }
 }

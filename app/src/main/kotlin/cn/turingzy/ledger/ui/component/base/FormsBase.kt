@@ -13,26 +13,36 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
@@ -40,6 +50,8 @@ import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.component.MaterialSymbols
 import cn.turingzy.ledger.ui.interaction.uiClickable
 import cn.turingzy.ledger.ui.theme.LedgerStyle
+
+private val DropdownSearchFieldHeight = 32.dp
 
 /**
  * 表单字段外框容器。
@@ -142,6 +154,7 @@ fun FormFieldFrameBase(
  * @param menuWidth 弹出菜单的宽度。
  * @param optionTextColor 选项文字颜色。
  * @param centerSelectedOptionOnOpen 展开时尽量将已选项放在可视区域中央。
+ * @param searchPlaceholder 非空时显示搜索框，按选项显示文本筛选。
  */
 @Composable
 fun <T> DropdownMenuBase(
@@ -157,17 +170,24 @@ fun <T> DropdownMenuBase(
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     centerSelectedOptionOnOpen: Boolean = false,
     optionIcon: (@Composable (T) -> Unit)? = null,
+    searchPlaceholder: String? = null,
 ) {
     val dimensions = LedgerStyle.dimensions
     val colors = LedgerStyle.colors
     val itemHeight = dimensions.dropdownItemHeight
     val padding = LedgerStyle.spacing.extraSmall
-    val menuHeight = minOf(maxHeight, itemHeight * options.size + padding * 2)
+    val searchHeight = if (searchPlaceholder == null) LedgerStyle.spacing.none else DropdownSearchFieldHeight + padding * 2
+    val menuHeight = minOf(maxHeight, searchHeight + itemHeight * options.size + padding * 2)
+    var query by remember { mutableStateOf("") }
+    val searchTerm = query.trim()
+    val visibleOptions = remember(options, optionLabel, searchTerm) {
+        if (searchTerm.isEmpty()) options else options.filter { optionLabel(it).contains(searchTerm, ignoreCase = true) }
+    }
     val selectedIndex = options.indexOfFirst(isSelected)
     val (initialIndex, initialOffset) = if (centerSelectedOptionOnOpen && selectedIndex >= 0) with(LocalDensity.current) {
         val itemPx = itemHeight.roundToPx()
         val paddingPx = padding.roundToPx()
-        val viewportPx = menuHeight.roundToPx()
+        val viewportPx = (menuHeight.roundToPx() - searchHeight.roundToPx()).coerceAtLeast(0)
         val maxScroll = (itemPx * options.size + paddingPx * 2 - viewportPx).coerceAtLeast(0)
         val scroll = (selectedIndex * itemPx + paddingPx - (viewportPx - itemPx) / 2).coerceIn(0, maxScroll)
         scroll / itemPx to scroll % itemPx
@@ -183,29 +203,84 @@ fun <T> DropdownMenuBase(
             tonalElevation = LedgerStyle.spacing.none, shadowElevation = dimensions.dropdownShadow,
             border = BorderStroke(dimensions.dropdownBorder, colors.outline),
         ) {
-            LazyColumn(
-                modifier = modifier,
-                state = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex, initialFirstVisibleItemScrollOffset = initialOffset),
-                contentPadding = PaddingValues(vertical = padding),
-            ) {
-                itemsIndexed(options, key = { index, _ -> index }) { _, option ->
-                    DropdownMenuItem(
-                        modifier = Modifier.height(itemHeight),
-                        contentPadding = PaddingValues(horizontal = LedgerStyle.spacing.large),
-                        text = {
-                            Text(optionLabel(option), style = MaterialTheme.typography.bodyMedium,
-                                color = optionTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        },
-                        leadingIcon = optionIcon?.let { icon -> { icon(option) } },
-                        trailingIcon = if (isSelected(option)) ({
-                            Icon(MaterialSymbols.Check, null, Modifier.size(LedgerStyle.icons.inline), tint = colors.info)
-                        }) else null,
-                        onClick = { onSelect(option) },
-                    )
+            Column {
+                if (searchPlaceholder != null) {
+                    DropdownSearchFieldBase(query, { query = it }, searchPlaceholder)
+                }
+                key(searchTerm) {
+                    val listState = if (searchTerm.isEmpty()) rememberLazyListState(initialIndex, initialOffset)
+                    else rememberLazyListState()
+                    LazyColumn(
+                        modifier = modifier.fillMaxWidth().weight(1f),
+                        state = listState,
+                        contentPadding = PaddingValues(vertical = padding),
+                    ) {
+                        if (searchTerm.isNotEmpty() && visibleOptions.isEmpty()) item {
+                            Text(
+                                stringResource(R.string.ui_no_matching_options),
+                                Modifier.padding(horizontal = LedgerStyle.spacing.large, vertical = LedgerStyle.spacing.medium),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textSecondary,
+                            )
+                        }
+                        itemsIndexed(visibleOptions, key = { index, _ -> index }) { _, option ->
+                            DropdownMenuItem(
+                                modifier = Modifier.height(itemHeight),
+                                contentPadding = PaddingValues(horizontal = LedgerStyle.spacing.large),
+                                text = {
+                                    Text(optionLabel(option), style = MaterialTheme.typography.bodyMedium,
+                                        color = optionTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                },
+                                leadingIcon = optionIcon?.let { icon -> { icon(option) } },
+                                trailingIcon = if (isSelected(option)) ({
+                                    Icon(MaterialSymbols.Check, null, Modifier.size(LedgerStyle.icons.inline), tint = colors.info)
+                                }) else null,
+                                onClick = { onSelect(option) },
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+/** 菜单顶部使用与账本搜索一致的胶囊样式，点击输入时唤起键盘。 */
+@Composable
+private fun DropdownSearchFieldBase(query: String, onQueryChange: (String) -> Unit, placeholder: String) {
+    val colors = LedgerStyle.colors
+    val spacing = LedgerStyle.spacing
+    val textStyle = LedgerStyle.typography.searchInput
+    BasicTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth().padding(spacing.extraSmall)
+            .semantics { contentDescription = placeholder },
+        singleLine = true,
+        textStyle = textStyle.copy(color = colors.textPrimary),
+        cursorBrush = SolidColor(colors.textPrimary),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        decorationBox = { input ->
+            Row(
+                Modifier.fillMaxWidth().height(DropdownSearchFieldHeight)
+                    .clip(LedgerStyle.shapes.pill).background(colors.fieldBackground)
+                    .padding(start = spacing.large, end = spacing.extraSmall),
+                horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(MaterialSymbols.Search, null, Modifier.size(LedgerStyle.icons.default), tint = colors.textSecondary)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) Text(placeholder, style = textStyle, color = colors.textSupporting,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    input()
+                }
+                if (query.isNotEmpty()) IconButtonBase(
+                    MaterialSymbols.Close, stringResource(R.string.ui_clear_search), { onQueryChange("") },
+                    modifier = Modifier.size(DropdownSearchFieldHeight),
+                )
+            }
+        },
+    )
 }
 
 /**

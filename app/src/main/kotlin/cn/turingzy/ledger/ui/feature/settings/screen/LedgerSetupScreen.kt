@@ -68,6 +68,7 @@ internal fun LedgerSetupScreen(
                     menuWidth = LedgerStyle.dimensions.currencyDropdownWidth,
                     horizontalPadding = LedgerStyle.spacing.rowHorizontal,
                     centerSelectedOptionOnOpen = true,
+                    searchPlaceholder = stringResource(R.string.ui_search_currencies),
                     titleAccessory = {
                         SummaryCardIconButton(
                             imageVector = MaterialSymbols.Info,

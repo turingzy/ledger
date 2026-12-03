@@ -107,6 +107,7 @@ private fun LockedReportingCurrency(currency: String) {
  * @param menuWidth 弹出菜单的宽度。
  * @param horizontalPadding 行内容左右内边距。
  * @param centerSelectedOptionOnOpen 展开时尽量将已选项放在可视区域中央。
+ * @param searchPlaceholder 非空时在菜单中显示搜索框。
  * @param titleAccessory 标题旁的可选控件。
  * @param onSelect 选中某个选项 key 时的回调。
  */
@@ -122,6 +123,7 @@ internal fun PreferenceChoice(
     centerSelectedOptionOnOpen: Boolean = false,
     titleAccessory: (@Composable () -> Unit)? = null,
     optionIcon: (@Composable (Pair<String, String>) -> Unit)? = null,
+    searchPlaceholder: String? = null,
     onSelect: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -134,6 +136,7 @@ internal fun PreferenceChoice(
         menuWidth = menuWidth,
         centerSelectedOptionOnOpen = centerSelectedOptionOnOpen,
         optionIcon = optionIcon,
+        searchPlaceholder = searchPlaceholder,
     ) { anchorModifier, expanded, opensUp, onToggle ->
         Box(
             Modifier.fillMaxWidth()

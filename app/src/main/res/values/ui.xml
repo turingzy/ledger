@@ -132,6 +132,9 @@
   <string name="ui_restore_completed">恢复完成</string>
   <string name="ui_date_range">指定范围</string>
   <string name="ui_search">搜索</string>
+  <string name="ui_search_currencies">搜索币种</string>
+  <string name="ui_clear_search">清空搜索</string>
+  <string name="ui_no_matching_options">未找到匹配选项</string>
   <string name="ui_search_notes_categories_accounts">搜索账单备注、分类、账户</string>
   <string name="ui_operation_failed_please_try_again">操作失败，请重试</string>
   <string name="ui_expense">支出</string>

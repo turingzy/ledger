@@ -129,6 +129,9 @@
   <string name="ui_restore_completed">Restore completed</string>
   <string name="ui_date_range">Date range</string>
   <string name="ui_search">Search</string>
+  <string name="ui_search_currencies">Search currencies</string>
+  <string name="ui_clear_search">Clear search</string>
+  <string name="ui_no_matching_options">No matching options</string>
   <string name="ui_search_notes_categories_accounts">Search notes, categories, accounts</string>
   <string name="ui_operation_failed_please_try_again">Operation failed. Please try again.</string>
   <string name="ui_expense">Expense</string>

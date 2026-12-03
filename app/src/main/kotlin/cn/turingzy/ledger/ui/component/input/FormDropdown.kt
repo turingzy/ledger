@@ -3,7 +3,9 @@ package cn.turingzy.ledger.ui.component.input
 import cn.turingzy.ledger.ui.component.base.FormFieldFrameBase
 import cn.turingzy.ledger.ui.component.base.DropdownIndicatorBase
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +50,7 @@ import cn.turingzy.ledger.ui.theme.LedgerStyle
  * @param underlined 是否使用标签和底部细线的样式。
  * @param menuTestTag 菜单的测试标签。
  * @param isSelected 判断某选项是否处于选中状态的函数，默认根据文本匹配。
+ * @param searchPlaceholder 非空时在菜单中显示搜索框。
  */
 @Composable
 internal fun <T> FormDropdown(
@@ -63,6 +66,7 @@ internal fun <T> FormDropdown(
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     direction: DropdownDirection = DropdownDirection.DOWN,
     underlined: Boolean = false,
+    searchPlaceholder: String? = null,
 ) {
     LedgerDropdown(
         options = options,
@@ -74,6 +78,7 @@ internal fun <T> FormDropdown(
         menuTestTag = menuTestTag,
         direction = direction,
         menuWidth = menuWidth,
+        searchPlaceholder = searchPlaceholder,
     ) { anchorModifier, expanded, opensUp, onToggle ->
         FormFieldFrameBase(
             label = label,
@@ -107,6 +112,7 @@ internal fun <T> FormDropdown(
  * @param menuTestTag 菜单测试标签。
  * @param direction 菜单展开方向（向上或向下）。
  * @param centerSelectedOptionOnOpen 展开时尽量将已选项放在可视区域中央。
+ * @param searchPlaceholder 非空时在菜单中显示搜索框，并调整弹窗位置以避让键盘。
  * @param anchor 锚点组件插槽，接收锚点修饰符、展开状态、是否向上展开以及切换展开状态的回调。
  */
 @Composable
@@ -122,16 +128,29 @@ internal fun <T> LedgerDropdown(
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     centerSelectedOptionOnOpen: Boolean = false,
     optionIcon: (@Composable (T) -> Unit)? = null,
+    searchPlaceholder: String? = null,
     anchor: @Composable (modifier: Modifier, expanded: Boolean, opensUp: Boolean, onToggle: () -> Unit) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val menuPositionProvider = remember(alignMenuToStart, direction) { FormMenuPositionProvider(alignMenuToStart, direction) }
     var menuMaxHeight by remember { mutableStateOf(LedgerStyle.dimensions.dropdownMaxHeight) }
     val fieldCoordinates = remember { FormDropdownAnchor() }
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val view = LocalView.current
+    val ime = if (searchPlaceholder != null) WindowInsets.ime else null
+    val keyboardTop = remember(ime, density, view) {
+        ime?.let { insets ->
+            {
+                val keyboardHeight = insets.getBottom(density)
+                if (keyboardHeight > 0) (view.rootView.height - keyboardHeight).coerceAtLeast(0) else Int.MAX_VALUE
+            }
+        }
+    }
+    val menuPositionProvider = remember(alignMenuToStart, direction, keyboardTop) {
+        FormMenuPositionProvider(alignMenuToStart, direction, keyboardTop)
+    }
     fun updateMenuHeight(coordinates: LayoutCoordinates) {
+        if (keyboardTop != null) return
         val top = coordinates.positionInWindow().y
         val available = when (direction) {
             DropdownDirection.UP -> top
@@ -163,10 +182,13 @@ internal fun <T> LedgerDropdown(
                 onSelect = { onSelect(it); expanded = false },
                 onDismissRequest = { expanded = false },
                 positionProvider = menuPositionProvider,
-                maxHeight = menuMaxHeight,
+                maxHeight = with(density) {
+                    keyboardTop?.invoke()?.toDp()?.coerceAtMost(LedgerStyle.dimensions.dropdownMaxHeight) ?: menuMaxHeight
+                },
                 menuWidth = menuWidth,
                 centerSelectedOptionOnOpen = centerSelectedOptionOnOpen,
                 optionIcon = optionIcon,
+                searchPlaceholder = searchPlaceholder,
                 modifier = Modifier.testTag(menuTestTag),
             )
         }
@@ -195,10 +217,12 @@ internal enum class DropdownDirection {
  *
  * @property alignToStart 是否与锚点起始边对齐。
  * @property direction 菜单展开方向。
+ * @property keyboardTop 搜索菜单可在定位时读取输入法上边缘，并在空间不足时换边或上移。
  */
 internal class FormMenuPositionProvider(
     private val alignToStart: Boolean,
     private val direction: DropdownDirection = DropdownDirection.UP,
+    private val keyboardTop: (() -> Int)? = null,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -208,9 +232,24 @@ internal class FormMenuPositionProvider(
     ): IntOffset = IntOffset(
         x = (if (alignToStart) anchorBounds.left else anchorBounds.right - popupContentSize.width)
             .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)),
-        y = when (direction) {
-            DropdownDirection.UP -> (anchorBounds.top - popupContentSize.height).coerceAtLeast(0)
-            DropdownDirection.DOWN -> anchorBounds.bottom.coerceIn(0, windowSize.height)
-        },
+        y = menuTop(anchorBounds, windowSize.height, popupContentSize.height),
     )
+
+    /** 优先沿指定方向展开，搜索菜单在可视高度不足时调整位置。 */
+    private fun menuTop(anchor: IntRect, windowHeight: Int, menuHeight: Int): Int {
+        val above = anchor.top - menuHeight
+        val below = anchor.bottom
+        val preferred = if (direction == DropdownDirection.UP) above else below
+        val visibleBottom = keyboardTop?.invoke() ?: return when (direction) {
+            DropdownDirection.UP -> above.coerceAtLeast(0)
+            DropdownDirection.DOWN -> below.coerceIn(0, windowHeight)
+        }
+        val lastTop = (minOf(windowHeight, visibleBottom) - menuHeight).coerceAtLeast(0)
+        val alternate = if (direction == DropdownDirection.UP) below else above
+        return when {
+            preferred in 0..lastTop -> preferred
+            alternate in 0..lastTop -> alternate
+            else -> preferred.coerceIn(0, lastTop)
+        }
+    }
 }

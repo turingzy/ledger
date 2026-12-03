@@ -49,6 +49,20 @@ class AccountDetailsDeleteTest {
     }
 
     @Test
+    fun newAccountCanSaveACurrencySelectedThroughSearch() {
+        var saved: Account? = null
+        compose.setContent {
+            LedgerTheme { AddAccountSheetContent(onConfirm = { saved = it }) }
+        }
+        compose.onNodeWithContentDescription("账户名称").performScrollTo().performTextReplacement("美元账户")
+        compose.onNodeWithContentDescription("币种").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("搜索币种").performTextReplacement("usd")
+        compose.onNodeWithText("美元 USD").performClick()
+        compose.onNodeWithText("保存账户").performClick()
+        compose.runOnIdle { assertEquals("USD", saved?.currency) }
+    }
+
+    @Test
     fun cancellingCreationReturnsToTheSameCardPicker() {
         val template = CardTemplate(id = 42L, name = "原有卡面", coverUri = "")
         compose.setContent {
