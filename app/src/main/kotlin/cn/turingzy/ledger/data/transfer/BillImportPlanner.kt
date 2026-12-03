@@ -2,6 +2,7 @@ package cn.turingzy.ledger.data.transfer
 
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.transfer.BillParseRule
+import cn.turingzy.ledger.model.transfer.billImportFallbackCategory
 import cn.turingzy.ledger.model.category.Category
 import cn.turingzy.ledger.model.category.CategoryType
 import cn.turingzy.ledger.model.transaction.Transaction
@@ -27,50 +28,71 @@ object BillImportPlanner {
      *
      * @param rows 原始账单二维文本数据。
      * @param rule 账单解析映射规则。
-     * @param selectedAccountId 用户在界面上指定的兜底账户 ID（当规则中未显式指定且账单无“账户”列时使用）。
+     * @param selectedAccountId 用户选择的导入账户 ID，空值表示不关联账户。
      * @param accounts 当前系统内的账户列表，用于账户查找与币种核验。
      * @param categories 当前系统内的分类列表，用于收支分类匹配。
+     * @param defaultCurrency 无账户且文件未提供币种时使用的汇总币种。
      * @return 解析完成的 [Transaction] 列表。
      * @throws IllegalArgumentException 当规则无效、缺少必要表头、数据行内容不合法或未匹配到有效账单时抛出。
      */
-    fun plan(rows: List<List<String>>, rule: BillParseRule, selectedAccountId: Long?, accounts: List<Account>, categories: List<Category>): List<Transaction> {
+    fun plan(
+        rows: List<List<String>>,
+        rule: BillParseRule,
+        selectedAccountId: Long?,
+        accounts: List<Account>,
+        categories: List<Category>,
+        defaultCurrency: String,
+    ): List<Transaction> {
         require(rule.valid) { "解析规则无效" }
         val start = requireNotNull(rule.startRow.toIntOrNull()) - 1
         require(start in rows.indices) { "起始行超出文件范围" }
-        val headerIndex = (0..start).lastOrNull { index ->
-            rows[index].map { it.trim() }.let { rule.dateColumn.trim() in it && rule.amountColumn.trim() in it }
+        val amountColumns = rule.mappedAmountColumns
+        val noteColumns = rule.mappedNoteColumns
+        val requiredColumns = listOf(rule.dateColumn.trim()) + amountColumns
+        val headerIndex = (0 until start).lastOrNull { index ->
+            rows[index].map(String::trim).containsAll(requiredColumns)
         } ?: error("找不到交易时间或金额列，请检查解析规则和起始行")
-        val header = rows[headerIndex].map { it.trim() }
+        val header = rows[headerIndex].map(String::trim)
         require(header.filter { it.isNotEmpty() }.distinct().size == header.count { it.isNotEmpty() }) { "账单包含重复列名" }
-        val pending = rows.drop(maxOf(start, headerIndex + 1)).mapIndexedNotNull { index, row ->
+        val typeColumn = rule.typeColumn.trim()
+        require(typeColumn.isEmpty() || typeColumn in header) { "找不到交易类型列：${rule.typeColumn}" }
+        val columnIndices = header.withIndex().filter { it.value.isNotEmpty() }.associate { it.value to it.index }
+        val pending = rows.drop(start).mapIndexedNotNull { index, row ->
             if (row.all { it.isBlank() }) return@mapIndexedNotNull null
             try {
-                fun field(name: String) = row.getOrNull(header.indexOf(name.trim()))?.trim().orEmpty()
-                val signed = BillFileCodec.amount(field(rule.amountColumn))
-                require(signed != Long.MIN_VALUE && signed != 0L) { "金额必须大于零" }
-                val type = when (val label = field(rule.typeColumn)) {
-                    "收入", "收", "贷", "贷方", "INCOME" -> TransactionType.INCOME
+                fun field(name: String) = columnIndices[name.trim()]?.let(row::getOrNull)?.trim().orEmpty()
+                val signed = amountColumns.fold(0L) { total, column ->
+                    val cents = field(column).takeIf(String::isNotEmpty)?.let(BillFileCodec::amount) ?: 0L
+                    Math.addExact(total, cents)
+                }
+                require(signed != Long.MIN_VALUE && signed != 0L) { "合计金额必须非零且在有效范围内" }
+                val type = when (val label = field(typeColumn)) {
                     "支出", "支", "借", "借方", "EXPENSE" -> TransactionType.EXPENSE
+                    "收入", "收", "贷", "贷方", "INCOME" -> TransactionType.INCOME
                     "转账", "TRANSFER" -> TransactionType.TRANSFER
-                    "" -> if (rule.typeColumn.isBlank()) TransactionType.EXPENSE else error("未指定收支类型")
-                    else -> error("无法识别收支类型：$label")
+                    "" -> if (typeColumn.isEmpty()) TransactionType.EXPENSE else error("未指定交易类型")
+                    else -> error("无法识别交易类型：$label")
                 }
                 val currency = field("币种")
-                val accountName = field("账户")
-                val defaultId = rule.accountId ?: selectedAccountId
-                val account = when {
-                    defaultId != null -> accounts.singleOrNull { it.id == defaultId } ?: error("默认账户已删除")
-                    accountName.isNotBlank() -> accounts.singleOrNull { it.name == accountName } ?: error("找不到匹配的账户")
-                    "账户" in header && type != TransactionType.TRANSFER && currency in supportedCurrencyCodes -> null
-                    else -> error("请选择导入账户")
+                val account = selectedAccountId?.let { id ->
+                    accounts.singleOrNull { it.id == id } ?: error("导入账户已删除")
                 }
+                require(account != null || type != TransactionType.TRANSFER) { "导入转账时请选择转出账户" }
                 require(account == null || currency.isEmpty() || currency == account.currency) { "账单币种与账户不一致" }
+                val unassignedCurrency = if (account == null) currency.ifEmpty { defaultCurrency } else null
+                require(unassignedCurrency == null || unassignedCurrency in supportedCurrencyCodes) { "不支持的账单币种：$currency" }
                 val categoryType = CategoryType.valueOf(type.name)
-                val category = if (rule.categoryId != null) categories.firstOrNull { it.id == rule.categoryId && it.type == categoryType }
-                    ?: error("默认分类与收支类型不匹配")
-                else categories.singleOrNull { it.name == field(rule.categoryColumn) && it.type == categoryType }
-                    ?: categories.firstOrNull { it.type == categoryType && it.name in setOf("其他支出", "其他收入", "转账") }
+                val categoryName = field(rule.categoryColumn)
+                val defaultCategoryId = when (type) {
+                    TransactionType.EXPENSE -> rule.expenseCategoryId
+                    TransactionType.INCOME -> rule.incomeCategoryId
+                    TransactionType.TRANSFER -> null
+                }
+                val category = categories.singleOrNull { it.name == categoryName && it.type == categoryType }
+                    ?: categories.firstOrNull { it.id == defaultCategoryId && it.type == categoryType }
+                    ?: billImportFallbackCategory(categoryType, categories)
                     ?: error("找不到匹配的分类")
+                val note = noteColumns.map(::field).filter(String::isNotEmpty).joinToString("\n").ifEmpty { null }
                 val target = if (type == TransactionType.TRANSFER) accounts.singleOrNull { it.name == field("转入账户") }
                     ?: error("找不到转入账户") else null
                 require(target == null || target.id != account?.id) { "转账账户或币种无效" }
@@ -83,8 +105,8 @@ object BillImportPlanner {
                     require(baseCurrency in supportedCurrencyCodes && baseRate != null && baseAmount != null &&
                         convertCents(kotlin.math.abs(signed), baseRate) == baseAmount) { "主要货币换算数据无效" }
                 }
-                Transaction(type = type, amount = kotlin.math.abs(signed), accountId = account?.id, unassignedCurrency = currency.takeIf { account == null }, toAccountId = target?.id,
-                    categoryId = category.id, transactionTime = BillFileCodec.timestamp(field(rule.dateColumn)), note = field(rule.noteColumn).ifEmpty { null },
+                Transaction(type = type, amount = kotlin.math.abs(signed), accountId = account?.id, unassignedCurrency = unassignedCurrency, toAccountId = target?.id,
+                    categoryId = category.id, transactionTime = BillFileCodec.timestamp(field(rule.dateColumn)), note = note,
                     toAmount = transferred, baseCurrency = baseCurrency, baseRate = baseRate, baseAmount = baseAmount,
                     baseRateDate = field("汇率日期").takeIf { it.isNotBlank() },
                     importKey = field("来源交易号").ifBlank {
@@ -93,11 +115,11 @@ object BillImportPlanner {
                         }.orEmpty()
                     }.ifBlank { null })
             } catch (error: ArithmeticException) {
-                throw IllegalArgumentException("第 ${maxOf(start, headerIndex + 1) + index + 1} 行：金额超出范围或小数位超过两位", error)
+                throw IllegalArgumentException("第 ${start + index + 1} 行：金额超出范围或小数位超过两位", error)
             } catch (error: IllegalArgumentException) {
-                throw IllegalArgumentException("第 ${maxOf(start, headerIndex + 1) + index + 1} 行：${error.message}", error)
+                throw IllegalArgumentException("第 ${start + index + 1} 行：${error.message}", error)
             } catch (error: IllegalStateException) {
-                throw IllegalArgumentException("第 ${maxOf(start, headerIndex + 1) + index + 1} 行：${error.message}", error)
+                throw IllegalArgumentException("第 ${start + index + 1} 行：${error.message}", error)
             }
         }
         require(pending.isNotEmpty()) { "没有可导入的账单" }

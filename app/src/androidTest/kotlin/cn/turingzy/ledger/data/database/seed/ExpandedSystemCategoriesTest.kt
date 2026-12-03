@@ -5,13 +5,17 @@ import androidx.test.platform.app.InstrumentationRegistry
 import cn.turingzy.ledger.data.database.LedgerDatabase
 import cn.turingzy.ledger.data.database.entity.CategoryEntity
 import cn.turingzy.ledger.data.database.entity.IconEntity
+import cn.turingzy.ledger.data.database.entity.ParseRuleEntity
 import cn.turingzy.ledger.data.database.migration.Migration5To6
 import cn.turingzy.ledger.data.database.migration.Migration7To8
+import cn.turingzy.ledger.data.database.migration.Migration8To9
 import cn.turingzy.ledger.data.database.migration.Migration6To7
 import cn.turingzy.ledger.model.category.CategoryType
+import cn.turingzy.ledger.model.transfer.BillParseRule
 import java.util.UUID
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -46,6 +50,9 @@ class ExpandedSystemCategoriesTest {
         val otherExpense = CategoryEntity(7, "其他支出", CategoryType.EXPENSE, legacyIcon.iconId, isSystem = true)
         val otherIncome = CategoryEntity(10, "其他收入", CategoryType.INCOME, legacyIcon.iconId, isSystem = true)
 
+        val currentRule = BillParseRule.defaults().first().copy(id = 8, name = "现有导入规则")
+        val oldMapping = """{"id":9,"name":"旧导入规则","dateColumn":"日期","amountColumn":"金额"}"""
+
         try {
             val legacy = Room.databaseBuilder(context, LedgerDatabase::class.java, name).build()
             try {
@@ -62,13 +69,17 @@ class ExpandedSystemCategoriesTest {
                 db.execSQL("CREATE INDEX index_tb_account_template_id ON tb_account(template_id)")
                 db.execSQL("CREATE INDEX idx_account_sort ON tb_account(sort_order, is_deleted)")
                 db.execSQL("INSERT INTO tb_account (account_id, name, type, card_number) VALUES (1, 'Legacy card', 'DEBIT', '1234')")
+                legacy.parseRuleDao().insertRules(listOf(
+                    ParseRuleEntity(ruleId = currentRule.id, name = currentRule.name, mappingConfig = Json.encodeToString(currentRule)),
+                    ParseRuleEntity(ruleId = 9, name = "旧导入规则", mappingConfig = oldMapping),
+                ))
                 db.version = 5
             } finally {
                 legacy.close()
             }
 
             val migrated = Room.databaseBuilder(context, LedgerDatabase::class.java, name)
-                .addMigrations(Migration5To6, Migration6To7, Migration7To8).build()
+                .addMigrations(Migration5To6, Migration6To7, Migration7To8, Migration8To9).build()
             try {
                 val categories = migrated.categoryDao().backupRows()
                 assertEquals(17, categories.count { it.type == CategoryType.EXPENSE })
@@ -83,6 +94,8 @@ class ExpandedSystemCategoriesTest {
                 val account = requireNotNull(migrated.accountDao().getAccountByIdOnce(1L))
                 assertEquals("1234", account.cardNumber)
                 assertEquals(null, account.encryptedCardDetails)
+                val savedRule = migrated.parseRuleDao().backupRows().single()
+                assertEquals(currentRule, Json.decodeFromString<BillParseRule>(savedRule.mappingConfig))
             } finally {
                 migrated.close()
             }

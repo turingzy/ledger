@@ -10,6 +10,7 @@ import cn.turingzy.ledger.data.database.migration.Migration3To4
 import cn.turingzy.ledger.data.database.migration.Migration4To5
 import cn.turingzy.ledger.data.database.migration.Migration5To6
 import cn.turingzy.ledger.data.database.migration.Migration7To8
+import cn.turingzy.ledger.data.database.migration.Migration8To9
 import cn.turingzy.ledger.data.database.migration.Migration6To7
 import cn.turingzy.ledger.data.database.LedgerDatabase
 import cn.turingzy.ledger.data.database.dao.AccountDao
@@ -65,7 +66,7 @@ object DatabaseModule {
             context,
             LedgerDatabase::class.java,
             DATABASE_NAME,
-        ).addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5, Migration5To6, Migration6To7, Migration7To8).addCallback(
+        ).addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5, Migration5To6, Migration6To7, Migration7To8, Migration8To9).addCallback(
             object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     super.onCreate(db)

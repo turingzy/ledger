@@ -3,6 +3,7 @@ package cn.turingzy.ledger.ui.feature.settings
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageScaffold
 import cn.turingzy.ledger.ui.feature.settings.component.settingsPageScroll
 import cn.turingzy.ledger.ui.feature.settings.screen.AboutScreen
+import cn.turingzy.ledger.ui.feature.settings.screen.BillTransferScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.CardTemplateManagementScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.OpenSourceLibrariesScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.ParseRulePreview
@@ -45,10 +46,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertTrue
 import androidx.test.espresso.Espresso.pressBack
-import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.account.AccountWithTemplate
+import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.model.category.Category
 import cn.turingzy.ledger.model.category.CategoryType
 import cn.turingzy.ledger.model.category.CategoryWithIcon
@@ -172,19 +173,37 @@ class SettingsInteractionTest {
     }
 
     @Test
+    fun importAccountWithoutThumbnailStartsAtMenuContentEdge() {
+        compose.setContent {
+            LedgerTheme {
+                BillTransferScreen(
+                    rules = defaultParseRulePreviews(),
+                    onDismissRequest = {},
+                    accounts = listOf(AccountWithTemplate(Account(id = 7L, name = "日常账户", type = AccountType.WALLET))),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("导入账户").performClick()
+        val withoutThumbnail = compose.onNodeWithText("无账户", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val withThumbnail = compose.onNodeWithText("日常账户", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue(withoutThumbnail.left < withThumbnail.left)
+        assertTrue(withoutThumbnail.top < withThumbnail.top)
+    }
+
+    @Test
     fun ruleChoiceReturnsToEditorBeforeLeavingRules() {
         var dismissed = false
         compose.setContent {
             LedgerTheme {
                 ParseRulesScreen(
-                    accounts = emptyList(), categories = emptyList(), rules = emptyList(),
+                    categories = emptyList(), rules = emptyList(),
                     onSaveRule = {}, onDeleteRule = {}, onDismissRequest = { dismissed = true },
                 )
             }
         }
         compose.onNodeWithContentDescription("新增解析规则").performClick()
-        compose.onNodeWithText("默认账户").performScrollTo().performClick()
-        compose.onNodeWithText("导入时选择").assertIsDisplayed()
+        compose.onNodeWithContentDescription("支出").performScrollTo().performClick()
+        compose.onNodeWithTag("ruleExpenseCategoryOptions").assertIsDisplayed()
         pressBack()
         compose.onNodeWithText("新增规则").assertIsDisplayed()
         pressBack()
@@ -195,16 +214,21 @@ class SettingsInteractionTest {
     }
 
     @Test
-    fun ruleDropdownsSelectAccountAndCategoryWithoutLeavingEditor() {
+    fun ruleDropdownsSelectFallbackCategoriesWithoutLeavingEditor() {
         var saved: ParseRulePreview? = null
         compose.setContent {
             LedgerTheme {
                 ParseRulesScreen(
-                    accounts = listOf(AccountWithTemplate(Account(id = 7L, name = "日常账户", type = AccountType.WALLET))),
-                    categories = listOf(CategoryWithIcon(
-                        Category(id = 9L, name = "餐饮", type = CategoryType.EXPENSE, iconId = 1L),
-                        ModelIcon(id = 1L, keyName = "food", displayName = "餐饮", iconUri = "res://food"),
-                    )),
+                    categories = listOf(
+                        CategoryWithIcon(
+                            Category(id = 9L, name = "餐饮", type = CategoryType.EXPENSE, iconId = 1L),
+                            ModelIcon(id = 1L, keyName = "food", displayName = "餐饮", iconUri = "res://food"),
+                        ),
+                        CategoryWithIcon(
+                            Category(id = 7L, name = "工资", type = CategoryType.INCOME, iconId = 1L),
+                            ModelIcon(id = 1L, keyName = "food", displayName = "餐饮", iconUri = "res://food"),
+                        ),
+                    ),
                     rules = defaultParseRulePreviews(),
                     onSaveRule = { saved = it }, onDeleteRule = {}, onDismissRequest = {},
                 )
@@ -212,41 +236,43 @@ class SettingsInteractionTest {
         }
         compose.onNodeWithText("通用账单").performClick()
         val titleBounds = compose.onNodeWithText("规则详情").fetchSemanticsNode().boundsInRoot
-        compose.onNodeWithContentDescription("默认账户").performScrollTo().performClick()
-        compose.onNodeWithTag("ruleAccountOptions").assertIsDisplayed()
-        compose.onNodeWithText("日常账户").performClick()
-        compose.onNodeWithTag("ruleAccountOptions").assertDoesNotExist()
-        compose.onNodeWithContentDescription("默认分类").performScrollTo().performClick()
-        compose.onNodeWithTag("ruleCategoryOptions").assertIsDisplayed()
+        compose.onNodeWithContentDescription("收入").performScrollTo().performClick()
+        compose.onNodeWithTag("ruleIncomeCategoryOptions").assertIsDisplayed()
+        compose.onNodeWithText("工资").performClick()
+        compose.onNodeWithTag("ruleIncomeCategoryOptions").assertDoesNotExist()
+        compose.onNodeWithContentDescription("支出").performScrollTo().performClick()
+        compose.onNodeWithTag("ruleExpenseCategoryOptions").assertIsDisplayed()
+        compose.onNodeWithContentDescription("搜索分类").performTextInput("餐")
         compose.onNodeWithText("餐饮").performClick()
-        compose.onNodeWithTag("ruleCategoryOptions").assertDoesNotExist()
+        compose.onNodeWithTag("ruleExpenseCategoryOptions").assertDoesNotExist()
         assertEquals(titleBounds, compose.onNodeWithText("规则详情").fetchSemanticsNode().boundsInRoot)
         compose.onNodeWithContentDescription("保存规则").assertDoesNotExist()
         compose.runOnIdle {
-            assertEquals(7L, checkNotNull(saved).accountId)
-            assertEquals(9L, checkNotNull(saved).categoryId)
+            assertEquals(7L, checkNotNull(saved).incomeCategoryId)
+            assertEquals(9L, checkNotNull(saved).expenseCategoryId)
         }
     }
 
     @Test
-    fun existingRuleRequiresInlineDeleteConfirmation() {
+    fun existingRuleRequiresDeleteConfirmationDialog() {
         var deleted: Long? = null
         val rules = defaultParseRulePreviews()
         compose.setContent {
             LedgerTheme {
                 ParseRulesScreen(
-                    accounts = emptyList(), categories = emptyList(), rules = rules,
+                    categories = emptyList(), rules = rules,
                     onSaveRule = {}, onDeleteRule = { deleted = it }, onDismissRequest = {},
                 )
             }
         }
         compose.onNodeWithText(rules.first().name).performClick()
-        compose.onNodeWithText("删除规则").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("删除规则").performClick()
+        compose.onNodeWithText("确定删除导入规则「${rules.first().name}」吗？").assertIsDisplayed()
         compose.runOnIdle { assertEquals(null, deleted) }
-        compose.onNodeWithContentDescription("取消").performClick()
-        compose.onNodeWithContentDescription("确认").assertDoesNotExist()
-        compose.onNodeWithText("删除规则").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("确认").performClick()
+        compose.onNodeWithText("取消").performClick()
+        compose.onNodeWithText("删除").assertDoesNotExist()
+        compose.onNodeWithContentDescription("删除规则").performClick()
+        compose.onNodeWithText("删除").performClick()
         compose.runOnIdle { assertEquals(rules.first().id, deleted) }
     }
 
@@ -267,7 +293,7 @@ class SettingsInteractionTest {
             SideEffect { hostWindow = activity?.window }
             LedgerTheme {
                 ParseRulesScreen(
-                    accounts = emptyList(), categories = emptyList(), rules = defaultParseRulePreviews(),
+                    categories = emptyList(), rules = defaultParseRulePreviews(),
                     onSaveRule = {}, onDeleteRule = {}, onDismissRequest = {},
                 )
             }
@@ -298,7 +324,7 @@ class SettingsInteractionTest {
         assertEquals(backBounds, back.fetchSemanticsNode().boundsInRoot)
         closeSoftKeyboard()
         back.performClick()
-        compose.onNodeWithText("账单解析规则").assertIsDisplayed()
+        compose.onNodeWithText("账单导入规则").assertIsDisplayed()
         compose.runOnIdle { assertEquals(originalMode, checkNotNull(hostWindow).attributes.softInputMode) }
     }
 

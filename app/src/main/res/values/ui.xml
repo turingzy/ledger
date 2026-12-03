@@ -11,7 +11,6 @@
   <string name="ui_wed">三</string>
   <string name="ui_previous_period">上一周期</string>
   <string name="ui_next_period">下一周期</string>
-  <string name="ui_no_default_category">不指定分类</string>
   <string name="ui_tue">二</string>
   <string name="ui_fri">五</string>
   <string name="ui_swap_accounts">交换转出转入账户</string>
@@ -20,8 +19,8 @@
   <string name="ui_transaction_details">交易详情</string>
   <string name="ui_import_anyway">仍然导入</string>
   <string name="rule_start_row_summary">从第 %1$s 行开始</string>
-  <string name="ui_first_data_row">从第几行开始</string>
-  <string name="ui_use_accounts_from_the_file">使用文件中的账户</string>
+  <string name="ui_first_data_row">如：2</string>
+  <string name="bill_import_no_account">无账户</string>
   <string name="ui_save_rule">保存规则</string>
   <string name="ui_save_account">保存账户</string>
   <string name="ui_all">全部</string>
@@ -44,6 +43,7 @@
   <string name="ui_delete_card_design">删除卡面</string>
   <string name="ui_delete_last_digit">删除最后一位</string>
   <string name="ui_delete_rule">删除规则</string>
+  <string name="bill_rule_delete_confirmation">确定删除导入规则「%1$s」吗？</string>
   <string name="ui_delete_account">删除账户</string>
   <string name="ui_delete_account_2">删除账户？</string>
   <string name="ui_bill_backups_replace_local_accounts_transactions_and_categories">包含账单数据的备份将替换本地账户、账单和分类。应用设置将按备份恢复，是否继续？</string>
@@ -58,7 +58,7 @@
   <string name="ui_cancel_export">取消导出</string>
   <string name="ui_cancel_restore">取消恢复</string>
   <string name="ui_cancel_color_selection">取消颜色选择</string>
-  <string name="ui_add_a_rule_in_import_rules">可在“账单解析规则”中新增规则。</string>
+  <string name="ui_add_a_rule_in_import_rules">可在“账单导入规则”中新增规则。</string>
   <string name="ui_week">周</string>
   <string name="ui_mon_2">周一</string>
   <string name="ui_wed_2">周三</string>
@@ -69,7 +69,8 @@
   <string name="ui_sun">周日</string>
   <string name="ui_thu_2">四</string>
   <string name="ui_basic_information">基本信息</string>
-  <string name="ui_enter_column_names_from_your_file_date_and">填写原始账单列名；交易时间和金额必填。未设置收支列时按支出导入。</string>
+  <string name="bill_rule_mapping_info_title">如何填写字段对应</string>
+  <string name="bill_rule_mapping_info_body">左侧是 Ledger 的交易字段，右侧填写源账单的表头名称。日期和金额必填。\n\n金额和备注可填多个表头，输入空格即可添加一列。每笔交易的金额按列相加，备注按填写顺序换行。\n\n交易类型对应源账单中标记收入或支出的那一列，例如「收支类型」或「借贷标志」。留空时，整份账单按支出导入。</string>
   <string name="ui_add_a_note">填写备注</string>
   <string name="ui_backup">备份</string>
   <string name="ui_backup_and_restore">备份与恢复</string>
@@ -79,10 +80,8 @@
   <string name="ui_more">多</string>
   <string name="ui_e_g_transaction_date">如：交易时间</string>
   <string name="ui_e_g_transaction_type">如：收支类型</string>
-  <string name="ui_e_g_amount">如：金额</string>
   <string name="ui_column_mapping">字段对应</string>
   <string name="ui_import">导入</string>
-  <string name="ui_choose_on_import">导入时选择</string>
   <string name="ui_import_transactions">导入账单</string>
   <string name="ui_import_account">导入账户</string>
   <string name="ui_export">导出</string>
@@ -142,7 +141,7 @@
   <string name="ui_income">收入</string>
   <string name="ui_monthly_income_expenses_and_balance">收入支出双柱与结余折线组合图</string>
   <string name="ui_monthly_cash_flow">收支与结余</string>
-  <string name="ui_transaction_type">收支类型</string>
+  <string name="ui_transaction_type">交易类型</string>
   <string name="ui_income_and_expenses">收支统计</string>
   <string name="ui_text_color">文字颜色</string>
   <string name="ui_new_card_design">新增卡面</string>
@@ -220,13 +219,13 @@
   <string name="ui_import_and_export">账单导入与导出</string>
   <string name="ui_transactions_and_accounts">账单数据</string>
   <string name="ui_transaction_file">账单文件</string>
-  <string name="ui_import_rules">账单解析规则</string>
+  <string name="ui_import_rules">账单导入规则</string>
   <string name="ui_no_import_rules">暂无解析规则，点击右上角添加</string>
   <string name="ui_account">账户</string>
   <string name="ui_account_name">账户名称</string>
   <string name="ui_account_type">账户类型</string>
   <string name="ui_bill">账本</string>
-  <string name="ui_starting_row">起始行</string>
+  <string name="ui_starting_row">首笔交易行</string>
   <string name="ui_skip_duplicates">跳过重复</string>
   <string name="ui_to">转入</string>
   <string name="ui_from">转出</string>
@@ -259,8 +258,6 @@
   <string name="ui_card_iridescent_dark">暮光钛金</string>
   <string name="ui_card_pearl_light">静谧珠光</string>
   <string name="ui_card_pearl_dark">深海珠光</string>
-  <string name="ui_defaults">默认归属</string>
-  <string name="ui_default_account">默认账户</string>
   <string name="ui_this_week">（本周）</string>
   <string name="ui_debit_card">储蓄卡</string>
   <string name="ui_credit_card">信用卡</string>
@@ -325,4 +322,8 @@
   <string name="bill_search_100_to_1k">100～1 千</string>
   <string name="bill_search_1k_to_10k">1 千～1 万</string>
   <string name="bill_search_10k_to_100k">1 万～10 万</string>
+  <string name="bill_rule_default_category_hint">源分类空白或匹配不到时，使用对应的默认分类。</string>
+  <string name="bill_rule_remove_column">移除列 %1$s</string>
+  <string name="bill_rule_other_category">其他</string>
+  <string name="bill_rule_search_categories">搜索分类</string>
 </resources>

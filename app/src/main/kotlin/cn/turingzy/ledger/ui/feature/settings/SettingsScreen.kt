@@ -85,7 +85,6 @@ fun SettingsScreen(
             )
             SettingsDestination.GENERAL -> GeneralSettingsScreen(onBack = back, viewModel = appStateViewModel)
             SettingsDestination.PARSE_RULES -> ParseRulesScreen(
-                accounts = (uiState as? SettingsUiState.Success)?.accounts.orEmpty(),
                 categories = (uiState as? SettingsUiState.Success)?.categories.orEmpty(),
                 rules = parseRulePreviews,
                 onSaveRule = viewModel::saveRule,

@@ -74,6 +74,12 @@ class DefaultSettingsDataRepository @Inject constructor(
 ) : SettingsDataRepository {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
+    /** 恢复的设置与账本来自不同快照时，清除规则中绑定的分类。 */
+    private fun ParseRule.withoutReferences(): ParseRule {
+        val mapping = Json.decodeFromString<BillParseRule>(mappingConfig)
+        return copy(mappingConfig = json.encodeToString(mapping.copy(expenseCategoryId = null, incomeCategoryId = null)))
+    }
+
     /**
      * 若数据库中尚无任何导入规则，则在事务中插入内置的默认账单解析规则。
      */
@@ -169,12 +175,18 @@ class DefaultSettingsDataRepository @Inject constructor(
         details.size
     }
 
-    private suspend fun readImport(uri: Uri, rule: BillParseRule, selectedAccountId: Long?): List<Transaction> {
+    /** 使用同一汇总币种解析无账户账单和计算入库估值。 */
+    private suspend fun readImport(
+        uri: Uri,
+        rule: BillParseRule,
+        selectedAccountId: Long?,
+        primaryCurrency: String,
+    ): List<Transaction> {
         require(rule.valid) { "解析规则无效" }
         val rows = BillFileCodec.read(read(uri, BillFileCodec.MAX_BYTES))
         val accounts = database.accountDao().backupRows().map { it.asExternalModel() }.filterNot { it.isDeleted }
         val categories = database.categoryDao().backupRows().map { it.asExternalModel() }.filterNot { it.isDeleted }
-        return cn.turingzy.ledger.data.transfer.BillImportPlanner.plan(rows, rule, selectedAccountId, accounts, categories)
+        return cn.turingzy.ledger.data.transfer.BillImportPlanner.plan(rows, rule, selectedAccountId, accounts, categories, primaryCurrency)
     }
 
     /**
@@ -182,10 +194,12 @@ class DefaultSettingsDataRepository @Inject constructor(
      *
      * @param uri 账单文件 URI
      * @param rule 账单解析规则
-     * @param selectedAccountId 默认目标账户 ID（可选）
+     * @param selectedAccountId 目标账户 ID，空值表示无账户
      */
     override suspend fun previewImport(uri: Uri, rule: BillParseRule, selectedAccountId: Long?): BillImportResult = withContext(ioDispatcher) {
-        val plan = planBillImport(readImport(uri, rule, selectedAccountId), database.transactionDao().backupRows().map { it.asExternalModel() }, false)
+        val primary = preferences.preferences.first().primaryCurrency
+        val transactions = readImport(uri, rule, selectedAccountId, primary)
+        val plan = planBillImport(transactions, database.transactionDao().backupRows().map { it.asExternalModel() }, false)
         BillImportResult(plan.transactions.size, plan.duplicates, plan.possibleDuplicates)
     }
 
@@ -196,12 +210,13 @@ class DefaultSettingsDataRepository @Inject constructor(
      *
      * @param uri 账单文件 URI
      * @param rule 账单解析规则
-     * @param selectedAccountId 默认目标账户 ID（可选）
+     * @param selectedAccountId 目标账户 ID，空值表示无账户
      * @param includePossibleDuplicates 是否导入疑似重复项
      */
     override suspend fun importBills(uri: Uri, rule: BillParseRule, selectedAccountId: Long?, includePossibleDuplicates: Boolean): BillImportResult = withContext(ioDispatcher) {
-        val prepared = planBillImport(readImport(uri, rule, selectedAccountId), database.transactionDao().backupRows().map { it.asExternalModel() }, includePossibleDuplicates)
         val primary = preferences.preferences.first().primaryCurrency
+        val transactions = readImport(uri, rule, selectedAccountId, primary)
+        val prepared = planBillImport(transactions, database.transactionDao().backupRows().map { it.asExternalModel() }, includePossibleDuplicates)
         val accounts = database.accountDao().backupRows().associate { it.accountId to it.asExternalModel() }
         val pending = prepared.transactions.map { transaction ->
             val currency = transaction.accountId?.let { accounts.getValue(it).currency } ?: requireNotNull(transaction.unassignedCurrency)
@@ -325,7 +340,7 @@ class DefaultSettingsDataRepository @Inject constructor(
                     bills.categories.forEach { database.categoryDao().insertCategory(it.asEntity()) }
                     bills.accounts.forEach { database.accountDao().insertAccount(it.asEntity()) }
                     bills.transactions.forEach { database.transactionDao().insertTransaction(it.asEntity()) }
-                    previousRules.forEach { rule -> database.parseRuleDao().insertRule(rule.copy(defaultAccountId = null, defaultCategoryId = null)) }
+                    previousRules.forEach { rule -> database.parseRuleDao().insertRule(rule.asExternalModel().withoutReferences().asEntity()) }
                 }
                 if (settings != null) {
                     database.parseRuleDao().clearRows()
@@ -341,7 +356,7 @@ class DefaultSettingsDataRepository @Inject constructor(
                         database.cardTemplateDao().ensureBuiltInCardFaces()
                     }
                     settings.rules.forEach { rule ->
-                        val restored = if (bills == null) rule.copy(defaultAccountId = null, defaultCategoryId = null) else rule
+                        val restored = if (bills == null) rule.withoutReferences() else rule
                         database.parseRuleDao().insertRule(restored.asEntity())
                     }
                 }

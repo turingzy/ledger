@@ -3,6 +3,9 @@ package cn.turingzy.ledger.data.database.migration
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import cn.turingzy.ledger.data.database.seed.seedExpandedSystemCategories
+import cn.turingzy.ledger.model.transfer.BillParseRule
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 
 /**
  * 数据库版本 1 -> 2 迁移：
@@ -99,5 +102,42 @@ internal val Migration7To8 = object : Migration(7, 8) {
         db.execSQL("CREATE INDEX idx_transaction_account ON tb_transaction(account_id, is_deleted)")
         db.execSQL("CREATE INDEX idx_transaction_to_account ON tb_transaction(to_account_id, is_deleted)")
         db.execSQL("CREATE INDEX idx_transaction_category_time ON tb_transaction(category_id, is_deleted, transaction_time)")
+    }
+}
+
+
+/** 重建导入规则表，移除旧归属列，只留下符合当前格式的规则。 */
+internal val Migration8To9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE parse_rule_new (
+                rule_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                name TEXT NOT NULL,
+                start_row INTEGER NOT NULL DEFAULT 2,
+                mapping_config TEXT NOT NULL,
+                is_system INTEGER NOT NULL DEFAULT 0,
+                is_deleted INTEGER NOT NULL DEFAULT 0
+            )
+        """.trimIndent())
+        val columns = "rule_id, name, start_row, mapping_config, is_system, is_deleted"
+        db.query("SELECT $columns FROM tb_parse_rule").use { cursor ->
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(1)
+                val startRow = cursor.getInt(2)
+                val config = cursor.getString(3)
+                val rule = try {
+                    Json.decodeFromString<BillParseRule>(config)
+                } catch (_: SerializationException) {
+                    continue
+                }
+                if (!rule.copy(name = name, startRow = startRow.toString()).valid) continue
+                db.execSQL(
+                    "INSERT INTO parse_rule_new ($columns) VALUES (?, ?, ?, ?, ?, ?)",
+                    arrayOf(cursor.getLong(0), name, startRow, config, cursor.getInt(4), cursor.getInt(5)),
+                )
+            }
+        }
+        db.execSQL("DROP TABLE tb_parse_rule")
+        db.execSQL("ALTER TABLE parse_rule_new RENAME TO tb_parse_rule")
     }
 }

@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.minimumInteractiveComponentSize
+import cn.turingzy.ledger.ui.component.MaterialSymbols
 import cn.turingzy.ledger.ui.component.base.PageScaffoldBase
+import cn.turingzy.ledger.ui.component.card.summary.TopBarIconButton
+import cn.turingzy.ledger.ui.interaction.rememberUiAction
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -100,4 +104,17 @@ internal fun SettingsSubpageScaffold(
             content = content,
         )
     }
+}
+
+
+/** 复用主页面的按压背景，并保留设置顶栏原有的操作区域。 */
+@Composable
+internal fun SettingsSubpageAddButton(contentDescription: String, onClick: () -> Unit) {
+    TopBarIconButton(
+        MaterialSymbols.Add,
+        contentDescription,
+        onClick = rememberUiAction(onClick),
+        modifier = Modifier.minimumInteractiveComponentSize(),
+        contentColor = LedgerStyle.colors.textSecondary,
+    )
 }

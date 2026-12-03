@@ -1,6 +1,7 @@
 package cn.turingzy.ledger.data.transfer
 
 import cn.turingzy.ledger.model.transfer.BillParseRule
+import cn.turingzy.ledger.model.category.CategoryType
 import cn.turingzy.ledger.model.backup.LedgerBackup
 import cn.turingzy.ledger.model.transaction.TransactionType
 import cn.turingzy.ledger.model.currency.convertCents
@@ -65,14 +66,17 @@ object LedgerBackupValidator {
             require(settings.rates.all { it.currency.matches(Regex("[A-Z]{3}")) && it.perUsd.toBigDecimalOrNull()?.signum() == 1 &&
                 runCatching { java.time.LocalDate.parse(it.date) }.isSuccess }) { "备份汇率无效" }
             ids(settings.rules.map { it.id }); ids(settings.templates.map { it.id })
-            require(settings.rules.filterNot { it.isDeleted }.all {
-                it.name.isNotBlank() && it.startRow > 0 && Json.decodeFromString<BillParseRule>(it.mappingConfig).valid
-            }) { "备份包含无效的解析规则" }
+            val rules = settings.rules.map { rule ->
+                Json.decodeFromString<BillParseRule>(rule.mappingConfig)
+                    .copy(id = rule.id, name = rule.name, startRow = rule.startRow.toString())
+            }
+            require(rules.all { it.valid }) { "备份包含无效的解析规则" }
             require(settings.appearances.map { it.target }.distinct().size == settings.appearances.size) { "重复的卡片设置" }
             backup.bills?.let { bills ->
-                require(settings.rules.all { rule ->
-                    (rule.defaultAccountId == null || bills.accounts.any { it.id == rule.defaultAccountId }) &&
-                        (rule.defaultCategoryId == null || bills.categories.any { it.id == rule.defaultCategoryId })
+                val categoriesById = bills.categories.associateBy { it.id }
+                require(rules.all { rule ->
+                    (rule.expenseCategoryId == null || categoriesById[rule.expenseCategoryId]?.type == CategoryType.EXPENSE) &&
+                        (rule.incomeCategoryId == null || categoriesById[rule.incomeCategoryId]?.type == CategoryType.INCOME)
                 }) { "解析规则引用无效" }
             }
         }

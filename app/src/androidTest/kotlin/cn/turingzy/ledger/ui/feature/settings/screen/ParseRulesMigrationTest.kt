@@ -13,10 +13,10 @@ class ParseRulesMigrationTest {
     private val rule = defaultParseRulePreviews().first()
 
     @Test fun editingSavesImmediatelyAndPreservesOtherMappings() {
-        val initial = rule.copy(accountId = 7L, categoryId = 9L)
+        val initial = rule.copy(expenseCategoryId = 9L, incomeCategoryId = 7L)
         var saved: ParseRulePreview? = null
         compose.setContent { LedgerTheme {
-            ParseRulesScreen(emptyList(), emptyList(), listOf(initial), { saved = it }, {}, {})
+            ParseRulesScreen(emptyList(), listOf(initial), { saved = it }, {}, {})
         } }
         compose.onNodeWithText(rule.name).performClick()
         compose.onNodeWithContentDescription("规则名称").performTextReplacement("  更新规则  ")
@@ -28,7 +28,7 @@ class ParseRulesMigrationTest {
         var saved: ParseRulePreview? = null
         var dismissed = false
         compose.setContent { LedgerTheme {
-            ParseRulesScreen(emptyList(), emptyList(), listOf(rule), { saved = it }, {}, { dismissed = true })
+            ParseRulesScreen(emptyList(), listOf(rule), { saved = it }, {}, { dismissed = true })
         } }
         compose.onNodeWithText(rule.name).performClick()
         compose.onNodeWithContentDescription("规则名称").performTextReplacement(" ")
@@ -37,16 +37,29 @@ class ParseRulesMigrationTest {
         compose.runOnIdle { assertNull(saved); assertEquals(false, dismissed) }
     }
 
+    @Test fun spacesAddColumnTagsAndCloseRemovesOne() {
+        var saved: ParseRulePreview? = null
+        compose.setContent { LedgerTheme {
+            ParseRulesScreen(emptyList(), listOf(rule), { saved = it }, {}, {})
+        } }
+        compose.onNodeWithText(rule.name).performClick()
+        compose.onNodeWithContentDescription("金额").performScrollTo().performTextInput("手续费 优惠 ")
+        compose.onNodeWithContentDescription("移除列 手续费").performClick()
+        compose.onNodeWithContentDescription("移除列 手续费").assertDoesNotExist()
+        compose.onNodeWithContentDescription("移除列 优惠").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf("金额", "优惠"), saved?.mappedAmountColumns) }
+    }
+
     @Test fun deleteKeepsTheOriginalRuleIdAndReturnsToTheList() {
         var deleted: Long? = null
         compose.setContent { LedgerTheme {
-            ParseRulesScreen(emptyList(), emptyList(), listOf(rule), {}, { deleted = it }, {})
+            ParseRulesScreen(emptyList(), listOf(rule), {}, { deleted = it }, {})
         } }
         compose.onNodeWithText(rule.name).performClick()
-        compose.onNodeWithText("删除规则").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("删除规则").performClick()
         compose.runOnIdle { assertNull(deleted) }
-        compose.onNodeWithContentDescription("确认").performClick()
+        compose.onNodeWithText("删除").performClick()
         compose.runOnIdle { assertEquals(rule.id, deleted) }
-        compose.onNodeWithText("账单解析规则").assertIsDisplayed()
+        compose.onNodeWithText("账单导入规则").assertIsDisplayed()
     }
 }

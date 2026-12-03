@@ -24,7 +24,7 @@ class SettingsMigrationTest {
     @Test fun menuOrderAndSeparateDebouncePreserveFirstReleaseDestinations() {
         val events = mutableListOf<String>()
         var now = 0L
-        val labels = listOf("常规", "卡面管理", "账单解析规则", "账单导入与导出", "关于")
+        val labels = listOf("常规", "卡面管理", "账单导入规则", "账单导入与导出", "关于")
         compose.setContent {
             CompositionLocalProvider(LocalUiInteractionClock provides { now }) {
                 LedgerTheme {

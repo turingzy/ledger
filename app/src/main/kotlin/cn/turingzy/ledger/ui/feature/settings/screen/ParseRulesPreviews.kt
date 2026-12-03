@@ -24,7 +24,7 @@ internal class ParseRulesPreviewProvider : PreviewParameterProvider<ParseRulesPr
 @Composable
 private fun ParseRulesPreview(@PreviewParameter(ParseRulesPreviewProvider::class) case: ParseRulesPreviewCase) {
     LedgerTheme {
-        if (case.draft == null) ParseRulesScreen(emptyList(), emptyList(), case.rules, {}, {}, {})
-        else ParseRuleEditor(case.draft, emptyList(), emptyList(), {}, {}, onDelete = {})
+        if (case.draft == null) ParseRulesScreen(emptyList(), case.rules, {}, {}, {})
+        else ParseRuleEditor(case.draft, emptyList(), {}, {}, onDelete = {})
     }
 }

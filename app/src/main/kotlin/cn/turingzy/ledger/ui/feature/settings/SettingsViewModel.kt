@@ -65,7 +65,6 @@ class SettingsViewModel @Inject constructor(
             rules = rules.map { rule ->
                 Json.decodeFromString<BillParseRule>(rule.mappingConfig).copy(
                     id = rule.id, name = rule.name, startRow = rule.startRow.toString(),
-                    accountId = rule.defaultAccountId, categoryId = rule.defaultCategoryId,
                 )
             },
             categories = categories,
@@ -124,7 +123,7 @@ class SettingsViewModel @Inject constructor(
                 attempt {
                     require(rule.valid)
                     val model = ParseRule(id = rule.id, name = rule.name, startRow = rule.startRow.toInt(),
-                        mappingConfig = Json.encodeToString(rule), defaultAccountId = rule.accountId, defaultCategoryId = rule.categoryId)
+                        mappingConfig = Json.encodeToString(rule))
                     val existing = (uiState.value as? SettingsUiState.Success)?.rules.orEmpty().any { it.id == rule.id }
                     if (existing) ruleRepository.updateRule(model) else ruleRepository.createRule(model.copy(id = 0))
                 }

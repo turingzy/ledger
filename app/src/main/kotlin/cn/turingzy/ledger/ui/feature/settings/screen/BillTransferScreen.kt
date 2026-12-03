@@ -65,6 +65,8 @@ import timber.log.Timber
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 
+private const val NoAccountChoice = "unassigned"
+
 /**
  * 账单导出的文件格式枚举。
  *
@@ -124,7 +126,9 @@ internal fun BillTransferScreen(
     val context = LocalContext.current
     var importing by remember { mutableStateOf(true) }
     var fileUri by remember { mutableStateOf<Uri?>(null) }
-    var accountId by remember { mutableStateOf<Long?>(null) }
+    var accountChoice by remember { mutableStateOf<String?>(null) }
+    val accountId = accountChoice?.toLongOrNull()
+    val accountChosen = accountChoice == NoAccountChoice || accounts.any { it.account.id == accountId }
     var resultMessage by remember { mutableStateOf<String?>(null) }
     var fileName by remember { mutableStateOf<String?>(null) }
     var selectedRuleId by remember { mutableStateOf<Long?>(null) }
@@ -257,22 +261,20 @@ internal fun BillTransferScreen(
                         enabled = !running && rules.isNotEmpty(),
                         onSelect = { selectedRuleId = it.toLong(); resetResult() },
                     )
-                    if (selectedRule?.accountId == null) {
-                        BillTransferDivider()
-                        PreferenceChoice(
-                            title = textResources.getString(cn.turingzy.ledger.R.string.ui_import_account),
-                            selected = accountId?.toString().orEmpty(),
-                            options = listOf("" to textResources.getString(cn.turingzy.ledger.R.string.ui_use_accounts_from_the_file)) +
-                                accounts.map { it.account.id.toString() to it.account.name },
-                            enabled = !running,
-                            optionIcon = { (id, _) ->
-                                accounts.firstOrNull { it.account.id == id.toLongOrNull() }?.let {
-                                    TitaniumBankCard(it.template, Modifier.width(36.dp), thumbnail = true)
-                                }
-                            },
-                            onSelect = { accountId = it.toLongOrNull(); resetResult() },
-                        )
-                    }
+                    BillTransferDivider()
+                    PreferenceChoice(
+                        title = textResources.getString(cn.turingzy.ledger.R.string.ui_import_account),
+                        selected = accountChoice?.takeIf { accountChosen } ?: textResources.getString(cn.turingzy.ledger.R.string.ui_select),
+                        options = listOf(NoAccountChoice to textResources.getString(cn.turingzy.ledger.R.string.bill_import_no_account)) +
+                            accounts.map { it.account.id.toString() to it.account.name },
+                        enabled = !running,
+                        optionIcon = { (id, _) ->
+                            accounts.firstOrNull { it.account.id.toString() == id }?.let { account ->
+                                { TitaniumBankCard(account.template, Modifier.width(36.dp), thumbnail = true) }
+                            }
+                        },
+                        onSelect = { accountChoice = it; resetResult() },
+                    )
                 }
                 if (rules.isEmpty()) Text(textResources.getString(cn.turingzy.ledger.R.string.ui_add_a_rule_in_import_rules),
                     style = MaterialTheme.typography.bodySmall, color = LedgerStyle.colors.textSupporting)
@@ -302,7 +304,7 @@ internal fun BillTransferScreen(
             SettingsTransferAction(
                 title = if (running) { if (importing) textResources.getString(cn.turingzy.ledger.R.string.ui_cancel_import) else textResources.getString(cn.turingzy.ledger.R.string.ui_cancel_export) }
                     else { if (importing) textResources.getString(cn.turingzy.ledger.R.string.ui_import_transactions) else textResources.getString(cn.turingzy.ledger.R.string.ui_export_transactions) },
-                enabled = (importing || !exportCoolingDown) && (running || !importing || (fileName != null && selectedRule != null)),
+                enabled = (importing || !exportCoolingDown) && (running || !importing || (fileName != null && selectedRule != null && accountChosen)),
                 running = running,
                 progress = progress.takeIf { status == BillTransferStatus.COMPLETED },
                 onClick = {

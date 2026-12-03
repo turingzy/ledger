@@ -50,7 +50,7 @@ interface SettingsDataRepository {
      *
      * @param uri 账单文件 URI
      * @param rule 账单解析映射规则
-     * @param selectedAccountId 预选的目标账户 ID（可为空）
+     * @param selectedAccountId 目标账户 ID，空值表示无账户
      * @return 导入规划与统计结果 [cn.turingzy.ledger.model.transfer.BillImportResult]
      */
     suspend fun previewImport(uri: Uri, rule: BillParseRule, selectedAccountId: Long?): cn.turingzy.ledger.model.transfer.BillImportResult
@@ -62,7 +62,7 @@ interface SettingsDataRepository {
      *
      * @param uri 账单文件 URI
      * @param rule 账单解析映射规则
-     * @param selectedAccountId 预选的目标账户 ID（可为空）
+     * @param selectedAccountId 目标账户 ID，空值表示无账户
      * @param includePossibleDuplicates 是否同时导入被标记为疑似重复的账单项，默认为 false
      * @return 最终的导入结果统计 [cn.turingzy.ledger.model.transfer.BillImportResult]
      */

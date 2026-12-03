@@ -11,8 +11,6 @@ fun ParseRuleEntity.asExternalModel(): ParseRule = ParseRule(
     name = name,
     startRow = startRow,
     mappingConfig = mappingConfig,
-    defaultAccountId = defaultAccountId,
-    defaultCategoryId = defaultCategoryId,
     isSystem = isSystem,
     isDeleted = isDeleted,
 )
@@ -25,8 +23,6 @@ fun ParseRule.asEntity(): ParseRuleEntity = ParseRuleEntity(
     name = name,
     startRow = startRow,
     mappingConfig = mappingConfig,
-    defaultAccountId = defaultAccountId,
-    defaultCategoryId = defaultCategoryId,
     isSystem = isSystem,
     isDeleted = isDeleted,
 )

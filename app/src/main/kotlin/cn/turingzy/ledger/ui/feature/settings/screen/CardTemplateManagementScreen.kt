@@ -6,7 +6,7 @@ import cn.turingzy.ledger.ui.feature.settings.component.SettingsDeleteAction
 import cn.turingzy.ledger.ui.feature.settings.component.settingsPageScroll
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.component.base.IconButtonContentBase
-import cn.turingzy.ledger.ui.component.base.IconButtonBase
+import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageAddButton
 import cn.turingzy.ledger.ui.component.base.ButtonBase
 import cn.turingzy.ledger.ui.component.base.ButtonVariantBase
 import androidx.compose.ui.res.stringResource
@@ -167,8 +167,7 @@ internal fun CardTemplateManagementScreen(
                 title = textResources.getString(cn.turingzy.ledger.R.string.ui_card_designs),
                 onBack = dismiss,
                 actions = {
-                    IconButtonBase(
-                        MaterialSymbols.Add,
+                    SettingsSubpageAddButton(
                         textResources.getString(R.string.ui_new_card_design),
                         onClick = {
                             newFace = CardTemplate(id = minOf(drafts.minOfOrNull { it.id } ?: 0L, 0L) - 1L, name = "", coverUri = "")

@@ -8,6 +8,9 @@ import cn.turingzy.ledger.model.category.CategoryType
 import cn.turingzy.ledger.model.category.Icon
 import cn.turingzy.ledger.model.backup.LedgerBackup
 import cn.turingzy.ledger.model.backup.LedgerBillSnapshot
+import cn.turingzy.ledger.model.backup.LedgerSettingsSnapshot
+import cn.turingzy.ledger.model.transfer.BillParseRule
+import cn.turingzy.ledger.model.transfer.ParseRule
 import cn.turingzy.ledger.model.settings.SummaryCardTarget
 import cn.turingzy.ledger.model.transaction.Transaction
 import cn.turingzy.ledger.model.transaction.TransactionType
@@ -66,6 +69,24 @@ class LedgerBackupValidatorTest {
     @Test fun invalidReferencesAndDuplicateIdsAreRejected() {
         assertThrows(IllegalArgumentException::class.java) { LedgerBackupValidator.validate(LedgerBackup(bills = bills.copy(icons = emptyList()))) }
         assertThrows(IllegalArgumentException::class.java) { LedgerBackupValidator.validate(LedgerBackup(bills = bills.copy(accounts = bills.accounts + bills.accounts))) }
+    }
+    @Test fun validatesTypedRuleCategoryReferencesAndRetainsColumnOrder() {
+        val rule = BillParseRule.defaults().first().copy(
+            expenseCategoryId = 1,
+            amountColumns = listOf("金额", "手续费"),
+            noteColumns = listOf("商户", "说明"),
+        )
+        val storedRule = ParseRule(rule.id, rule.name, 2, Json.encodeToString(rule))
+        val backup = LedgerBackup(bills = bills, settings = LedgerSettingsSnapshot(listOf(storedRule), emptyList()))
+        val restored = Json.decodeFromString<LedgerBackup>(Json.encodeToString(backup))
+        LedgerBackupValidator.validate(restored)
+        val mapping = checkNotNull(restored.settings).rules.single().mappingConfig
+        assertEquals(rule, Json.decodeFromString<BillParseRule>(mapping))
+
+        val invalidRule = storedRule.copy(mappingConfig = Json.encodeToString(rule.copy(incomeCategoryId = 1)))
+        assertThrows(IllegalArgumentException::class.java) {
+            LedgerBackupValidator.validate(backup.copy(settings = LedgerSettingsSnapshot(listOf(invalidRule), emptyList())))
+        }
     }
     @Test fun unsupportedAndEmptyBackupsAreRejected() {
         assertThrows(IllegalArgumentException::class.java) { LedgerBackupValidator.validate(LedgerBackup(version = 2, bills = bills)) }

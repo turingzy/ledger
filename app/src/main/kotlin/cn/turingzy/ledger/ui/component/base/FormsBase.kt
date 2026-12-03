@@ -154,6 +154,7 @@ fun FormFieldFrameBase(
  * @param menuWidth 弹出菜单的宽度。
  * @param optionTextColor 选项文字颜色。
  * @param centerSelectedOptionOnOpen 展开时尽量将已选项放在可视区域中央。
+ * @param optionIcon 为每个选项提供图标，返回 null 时不占用图标的空间。
  * @param searchPlaceholder 非空时显示搜索框，按选项显示文本筛选。
  */
 @Composable
@@ -169,7 +170,7 @@ fun <T> DropdownMenuBase(
     optionTextColor: Color = LedgerStyle.colors.textPrimary,
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     centerSelectedOptionOnOpen: Boolean = false,
-    optionIcon: (@Composable (T) -> Unit)? = null,
+    optionIcon: (T) -> (@Composable () -> Unit)? = { null },
     searchPlaceholder: String? = null,
 ) {
     val dimensions = LedgerStyle.dimensions
@@ -231,7 +232,7 @@ fun <T> DropdownMenuBase(
                                     Text(optionLabel(option), style = MaterialTheme.typography.bodyMedium,
                                         color = optionTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 },
-                                leadingIcon = optionIcon?.let { icon -> { icon(option) } },
+                                leadingIcon = optionIcon(option),
                                 trailingIcon = if (isSelected(option)) ({
                                     Icon(MaterialSymbols.Check, null, Modifier.size(LedgerStyle.icons.inline), tint = colors.info)
                                 }) else null,

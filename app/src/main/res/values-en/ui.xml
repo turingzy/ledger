@@ -8,7 +8,6 @@
   <string name="ui_wed">Wed</string>
   <string name="ui_previous_period">Previous period</string>
   <string name="ui_next_period">Next period</string>
-  <string name="ui_no_default_category">No default category</string>
   <string name="ui_tue">Tue</string>
   <string name="ui_fri">Fri</string>
   <string name="ui_swap_accounts">Swap accounts</string>
@@ -17,8 +16,8 @@
   <string name="ui_transaction_details">Transaction details</string>
   <string name="ui_import_anyway">Import anyway</string>
   <string name="rule_start_row_summary">Start from row %1$s</string>
-  <string name="ui_first_data_row">First data row</string>
-  <string name="ui_use_accounts_from_the_file">Use accounts from the file</string>
+  <string name="ui_first_data_row">e.g. 2</string>
+  <string name="bill_import_no_account">No account</string>
   <string name="ui_save_rule">Save rule</string>
   <string name="ui_save_account">Save account</string>
   <string name="ui_all">All</string>
@@ -41,6 +40,7 @@
   <string name="ui_delete_card_design">Delete card design</string>
   <string name="ui_delete_last_digit">Delete last digit</string>
   <string name="ui_delete_rule">Delete rule</string>
+  <string name="bill_rule_delete_confirmation">Delete the import rule “%1$s”?</string>
   <string name="ui_delete_account">Delete account</string>
   <string name="ui_delete_account_2">Delete account?</string>
   <string name="ui_bill_backups_replace_local_accounts_transactions_and_categories">Bill backups replace local accounts, transactions and categories. Included settings will also be restored. Continue?</string>
@@ -66,7 +66,8 @@
   <string name="ui_sun">Sun</string>
   <string name="ui_thu_2">Thu</string>
   <string name="ui_basic_information">Basic information</string>
-  <string name="ui_enter_column_names_from_your_file_date_and">Enter column names from your file. Date and amount are required. Without a type column, rows are imported as expenses.</string>
+  <string name="bill_rule_mapping_info_title">How to map columns</string>
+  <string name="bill_rule_mapping_info_body">Ledger transaction fields are on the left. Enter the matching header from your file on the right. Date and amount are required.\n\nFor amounts and notes, type a space to add each header. Ledger adds the amounts for each transaction and joins the notes in order on separate lines.\n\nFor transaction type, enter the header that identifies whether each row is income or an expense, such as Direction or Debit/credit. Leave it blank to import all rows as expenses.</string>
   <string name="ui_add_a_note">Add a note</string>
   <string name="ui_backup">Backup</string>
   <string name="ui_backup_and_restore">Backup and restore</string>
@@ -75,11 +76,9 @@
   <string name="ui_note">Note</string>
   <string name="ui_more">More</string>
   <string name="ui_e_g_transaction_date">e.g. Transaction date</string>
-  <string name="ui_e_g_transaction_type">e.g. Transaction type</string>
-  <string name="ui_e_g_amount">e.g. Amount</string>
+  <string name="ui_e_g_transaction_type">e.g. Direction</string>
   <string name="ui_column_mapping">Column mapping</string>
   <string name="ui_import">Import</string>
-  <string name="ui_choose_on_import">Choose on import</string>
   <string name="ui_import_transactions">Import transactions</string>
   <string name="ui_import_account">Import account</string>
   <string name="ui_export">Export</string>
@@ -223,7 +222,7 @@
   <string name="ui_account_name">Account name</string>
   <string name="ui_account_type">Account type</string>
   <string name="ui_bill">Ledger</string>
-  <string name="ui_starting_row">Starting row</string>
+  <string name="ui_starting_row">First transaction row</string>
   <string name="ui_skip_duplicates">Skip duplicates</string>
   <string name="ui_to">To</string>
   <string name="ui_from">From</string>
@@ -256,8 +255,6 @@
   <string name="ui_card_iridescent_dark">Twilight Titanium</string>
   <string name="ui_card_pearl_light">Quiet Pearl</string>
   <string name="ui_card_pearl_dark">Deep Sea Pearl</string>
-  <string name="ui_defaults">Defaults</string>
-  <string name="ui_default_account">Default account</string>
   <string name="ui_this_week">(this week)</string>
   <string name="ui_debit_card">Debit card</string>
   <string name="ui_credit_card">Credit card</string>
@@ -322,4 +319,8 @@
   <string name="bill_search_100_to_1k">100~1K</string>
   <string name="bill_search_1k_to_10k">1K~10K</string>
   <string name="bill_search_10k_to_100k">10K~100K</string>
+  <string name="bill_rule_default_category_hint">Used when the original category is blank or cannot be matched.</string>
+  <string name="bill_rule_remove_column">Remove column %1$s</string>
+  <string name="bill_rule_other_category">Other</string>
+  <string name="bill_rule_search_categories">Search categories</string>
 </resources>

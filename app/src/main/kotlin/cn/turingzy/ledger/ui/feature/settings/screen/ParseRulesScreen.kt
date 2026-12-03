@@ -1,6 +1,5 @@
 package cn.turingzy.ledger.ui.feature.settings.screen
 
-import cn.turingzy.ledger.ui.component.card.bank.TitaniumBankCard
 import cn.turingzy.ledger.R
 import androidx.compose.ui.res.stringResource
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsActionRow
@@ -25,12 +24,19 @@ import cn.turingzy.ledger.navigation.settingsCreatePage
 import kotlinx.serialization.Serializable
 import cn.turingzy.ledger.ui.component.MaterialSymbols
 import cn.turingzy.ledger.ui.component.input.LedgerDropdown
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import cn.turingzy.ledger.ui.component.base.CardBase
+import cn.turingzy.ledger.ui.component.base.BaseAlertDialog
 import cn.turingzy.ledger.ui.component.base.DividerBase
 import cn.turingzy.ledger.ui.component.base.IconButtonBase
+import cn.turingzy.ledger.ui.component.card.summary.SummaryCardIconButton
+import cn.turingzy.ledger.ui.component.card.summary.TopBarIconButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageAddButton
 import cn.turingzy.ledger.ui.interaction.uiClickable
-import cn.turingzy.ledger.ui.feature.settings.component.SettingsDeleteAction
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
@@ -40,28 +46,39 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import cn.turingzy.ledger.ui.component.input.FormInputBase
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import cn.turingzy.ledger.model.account.AccountWithTemplate
+import cn.turingzy.ledger.model.category.CategoryType
 import cn.turingzy.ledger.model.category.CategoryWithIcon
+import cn.turingzy.ledger.model.transfer.billImportFallbackCategory
+import cn.turingzy.ledger.ui.component.biz.categoryGlyphBiz
 
 /** 账单解析规则的类型别名。 */
 internal typealias ParseRulePreview = cn.turingzy.ledger.model.transfer.BillParseRule
@@ -82,12 +99,12 @@ internal fun defaultParseRulePreviews(): List<ParseRulePreview> = ParseRulePrevi
 private data class RuleDetail(val id: Long)
 
 /**
- * 规则配置项（如默认账户、默认分类）的下拉选择数据项。
+ * 默认分类下拉选项。
  *
- * @property id 关联实体的唯一 ID，为 null 表示未指定或导入时选择
+ * @property id 关联实体的唯一 ID，为 null 表示使用系统兜底分类
  * @property label 显示在界面的文本标签
  */
-private data class RuleOption(val id: Long?, val label: String)
+private data class RuleOption(val id: Long?, val label: String, val icon: ImageVector)
 
 /**
  * 账单解析规则管理页面屏幕组件。
@@ -95,7 +112,6 @@ private data class RuleOption(val id: Long?, val label: String)
  * 托管规则列表、新建规则及规则详情编辑的二级导航状态流，
  * 协调规则的增删改查。
  *
- * @param accounts 现有账户列表，供配置默认账户使用
  * @param categories 现有分类列表，供配置默认分类使用
  * @param rules 现有账单解析规则列表
  * @param onSaveRule 保存或更新解析规则的回调
@@ -104,7 +120,6 @@ private data class RuleOption(val id: Long?, val label: String)
  */
 @Composable
 internal fun ParseRulesScreen(
-    accounts: List<AccountWithTemplate>,
     categories: List<CategoryWithIcon>,
     rules: List<ParseRulePreview>,
     onSaveRule: (ParseRulePreview) -> Unit,
@@ -113,7 +128,6 @@ internal fun ParseRulesScreen(
 ) {
     val controller = rememberNavController()
     val currentRules by rememberUpdatedState(rules)
-    val currentAccounts by rememberUpdatedState(accounts)
     val currentCategories by rememberUpdatedState(categories)
     val saveRule by rememberUpdatedState(onSaveRule)
     val deleteRule by rememberUpdatedState(onDeleteRule)
@@ -136,7 +150,7 @@ internal fun ParseRulesScreen(
             }
             val original = initialRule ?: rule
             if (original != null) ParseRuleEditor(
-                original, currentAccounts, currentCategories, saveRule,
+                original, currentCategories, saveRule,
                 onClose = { controller.popBackStack() },
                 onDelete = {
                     deleteRule(id)
@@ -148,7 +162,7 @@ internal fun ParseRulesScreen(
             val original = remember {
                 ParseRulePreview(id = (currentRules.maxOfOrNull { it.id } ?: 0L) + 1L)
             }
-            ParseRuleEditor(original, currentAccounts, currentCategories, saveRule, onClose = { controller.popBackStack() })
+            ParseRuleEditor(original, currentCategories, saveRule, onClose = { controller.popBackStack() })
         }
     }
 }
@@ -173,7 +187,7 @@ private fun ParseRuleList(
     SettingsSubpageScaffold(
         title = stringResource(R.string.ui_import_rules),
         onBack = onBack,
-        actions = { IconButtonBase(MaterialSymbols.Add, stringResource(R.string.ui_new_import_rule), onCreate) },
+        actions = { SettingsSubpageAddButton(stringResource(R.string.ui_new_import_rule), onCreate) },
     ) {
         LazyColumn(
             Modifier.fillMaxWidth(),
@@ -198,11 +212,10 @@ private fun ParseRuleList(
  * 账单解析规则编辑器页面。
  *
  * 用于创建新规则或编辑现有规则。支持配置基础信息（名称、数据起始行）、
- * 列名映射（交易时间、金额、类型、分类、备注）以及默认账户与默认分类。
+ * 列名映射（交易时间、金额、类型、分类、备注）以及按交易类型设置的兜底分类。
  * 编辑现有规则时对有效修改即时自动保存，新建规则时需通过保存按钮提交。
  *
  * @param initialDraft 初始规则草稿数据
- * @param accounts 账户列表
  * @param categories 分类列表
  * @param onSaveRule 保存规则回调
  * @param onClose 关闭编辑器回调
@@ -211,7 +224,6 @@ private fun ParseRuleList(
 @Composable
 internal fun ParseRuleEditor(
     initialDraft: ParseRulePreview,
-    accounts: List<AccountWithTemplate>,
     categories: List<CategoryWithIcon>,
     onSaveRule: (ParseRulePreview) -> Unit,
     onClose: () -> Unit,
@@ -219,6 +231,10 @@ internal fun ParseRuleEditor(
 ) {
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     var draft by remember { mutableStateOf(initialDraft) }
+    var pendingAmountColumn by rememberSaveable { mutableStateOf("") }
+    var pendingNoteColumn by rememberSaveable { mutableStateOf("") }
+    var showMappingInfo by rememberSaveable { mutableStateOf(false) }
+    var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
     val existing = onDelete != null
@@ -230,24 +246,45 @@ internal fun ParseRuleEditor(
         if (existing && value.valid) onSaveRule(value.copy(name = value.name.trim()))
     }
 
+    val ruleToSave = draft.copy(
+        amountColumns = pendingAmountColumn.trim().takeIf(String::isNotEmpty)?.let {
+            (draft.mappedAmountColumns + it).distinct()
+        } ?: draft.amountColumns,
+        noteColumns = pendingNoteColumn.trim().takeIf(String::isNotEmpty)?.let {
+            (draft.mappedNoteColumns + it).distinct()
+        } ?: draft.noteColumns,
+    )
+
     SettingsSubpageScaffold(
         title = stringResource(if (existing) R.string.ui_rule_details else R.string.ui_new_rule),
         modifier = Modifier.testTag("parseRulePage"),
         onBack = {
+            if (existing) updateRule(ruleToSave)
             focusManager.clearFocus()
             onClose()
         },
         closeInsteadOfBack = !existing,
         actions = {
-            if (!existing) {
+            if (existing) {
+                TopBarIconButton(
+                    imageVector = MaterialSymbols.Delete,
+                    contentDescription = stringResource(R.string.ui_delete_rule),
+                    onClick = {
+                        focusManager.clearFocus()
+                        showDeleteConfirmation = true
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                    contentColor = LedgerStyle.colors.destructive,
+                )
+            } else {
                 IconButtonBase(
                     imageVector = MaterialSymbols.Check,
                     contentDescription = stringResource(R.string.ui_save_rule),
-                    enabled = draft.valid,
+                    enabled = ruleToSave.valid,
                     contentColor = colors.tertiary,
                     onClick = {
                         focusManager.clearFocus()
-                        onSaveRule(draft.copy(name = draft.name.trim()))
+                        onSaveRule(ruleToSave.copy(name = ruleToSave.name.trim()))
                         onClose()
                     },
                 )
@@ -264,57 +301,89 @@ internal fun ParseRuleEditor(
                 RuleDivider()
                 RuleTextField(textResources.getString(cn.turingzy.ledger.R.string.ui_starting_row), draft.startRow, textResources.getString(cn.turingzy.ledger.R.string.ui_first_data_row), { updateRule(draft.copy(startRow = it)) }, KeyboardType.Number)
             }
-            Text(textResources.getString(cn.turingzy.ledger.R.string.ui_column_mapping), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.ui_column_mapping), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                SummaryCardIconButton(
+                    imageVector = MaterialSymbols.Info,
+                    contentDescription = stringResource(R.string.bill_rule_mapping_info_title),
+                    onClick = {
+                        focusManager.clearFocus()
+                        showMappingInfo = true
+                    },
+                    modifier = Modifier.size(LedgerStyle.icons.default),
+                    containerColor = Color.Transparent,
+                    contentColor = LedgerStyle.colors.textSecondary,
+                    iconSize = LedgerStyle.icons.small,
+                )
+            }
             RuleFieldGroup {
                 RuleTextField(textResources.getString(cn.turingzy.ledger.R.string.ui_transaction_date), draft.dateColumn, textResources.getString(cn.turingzy.ledger.R.string.ui_e_g_transaction_date), { updateRule(draft.copy(dateColumn = it)) })
                 RuleDivider()
-                RuleTextField(textResources.getString(cn.turingzy.ledger.R.string.ui_amount), draft.amountColumn, textResources.getString(cn.turingzy.ledger.R.string.ui_e_g_amount), { updateRule(draft.copy(amountColumn = it)) })
+                RuleColumnField(
+                    label = stringResource(R.string.ui_amount),
+                    columns = draft.mappedAmountColumns,
+                    input = pendingAmountColumn,
+                    onInputChange = { pendingAmountColumn = it },
+                    onColumnsChange = { updateRule(draft.copy(amountColumns = it)) },
+                )
                 RuleDivider()
                 RuleTextField(textResources.getString(cn.turingzy.ledger.R.string.ui_transaction_type), draft.typeColumn, textResources.getString(cn.turingzy.ledger.R.string.ui_e_g_transaction_type), { updateRule(draft.copy(typeColumn = it)) })
                 RuleDivider()
                 RuleTextField(textResources.getString(cn.turingzy.ledger.R.string.ui_category), draft.categoryColumn, textResources.getString(cn.turingzy.ledger.R.string.ui_optional), { updateRule(draft.copy(categoryColumn = it)) })
                 RuleDivider()
-                RuleTextField(textResources.getString(cn.turingzy.ledger.R.string.ui_note), draft.noteColumn, textResources.getString(cn.turingzy.ledger.R.string.ui_optional), { updateRule(draft.copy(noteColumn = it)) })
+                RuleColumnField(
+                    label = stringResource(R.string.ui_note),
+                    columns = draft.mappedNoteColumns,
+                    input = pendingNoteColumn,
+                    onInputChange = { pendingNoteColumn = it },
+                    onColumnsChange = { updateRule(draft.copy(noteColumns = it)) },
+                )
             }
-            Text(textResources.getString(cn.turingzy.ledger.R.string.ui_enter_column_names_from_your_file_date_and), style = MaterialTheme.typography.bodySmall, color = LedgerStyle.colors.textSupporting)
-            Text(textResources.getString(cn.turingzy.ledger.R.string.ui_defaults), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Text(stringResource(R.string.ui_default_category), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             RuleFieldGroup {
-                RuleChoiceDropdown(
-                    label = textResources.getString(cn.turingzy.ledger.R.string.ui_default_account),
-                    value = accounts.firstOrNull { it.account.id == draft.accountId }?.account?.name ?: textResources.getString(cn.turingzy.ledger.R.string.ui_choose_on_import),
-                    options = listOf(RuleOption(null, textResources.getString(cn.turingzy.ledger.R.string.ui_choose_on_import))) + accounts.map { RuleOption(it.account.id, it.account.name) },
-                    selectedId = draft.accountId,
-                    onSelect = { updateRule(draft.copy(accountId = it.id)) },
-                    menuTestTag = "ruleAccountOptions",
-                    optionIcon = { option ->
-                        accounts.firstOrNull { it.account.id == option.id }?.let {
-                            TitaniumBankCard(it.template, Modifier.width(36.dp), thumbnail = true)
-                        }
-                    },
-                )
-                RuleDivider()
-                RuleChoiceDropdown(
-                    label = textResources.getString(cn.turingzy.ledger.R.string.ui_default_category),
-                    value = categories.firstOrNull { it.category.id == draft.categoryId }?.category?.name ?: textResources.getString(cn.turingzy.ledger.R.string.ui_no_default_category),
-                    options = listOf(RuleOption(null, textResources.getString(cn.turingzy.ledger.R.string.ui_no_default_category))) + categories.map { RuleOption(it.category.id, it.category.name) },
-                    selectedId = draft.categoryId,
-                    onSelect = { updateRule(draft.copy(categoryId = it.id)) },
-                    menuTestTag = "ruleCategoryOptions",
-                )
+                listOf(CategoryType.EXPENSE, CategoryType.INCOME).forEachIndexed { index, type ->
+                    if (index > 0) RuleDivider()
+                    val options = categories.filter { it.category.type == type && !it.category.isDeleted }
+                    val fallbackId = billImportFallbackCategory(type, options.map { it.category })?.id
+                    val expense = type == CategoryType.EXPENSE
+                    val selectedId = if (expense) draft.expenseCategoryId else draft.incomeCategoryId
+                    val defaultOption = RuleOption(null, stringResource(R.string.bill_rule_other_category), MaterialSymbols.MoreHoriz)
+                    val choices = listOf(defaultOption) + options.filter { it.category.id != fallbackId }.map {
+                        RuleOption(it.category.id, it.category.name, it.icon.categoryGlyphBiz())
+                    }
+                    RuleChoiceDropdown(
+                        label = stringResource(if (expense) R.string.ui_expense else R.string.ui_income),
+                        selected = choices.firstOrNull { it.id == selectedId } ?: defaultOption,
+                        options = choices,
+                        onSelect = { option ->
+                            updateRule(if (expense) draft.copy(expenseCategoryId = option.id) else draft.copy(incomeCategoryId = option.id))
+                        },
+                        menuTestTag = if (expense) "ruleExpenseCategoryOptions" else "ruleIncomeCategoryOptions",
+                    )
+                }
             }
-            if (onDelete != null) {
-                SettingsDeleteAction(
-                    itemId = draft.id,
-                    title = stringResource(R.string.ui_delete_rule),
-                    onDelete = {
-                        focusManager.clearFocus()
-                        onDelete()
-                    },
-                    modifier = Modifier.align(Alignment.End),
-                )
-            }
+            Text(stringResource(R.string.bill_rule_default_category_hint), style = MaterialTheme.typography.bodySmall, color = LedgerStyle.colors.textSupporting)
         }
     }
+    if (showMappingInfo) BaseAlertDialog(
+        onDismissRequest = { showMappingInfo = false },
+        onConfirm = { showMappingInfo = false },
+        confirmLabel = stringResource(R.string.ui_ok),
+        showCancel = false,
+        title = { Text(stringResource(R.string.bill_rule_mapping_info_title)) },
+        text = { Text(stringResource(R.string.bill_rule_mapping_info_body)) },
+    )
+    if (showDeleteConfirmation && onDelete != null) BaseAlertDialog(
+        onDismissRequest = { showDeleteConfirmation = false },
+        onConfirm = {
+            showDeleteConfirmation = false
+            onDelete()
+        },
+        title = { Text(stringResource(R.string.ui_delete_rule)) },
+        text = { Text(stringResource(R.string.bill_rule_delete_confirmation, draft.name.trim().ifEmpty { initialDraft.name })) },
+        confirmLabel = stringResource(R.string.bill_delete_action),
+        destructive = true,
+    )
 }
 
 /**
@@ -354,8 +423,16 @@ private fun RuleTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().heightIn(min = SettingsItemHeight).padding(horizontal = LedgerStyle.spacing.large), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.width(LedgerStyle.dimensions.formLabelWidth), style = MaterialTheme.typography.bodyLarge)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = SettingsItemHeight).padding(horizontal = LedgerStyle.spacing.large),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            Modifier.width(LedgerStyle.dimensions.formLabelWidth),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onSurface,
+        )
         FormInputBase(
             value = value,
             onValueChange = onChange,
@@ -372,34 +449,124 @@ private fun RuleTextField(
     }
 }
 
+private val columnSeparator = Regex("[\\s\\p{Z}]+")
+
+/** 将空白分隔的表头提交为按顺序排列的可移除标签。 */
+@Composable
+private fun RuleColumnField(
+    label: String,
+    columns: List<String>,
+    input: String,
+    onInputChange: (String) -> Unit,
+    onColumnsChange: (List<String>) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    var wasFocused by remember { mutableStateOf(false) }
+
+    fun commitInput() {
+        if (input.isBlank()) return
+        onInputChange("")
+        onColumnsChange((columns + input.trim()).distinct())
+    }
+
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = SettingsItemHeight)
+            .padding(horizontal = LedgerStyle.spacing.large, vertical = LedgerStyle.spacing.extraSmall),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            Modifier.width(LedgerStyle.dimensions.formLabelWidth),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.onSurface,
+        )
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.tiny, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.tiny),
+        ) {
+            columns.forEach { column ->
+                key(column) {
+                    Box(
+                        Modifier.align(Alignment.CenterVertically)
+                            .background(LedgerStyle.colors.fieldBackground, LedgerStyle.shapes.pill),
+                    ) {
+                        Text(
+                            column,
+                            Modifier.padding(start = LedgerStyle.spacing.medium, end = 22.dp, top = 5.dp, bottom = 5.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Icon(
+                            MaterialSymbols.Close,
+                            stringResource(R.string.bill_rule_remove_column, column),
+                            Modifier.align(Alignment.CenterEnd).padding(end = 3.dp)
+                                .size(16.dp).clip(LedgerStyle.shapes.pill)
+                                .uiClickable { onColumnsChange(columns - column) }.padding(2.dp),
+                            tint = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            FormInputBase(
+                value = input,
+                onValueChange = { value ->
+                    val parts = value.split(columnSeparator)
+                    onInputChange(parts.last())
+                    val added = parts.dropLast(1).filter(String::isNotEmpty)
+                    if (added.isNotEmpty()) onColumnsChange((columns + added).distinct())
+                },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurfaceVariant, textAlign = TextAlign.End),
+                modifier = Modifier.align(Alignment.CenterVertically)
+                    .then(
+                        when {
+                            columns.isEmpty() -> Modifier.fillMaxWidth()
+                            input.isEmpty() -> Modifier.width(LedgerStyle.spacing.tiny)
+                            else -> Modifier.width(IntrinsicSize.Max)
+                        },
+                    )
+                    .onFocusChanged { state ->
+                        if (wasFocused && !state.isFocused) commitInput()
+                        wasFocused = state.isFocused
+                    }.semantics { contentDescription = label },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = {
+                    commitInput()
+                    focusManager.clearFocus()
+                }),
+            )
+        }
+    }
+}
+
 /**
  * 规则表单下拉选择行组件。
  *
  * @param label 左侧配置标签
- * @param value 当前选定项的展示文案
+ * @param selected 当前选定分类
  * @param options 可选的条目列表
- * @param selectedId 当前选定项的唯一标识
  * @param onSelect 选定某个条目时的回调
  * @param menuTestTag 测试标签
  */
 @Composable
 private fun RuleChoiceDropdown(
     label: String,
-    value: String,
+    selected: RuleOption,
     options: List<RuleOption>,
-    selectedId: Long?,
     onSelect: (RuleOption) -> Unit,
     menuTestTag: String,
-    optionIcon: (@Composable (RuleOption) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     LedgerDropdown(
         options = options,
         optionLabel = { it.label },
-        isSelected = { it.id == selectedId },
+        isSelected = { it.id == selected.id },
         onSelect = onSelect,
         menuTestTag = menuTestTag,
-        optionIcon = optionIcon,
+        searchPlaceholder = stringResource(R.string.bill_rule_search_categories),
+        optionIcon = { option ->
+            { Icon(option.icon, null, Modifier.size(LedgerStyle.icons.inline), tint = colors.onSurfaceVariant) }
+        },
     ) { anchorModifier, expanded, opensUp, onToggle ->
         Box(
             Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = label }
@@ -410,8 +577,20 @@ private fun RuleChoiceDropdown(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.inlineGap),
             ) {
-                Text(label, Modifier.width(LedgerStyle.dimensions.formLabelWidth), style = MaterialTheme.typography.bodyLarge)
-                Text(value, Modifier.weight(1f), textAlign = TextAlign.End, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    label,
+                    Modifier.width(LedgerStyle.dimensions.formLabelWidth),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurface,
+                )
+                Row(
+                    Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.extraSmall, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(selected.icon, null, Modifier.size(LedgerStyle.icons.inline), tint = colors.onSurfaceVariant)
+                    Text(selected.label, Modifier.weight(1f, fill = false), color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 DropdownIndicatorBase(expanded, opensUp = opensUp)
             }
         }

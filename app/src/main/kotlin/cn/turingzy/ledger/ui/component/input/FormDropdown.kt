@@ -112,6 +112,7 @@ internal fun <T> FormDropdown(
  * @param menuTestTag 菜单测试标签。
  * @param direction 菜单展开方向（向上或向下）。
  * @param centerSelectedOptionOnOpen 展开时尽量将已选项放在可视区域中央。
+ * @param optionIcon 为每个选项提供图标，返回 null 时不占用图标的空间。
  * @param searchPlaceholder 非空时在菜单中显示搜索框，并调整弹窗位置以避让键盘。
  * @param anchor 锚点组件插槽，接收锚点修饰符、展开状态、是否向上展开以及切换展开状态的回调。
  */
@@ -127,7 +128,7 @@ internal fun <T> LedgerDropdown(
     direction: DropdownDirection = DropdownDirection.UP,
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     centerSelectedOptionOnOpen: Boolean = false,
-    optionIcon: (@Composable (T) -> Unit)? = null,
+    optionIcon: (T) -> (@Composable () -> Unit)? = { null },
     searchPlaceholder: String? = null,
     anchor: @Composable (modifier: Modifier, expanded: Boolean, opensUp: Boolean, onToggle: () -> Unit) -> Unit,
 ) {
