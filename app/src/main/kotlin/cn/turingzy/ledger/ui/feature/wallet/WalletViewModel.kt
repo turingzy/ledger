@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -58,12 +59,18 @@ class WalletViewModel @Inject constructor(
         }
     }
 
-    /**
-     * 钱包页面 UI 状态流，最后一个订阅取消后保留上游 5 秒。
-     */
+    /** 账户卡片就绪后即可显示，汇总另行等待交易数据。 */
+    internal val accountCards = accountRepository.getAccountsStream(includeCardDetails = true)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
+    /** 账户表单直接使用卡面模板，不依赖汇总状态。 */
+    internal val templates = cardTemplateRepository.getTemplatesStream()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
+    /** 汇总所需的账户、模板和交易均就绪后，提供完整的钱包数据。 */
     val uiState: StateFlow<WalletUiState> = combine(
-        accountRepository.getAccountsStream(includeCardDetails = true),
-        cardTemplateRepository.getTemplatesStream(),
+        accountCards.filterNotNull(),
+        templates.filterNotNull(),
         transactionRepository.getTransactionsBetween(Long.MIN_VALUE, Long.MAX_VALUE),
         currencies.selection,
     ) { accounts, templates, entries, selection ->
@@ -121,7 +128,7 @@ class WalletViewModel @Inject constructor(
         } catch (_: Exception) {
             return null
         }
-        uiState.first { state -> state is WalletUiState.Success && state.templates.any { it.id == id } }
+        templates.filterNotNull().first { cards -> cards.any { it.id == id } }
         return id
     }
 

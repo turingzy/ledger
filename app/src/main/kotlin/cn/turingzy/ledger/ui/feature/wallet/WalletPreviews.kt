@@ -56,7 +56,12 @@ internal class WalletPreviewProvider : PreviewParameterProvider<WalletUiState> {
 @Preview(name = "Wallet Dark", showBackground = true, showSystemUi = true, widthDp = 420, heightDp = 900, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun WalletPreview(@PreviewParameter(WalletPreviewProvider::class) state: WalletUiState) {
-    LedgerTheme { WalletContent(state, {}, {}) }
+    LedgerTheme {
+        when (state) {
+            WalletUiState.Loading -> WalletContent(state, {}, {}, accounts = previewAccounts())
+            is WalletUiState.Success -> WalletContent(state, {}, {})
+        }
+    }
 }
 
 /** 单独预览账户资料，便于核对窄屏排版和深色模式下的数字层级。 */

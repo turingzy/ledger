@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,15 +83,10 @@ internal fun AccountActivityScreen(
         derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 }
     }
     val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
-    var anchor by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
-    var period by rememberSaveable { mutableStateOf(DateFilterType.MONTH) }
     var selectingDate by rememberSaveable { mutableStateOf(false) }
-    val date = LocalDate.ofEpochDay(anchor)
+    val period = state?.period ?: DateFilterType.MONTH
     val yearly = period == DateFilterType.YEAR
-    val activity = remember(state, period, date, today, zone) {
-        if (account == null) null else accountPeriodActivity(account, state.transactions, period, date, today, zone)
-    }
+    val activity = state?.activity
 
     CompositionLocalProvider(LocalBottomBarContentPadding provides 0.dp) {
         BillTransactionActions(
@@ -123,7 +117,7 @@ internal fun AccountActivityScreen(
                             bottom = spacing.block + LocalBottomBarContentPadding.current,
                         ),
                     ) {
-                        if (activity == null || account == null) {
+                        if (state == null || activity == null || account == null) {
                             if (state != null) item {
                                 CenteredEmptyStateBase(stringResource(R.string.wallet_account_unavailable), Modifier.height(160.dp))
                             }
@@ -131,9 +125,10 @@ internal fun AccountActivityScreen(
                         }
                         item(key = "account_sections") {
                             Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
-                                AccountPeriodControls(period, date, onPeriodChange = { period = it }, onDateClick = { selectingDate = true }) { step ->
-                                    anchor = (if (yearly) date.plusYears(step) else date.plusMonths(step)).toEpochDay()
-                                }
+                                AccountPeriodControls(
+                                    period, state.date, onPeriodChange = viewModel::selectPeriod,
+                                    onDateClick = { selectingDate = true }, onStep = viewModel::stepPeriod,
+                                )
                                 AccountPeriodSummary(activity, account.currency)
                                 AccountBalanceChart(activity.balances, account.currency, yearly)
                                 WalletSectionHeading(stringResource(R.string.wallet_account_transactions))
@@ -167,12 +162,12 @@ internal fun AccountActivityScreen(
             }
         }
     }
-    if (selectingDate && account != null) {
+    if (selectingDate && state != null && account != null) {
         PeriodPickerSheet(
             type = period,
-            initialDate = date,
+            initialDate = state.date,
             onDismiss = { selectingDate = false },
-            onSelect = { _, selected -> anchor = if (yearly) date.withYear(selected.year).toEpochDay() else selected.toEpochDay() },
+            onSelect = { _, selected -> viewModel.selectDate(selected) },
             showViewSelector = false,
         )
     }

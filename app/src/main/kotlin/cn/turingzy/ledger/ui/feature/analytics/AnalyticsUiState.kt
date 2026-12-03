@@ -1,7 +1,9 @@
 package cn.turingzy.ledger.ui.feature.analytics
 
 import cn.turingzy.ledger.model.category.CategoryType
+import cn.turingzy.ledger.ui.component.picker.CalendarSelection
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * 统计分析的时间跨度粒度。
@@ -17,6 +19,25 @@ enum class AnalyticsTimeScope {
     YEAR,
     /** 全部/自定义区间统计。 */
     ALL,
+}
+
+/** 周期控件和交易查询共用的日期选择，独立于统计结果。 */
+internal data class AnalyticsPeriod(
+    val scope: AnalyticsTimeScope,
+    val anchor: LocalDate,
+    val customSelection: CalendarSelection? = null,
+) {
+    val selection: CalendarSelection
+        get() = customSelection ?: when (scope) {
+            AnalyticsTimeScope.WEEK -> CalendarSelection.week(anchor)
+            AnalyticsTimeScope.MONTH -> CalendarSelection.month(YearMonth.from(anchor))
+            AnalyticsTimeScope.THREE_MONTHS -> CalendarSelection(
+                YearMonth.from(anchor).minusMonths(2).atDay(1),
+                YearMonth.from(anchor).atEndOfMonth(),
+            )
+            AnalyticsTimeScope.YEAR -> CalendarSelection.year(anchor.year)
+            AnalyticsTimeScope.ALL -> CalendarSelection(anchor, anchor)
+        }
 }
 
 /**

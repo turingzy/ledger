@@ -16,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.turingzy.ledger.ui.feature.wallet.WalletViewModel
-import cn.turingzy.ledger.ui.feature.wallet.WalletUiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
@@ -28,11 +27,11 @@ import cn.turingzy.ledger.ui.theme.LedgerTheme
 /** 从钱包或账户选择器打开同一套账户创建和卡面保存流程。 */
 @Composable
 internal fun WalletAddAccountSheet(onDismiss: () -> Unit, viewModel: WalletViewModel = hiltViewModel()) {
-    val wallet by viewModel.uiState.collectAsStateWithLifecycle()
+    val templates by viewModel.templates.collectAsStateWithLifecycle()
     AddAccountSheet(
         onDismissRequest = onDismiss,
         onConfirm = viewModel::createAccount,
-        templates = (wallet as? WalletUiState.Success)?.templates.orEmpty(),
+        templates = templates.orEmpty(),
         onCreateCardFace = viewModel::createCardFace,
     )
 }

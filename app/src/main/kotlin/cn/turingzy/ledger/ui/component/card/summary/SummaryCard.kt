@@ -49,6 +49,9 @@ import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import kotlin.math.abs
 
+/** 汇总卡片及其加载占位共用的高度。 */
+internal val SummaryCardHeight = 132.dp
+
 /**
  * 账本首页摘要卡片容器组件。
  *
@@ -98,7 +101,7 @@ fun SummaryCard(
     val shape = LedgerStyle.shapes.summaryCard
 
     Box(
-        modifier.fillMaxWidth().height(132.dp)
+        modifier.fillMaxWidth().height(SummaryCardHeight)
             .shadow(12.dp, shape, spotColor = colors.scrim.copy(alpha = 0.18f))
             .clip(shape)
             .border(0.5.dp, colors.onPrimary.copy(alpha = 0.25f), shape)

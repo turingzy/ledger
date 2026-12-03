@@ -9,11 +9,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import cn.turingzy.ledger.R
+import cn.turingzy.ledger.model.category.CategoryType
 import cn.turingzy.ledger.ui.component.base.CardBase
+import cn.turingzy.ledger.ui.component.base.LoadingSkeletonBlock
+import cn.turingzy.ledger.ui.component.base.rememberShowLoadingSkeleton
 import cn.turingzy.ledger.ui.component.biz.MissingExchangeRateNoticeBiz
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import java.time.LocalDate
@@ -38,27 +47,75 @@ internal const val AnalyticsChartGridIntervals = 8
  * @param onCategoryTypeChange 分类收支类型变更回调。
  */
 @Composable
-internal fun AnalyticsDashboardCards(state: AnalyticsUiState.Success, dashboard: AnalyticsDashboardState, onCategoryTypeChange: (cn.turingzy.ledger.model.category.CategoryType) -> Unit = {}) {
-    val textResources = androidx.compose.ui.platform.LocalContext.current.resources
-    if (state.currency != dashboard.currency) return
-    if (!state.amountsAvailable || !dashboard.amountsAvailable) {
+internal fun AnalyticsDashboardCards(
+    state: AnalyticsUiState.Success?,
+    dashboard: AnalyticsDashboardState,
+    onCategoryTypeChange: (CategoryType) -> Unit,
+) {
+    val dashboardReady = !dashboard.loading && state?.currency == dashboard.currency
+    val showSkeleton = rememberShowLoadingSkeleton(state == null || !dashboardReady)
+    if (state?.amountsAvailable == false || (dashboardReady && !dashboard.amountsAvailable)) {
         MissingExchangeRateNoticeBiz()
         return
     }
-    val today = LocalDate.now()
-    val anchor = minOf(state.periodEnd, today)
     Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.sectionGap)) {
-        AnalyticsStatisticsCard(state, dashboard.days)
-        AnalyticsCategoryShareCard(state, onCategoryTypeChange)
-        DashboardCard(textResources.getString(cn.turingzy.ledger.R.string.ui_cumulative_expenses)) {
-            ExpensePace(dashboard.days, state.timeScope, state.periodStart, state.periodEnd, today)
+        if (state != null && (state.comparison != null || dashboardReady)) {
+            AnalyticsStatisticsCard(state, if (dashboardReady) dashboard.days else emptyMap())
+        } else if (showSkeleton) {
+            AnalyticsOverviewSkeleton()
         }
-        MonthlyCashflowCard(
-            dashboard.days,
-            YearMonth.from(anchor),
-            modifier = Modifier.testTag("analyticsMonthlyCashflowCard"),
-            transactions = dashboard.transactions,
-        )
+        if (state != null) AnalyticsCategoryShareCard(state, onCategoryTypeChange)
+        if (state != null && dashboardReady) {
+            val today = LocalDate.now()
+            DashboardCard(stringResource(R.string.ui_cumulative_expenses)) {
+                ExpensePace(dashboard.days, state.timeScope, state.periodStart, state.periodEnd, today)
+            }
+            MonthlyCashflowCard(
+                dashboard.days,
+                YearMonth.from(minOf(state.periodEnd, today)),
+                modifier = Modifier.testTag("analyticsMonthlyCashflowCard"),
+                transactions = dashboard.transactions,
+            )
+        } else if (showSkeleton) {
+            AnalyticsChartSkeleton()
+        }
+    }
+}
+
+/** 概览占位复用真实卡片的四宫格与间距。 */
+@Composable
+private fun AnalyticsOverviewSkeleton() {
+    CardBase(shape = LedgerStyle.shapes.summaryCard, outlined = true) {
+        LoadingSkeletonBlock(Modifier.width(84.dp).height(14.dp))
+        repeat(2) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.sectionGap)) {
+                repeat(2) {
+                    LoadingSkeletonBlock(Modifier.weight(1f).height(42.dp), LedgerStyle.shapes.control)
+                }
+            }
+        }
+    }
+}
+
+/** 保留图表的高度与网格轮廓，数据到达后直接替换绘图区。 */
+@Composable
+private fun AnalyticsChartSkeleton() {
+    val loading = stringResource(R.string.ui_loading_statistics)
+    CardBase(
+        modifier = Modifier.semantics {
+            contentDescription = loading
+            liveRegion = LiveRegionMode.Polite
+        },
+        shape = LedgerStyle.shapes.summaryCard,
+        outlined = true,
+    ) {
+        LoadingSkeletonBlock(Modifier.width(98.dp).height(14.dp))
+        Column(
+            Modifier.fillMaxWidth().height(AnalyticsChartPlotHeight).padding(start = AnalyticsChartAxisWidth),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            repeat(5) { LoadingSkeletonBlock(Modifier.fillMaxWidth().height(1.dp)) }
+        }
     }
 }
 

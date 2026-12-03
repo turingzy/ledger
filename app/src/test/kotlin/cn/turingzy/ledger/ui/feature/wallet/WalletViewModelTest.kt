@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -67,6 +68,7 @@ class WalletViewModelTest {
         val draft = CardTemplate(name = "新卡面", coverUri = "content://photos/card")
         coEvery { templateRepository.getTemplatesStream() } returns templates
         coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(emptyList())
+        coEvery { transactionRepository.getTransactionsBetween(any(), any()) } returns emptyFlow()
         coEvery { settingsDataRepository.saveTemplate(draft) } returns 42L
         viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
 
@@ -77,7 +79,22 @@ class WalletViewModelTest {
         templates.value = listOf(draft.copy(id = 42L, coverUri = "file:///card.png"))
         assertEquals(42L, result.await())
         coVerify(exactly = 1) { settingsDataRepository.saveTemplate(draft) }
-        assertEquals(42L, (viewModel.uiState.value as WalletUiState.Success).templates.single().id)
+        assertEquals(42L, viewModel.templates.value?.single()?.id)
+    }
+
+    @Test
+    fun accountCardsAreAvailableWhileSummaryIsWaitingForTransactions() = runTest {
+        val account = AccountWithTemplate(Account(id = 1L, name = "Cash", type = AccountType.WALLET))
+        coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(listOf(account))
+        coEvery { transactionRepository.getTransactionsBetween(any(), any()) } returns emptyFlow()
+        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
+
+        viewModel.uiState.test {
+            assertEquals(WalletUiState.Loading, awaitItem())
+            testDispatcher.scheduler.runCurrent()
+            assertEquals(listOf(account), viewModel.accountCards.value)
+            expectNoEvents()
+        }
     }
 
     @Test

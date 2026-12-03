@@ -2,6 +2,7 @@ package cn.turingzy.ledger.ui.feature.analytics
 
 import cn.turingzy.ledger.ui.feature.analytics.component.AnalyticsChartInteractionHost
 import cn.turingzy.ledger.ui.feature.analytics.component.AnalyticsDashboardCards
+import cn.turingzy.ledger.ui.feature.analytics.calculation.analyticsDisplayRange
 import cn.turingzy.ledger.ui.feature.analytics.calendar.ConsumptionCalendarSheet
 import cn.turingzy.ledger.ui.component.base.ScrollTitleContainerBase
 import cn.turingzy.ledger.ui.component.biz.LocalCurrencyBiz
@@ -40,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import cn.turingzy.ledger.ui.feature.bill.BillViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.turingzy.ledger.model.transaction.DateFilterType
+import cn.turingzy.ledger.ui.component.picker.CalendarSelection
 import cn.turingzy.ledger.ui.component.picker.LedgerDatePickerDialog
 import cn.turingzy.ledger.ui.component.input.SegmentedControl
 import cn.turingzy.ledger.ui.component.MaterialSymbols
@@ -74,6 +76,7 @@ fun AnalyticsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val dashboard by dashboardViewModel.uiState.collectAsStateWithLifecycle()
+    val selectedPeriod by viewModel.selectedPeriod.collectAsStateWithLifecycle()
     val billViewModel: BillViewModel = hiltViewModel()
     var calendarMonth by rememberSaveable { mutableStateOf<String?>(null) }
     androidx.compose.runtime.CompositionLocalProvider(LocalAnalyticsBillViewModel provides billViewModel) {
@@ -86,6 +89,7 @@ fun AnalyticsScreen(
             onCategoryTypeChange = viewModel::setCategoryType,
             modifier = modifier,
             dashboard = dashboard,
+            selectedPeriod = selectedPeriod,
             onOpenCalendar = { calendarMonth = YearMonth.from(it).toString() },
         )
     }
@@ -111,9 +115,10 @@ fun AnalyticsScreen(
  * @param dashboard 看板数据状态。
  * @param onCategoryTypeChange 收支类别类型切换回调（支出/收入）。
  * @param onOpenCalendar 打开消费日历回调。
+ * @param selectedPeriod 首批数据就绪前显示的周期选择。
  */
 @Composable
-fun AnalyticsContent(
+internal fun AnalyticsContent(
     uiState: AnalyticsUiState,
     onTimeScopeChange: (AnalyticsTimeScope) -> Unit,
     onNavigatePeriod: (Int) -> Unit,
@@ -123,117 +128,124 @@ fun AnalyticsContent(
     dashboard: AnalyticsDashboardState = AnalyticsDashboardState(),
     onCategoryTypeChange: (cn.turingzy.ledger.model.category.CategoryType) -> Unit = {},
     onOpenCalendar: (LocalDate) -> Unit = {},
+    selectedPeriod: AnalyticsPeriod? = null,
 ) {
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     var showPeriodPicker by rememberSaveable { mutableStateOf(false) }
     var dateEndpoint by rememberSaveable { mutableStateOf<AnalyticsDateEndpoint?>(null) }
     val bottomBarPadding = LocalBottomBarContentPadding.current
-    androidx.compose.runtime.CompositionLocalProvider(LocalCurrencyBiz provides ((uiState as? AnalyticsUiState.Success)?.currency ?: "CNY")) {
+    val today = LocalDate.now()
+    val state = uiState as? AnalyticsUiState.Success
+    val pendingPeriod = selectedPeriod ?: AnalyticsPeriod(AnalyticsTimeScope.MONTH, today)
+    val scope = state?.timeScope ?: pendingPeriod.scope
+    val range = when {
+        state != null -> CalendarSelection(state.periodStart, state.periodEnd)
+        scope == AnalyticsTimeScope.ALL -> pendingPeriod.customSelection
+        else -> pendingPeriod.selection
+    }
+    val currency = state?.currency ?: LocalCurrencyBiz.current
+    val title = textResources.getString(R.string.ui_analytics)
+    val scrollState = rememberScrollState()
+    androidx.compose.runtime.CompositionLocalProvider(LocalCurrencyBiz provides currency) {
         AnalyticsChartInteractionHost {
             PageFrameBase(modifier) {
-                when (uiState) {
-                    AnalyticsUiState.Loading -> Unit
-                    is AnalyticsUiState.Success -> {
-                        val scrollState = rememberScrollState()
-                        ScrollTitleContainerBase(
-                            title = textResources.getString(cn.turingzy.ledger.R.string.ui_analytics),
-                            scrollOffset = { scrollState.value },
-                            onScrollToTop = { scrollState.animateScrollTo(0) },
-                        ) { scrollModifier ->
-                            Column(
-                                scrollModifier.fillMaxSize().verticalScroll(scrollState)
-                                    .padding(
-                                        start = LedgerStyle.spacing.pageHorizontal,
-                                        end = LedgerStyle.spacing.pageHorizontal,
-                                        top = LedgerStyle.spacing.extraSmall,
-                                        bottom = bottomBarPadding + LedgerStyle.spacing.block,
-                                    ),
-                                verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.labelGap),
-                            ) {
-                                PrimaryPageHeaderBase(
-                                    title = textResources.getString(cn.turingzy.ledger.R.string.ui_analytics),
-                                ) {
-                                    TopBarIconButton(
-                                        imageVector = MaterialSymbols.CalendarMonth,
-                                        contentDescription = textResources.getString(R.string.ui_spending_calendar),
-                                        onClick = rememberUiAction(
-                                            { onOpenCalendar(minOf(uiState.periodEnd, LocalDate.now())) },
-                                            UiInteractionKind.Navigation,
-                                        ),
+                ScrollTitleContainerBase(
+                    title = title,
+                    scrollOffset = { scrollState.value },
+                    onScrollToTop = { scrollState.animateScrollTo(0) },
+                ) { scrollModifier ->
+                    Column(
+                        scrollModifier.fillMaxSize().verticalScroll(scrollState)
+                            .padding(
+                                start = LedgerStyle.spacing.pageHorizontal,
+                                end = LedgerStyle.spacing.pageHorizontal,
+                                top = LedgerStyle.spacing.extraSmall,
+                                bottom = bottomBarPadding + LedgerStyle.spacing.block,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.labelGap),
+                    ) {
+                        PrimaryPageHeaderBase(title = title) {
+                            TopBarIconButton(
+                                imageVector = MaterialSymbols.CalendarMonth,
+                                contentDescription = textResources.getString(R.string.ui_spending_calendar),
+                                onClick = rememberUiAction(
+                                    { onOpenCalendar(minOf(range?.end ?: today, today)) },
+                                    UiInteractionKind.Navigation,
+                                ),
+                            )
+                        }
+                        AnalyticsTimeScopeSelector(scope, onTimeScopeChange)
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = LedgerStyle.spacing.extraSmall),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                if (scope == AnalyticsTimeScope.ALL) 16.dp else 0.dp,
+                                Alignment.CenterHorizontally,
+                            ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (scope == AnalyticsTimeScope.ALL) {
+                                if (range == null) {
+                                    Text(textResources.getString(R.string.ui_all), style = LedgerStyle.typography.sectionTitle)
+                                } else {
+                                    AnalyticsRangeDate(
+                                        range.start, textResources.getString(R.string.ui_select_analytics_start_date), { dateEndpoint = AnalyticsDateEndpoint.START },
+                                    )
+                                    Text("～", fontSize = LedgerStyle.typography.sectionTitle.fontSize, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    AnalyticsRangeDate(
+                                        range.end, textResources.getString(R.string.ui_select_analytics_end_date), { dateEndpoint = AnalyticsDateEndpoint.END },
                                     )
                                 }
-                                AnalyticsTimeScopeSelector(uiState.timeScope, onTimeScopeChange)
-                                Row(
-                                    Modifier.fillMaxWidth().padding(vertical = LedgerStyle.spacing.extraSmall),
-                                    horizontalArrangement = Arrangement.spacedBy(
-                                        if (uiState.timeScope == AnalyticsTimeScope.ALL) 16.dp else 0.dp,
-                                        Alignment.CenterHorizontally,
-                                    ),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    if (uiState.timeScope == AnalyticsTimeScope.ALL) {
-                                        AnalyticsRangeDate(
-                                            uiState.periodStart, textResources.getString(cn.turingzy.ledger.R.string.ui_select_analytics_start_date), { dateEndpoint = AnalyticsDateEndpoint.START },
-                                        )
-                                        Text("～", fontSize = LedgerStyle.typography.sectionTitle.fontSize, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        AnalyticsRangeDate(
-                                            uiState.periodEnd, textResources.getString(cn.turingzy.ledger.R.string.ui_select_analytics_end_date), { dateEndpoint = AnalyticsDateEndpoint.END },
-                                        )
-                                    } else {
-                                        PeriodNavigationArrow(false, { onNavigatePeriod(-1) })
-                                        Text(
-                                            uiState.periodDisplay,
-                                            Modifier.weight(1f).semantics { contentDescription = textResources.getString(cn.turingzy.ledger.R.string.ui_select_analytics_period) }
-                                                .clickable(
-                                                    interactionSource = remember { MutableInteractionSource() },
-                                                    indication = null,
-                                                    onClick = rememberUiAction({ showPeriodPicker = true }, UiInteractionKind.Navigation)
-                                                ).padding(horizontal = 6.dp, vertical = 2.dp),
-                                            fontSize = LedgerStyle.typography.sectionTitle.fontSize, fontWeight = FontWeight.Normal,
-                                            color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                                        )
-                                        PeriodNavigationArrow(true, { onNavigatePeriod(1) })
-                                    }
-                                }
-                                if (!dashboard.loading) {
-                                    AnalyticsDashboardCards(uiState, dashboard, onCategoryTypeChange)
-                                }
+                            } else {
+                                PeriodNavigationArrow(false, { onNavigatePeriod(-1) })
+                                Text(
+                                    state?.periodDisplay ?: range?.analyticsDisplayRange().orEmpty(),
+                                    Modifier.weight(1f).semantics { contentDescription = textResources.getString(R.string.ui_select_analytics_period) }
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = rememberUiAction({ showPeriodPicker = true }, UiInteractionKind.Navigation)
+                                        ).padding(horizontal = 6.dp, vertical = 2.dp),
+                                    fontSize = LedgerStyle.typography.sectionTitle.fontSize, fontWeight = FontWeight.Normal,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                                )
+                                PeriodNavigationArrow(true, { onNavigatePeriod(1) })
                             }
                         }
+                        AnalyticsDashboardCards(state, dashboard, onCategoryTypeChange)
                     }
                 }
             }
         }
-        val periodState = uiState as? AnalyticsUiState.Success ?: return@CompositionLocalProvider
-        val pickerType = when (periodState.timeScope) {
-            AnalyticsTimeScope.WEEK -> DateFilterType.WEEK
-            AnalyticsTimeScope.MONTH -> DateFilterType.MONTH
-            AnalyticsTimeScope.YEAR -> DateFilterType.YEAR
-            else -> null
-        }
-        if (showPeriodPicker && pickerType != null) {
-            PeriodPickerSheet(
-                type = pickerType, initialDate = periodState.periodStart,
-                onDismiss = { showPeriodPicker = false }, onSelect = { _, date -> onSelectPeriod(date) },
-                showViewSelector = false,
-            )
-        }
-        val endpoint = dateEndpoint
-        if (endpoint != null && periodState.timeScope == AnalyticsTimeScope.ALL) {
-            LedgerDatePickerDialog(
-                initialDate = if (endpoint == AnalyticsDateEndpoint.START) periodState.periodStart else periodState.periodEnd,
-                onDismiss = { dateEndpoint = null },
-                onConfirm = { date ->
-                    if (endpoint == AnalyticsDateEndpoint.START) {
-                        onSelectRange(date, maxOf(date, periodState.periodEnd))
-                    } else {
-                        onSelectRange(minOf(periodState.periodStart, date), date)
-                    }
-                    dateEndpoint = null
-                },
-
-            )
+        if (range != null) {
+            val pickerType = when (scope) {
+                AnalyticsTimeScope.WEEK -> DateFilterType.WEEK
+                AnalyticsTimeScope.MONTH -> DateFilterType.MONTH
+                AnalyticsTimeScope.YEAR -> DateFilterType.YEAR
+                else -> null
+            }
+            if (showPeriodPicker && pickerType != null) {
+                PeriodPickerSheet(
+                    type = pickerType, initialDate = range.start,
+                    onDismiss = { showPeriodPicker = false }, onSelect = { _, date -> onSelectPeriod(date) },
+                    showViewSelector = false,
+                )
+            }
+            val endpoint = dateEndpoint
+            if (endpoint != null && scope == AnalyticsTimeScope.ALL) {
+                LedgerDatePickerDialog(
+                    initialDate = if (endpoint == AnalyticsDateEndpoint.START) range.start else range.end,
+                    onDismiss = { dateEndpoint = null },
+                    onConfirm = { date ->
+                        if (endpoint == AnalyticsDateEndpoint.START) {
+                            onSelectRange(date, maxOf(date, range.end))
+                        } else {
+                            onSelectRange(minOf(range.start, date), date)
+                        }
+                        dateEndpoint = null
+                    },
+                )
+            }
         }
     }
 }

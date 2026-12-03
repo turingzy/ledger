@@ -21,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -51,6 +52,8 @@ class AnalyticsViewModel @Inject constructor(
         MutableStateFlow(AnalyticsPeriod(AnalyticsTimeScope.MONTH, LocalDate.now()))
     private val categoryType = MutableStateFlow(CategoryType.EXPENSE)
 
+    /** 首批交易返回前，页面即可显示当前周期并接受周期切换。 */
+    internal val selectedPeriod = period.asStateFlow()
 
     private val analyticsState = combine(
         period,
@@ -207,31 +210,6 @@ class AnalyticsViewModel @Inject constructor(
         val anchor = if (scope == AnalyticsTimeScope.THREE_MONTHS) end else start
         val selected = AnalyticsPeriod(scope, anchor)
         period.value = selected.copy(customSelection = selection.takeUnless { it == selected.selection })
-    }
-
-    /**
-     * 内部记录的统计周期配置。
-     *
-     * @property scope 时间跨度粒度。
-     * @property anchor 周期锚点日期。
-     * @property customSelection 显式指定的自定义日历选择范围（若存在）。
-     */
-    private data class AnalyticsPeriod(
-        val scope: AnalyticsTimeScope,
-        val anchor: LocalDate,
-        val customSelection: CalendarSelection? = null,
-    ) {
-        val selection: CalendarSelection
-            get() = customSelection ?: when (scope) {
-                AnalyticsTimeScope.WEEK -> CalendarSelection.week(anchor)
-                AnalyticsTimeScope.MONTH -> CalendarSelection.month(YearMonth.from(anchor))
-                AnalyticsTimeScope.THREE_MONTHS -> CalendarSelection(
-                    YearMonth.from(anchor).minusMonths(2).atDay(1),
-                    YearMonth.from(anchor).atEndOfMonth(),
-                )
-                AnalyticsTimeScope.YEAR -> CalendarSelection.year(anchor.year)
-                AnalyticsTimeScope.ALL -> CalendarSelection(anchor, anchor)
-            }
     }
 
     /**

@@ -174,6 +174,8 @@
   <string name="ui_view_app_source_code">查看此应用的源代码</string>
   <string name="ui_could_not_check_updates_please_try_again">检查更新失败，请重试</string>
   <string name="ui_loading_transactions">正在加载账单</string>
+  <string name="ui_loading_statistics">正在加载统计</string>
+  <string name="ui_loading_wallet_summary">正在加载钱包汇总</string>
   <string name="ui_spending_calendar">消费日历</string>
   <string name="ui_close_spending_calendar">关闭消费日历</string>
   <string name="ui_add_account">添加账户</string>
