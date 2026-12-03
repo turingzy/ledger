@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onLayoutRectChanged
@@ -51,6 +51,8 @@ fun LedgerNavHost(
     onSubpageChange: (TopLevelDestination, Boolean) -> Unit = { _, _ -> },
     onTaskTopChange: (TopLevelDestination, String, Int?) -> Unit = { _, _, _ -> },
 ) {
+    // Keep opening the sheet from rebuilding the retained navigation graphs.
+    val recordSheetVisible = rememberUpdatedState(showRecordSheet)
     RetainedDestinationHost(currentDestination, modifier) { destination ->
         val navController = rememberNavController()
         if (destination == TopLevelDestination.BILL || destination == TopLevelDestination.WALLET) {
@@ -76,7 +78,7 @@ fun LedgerNavHost(
                 TopLevelDestination.BILL -> {
                     composable<Route.Bill> {
                         BillScreen(
-                            showRecordSheet = showRecordSheet,
+                            showRecordSheet = recordSheetVisible.value,
                             onSelectionVisibleChange = onBillSelectionVisibleChange,
                             onOpenSearch = { navController.navigate(Route.BillSearch) { launchSingleTop = true } },
                         )

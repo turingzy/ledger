@@ -6,6 +6,7 @@ import cn.turingzy.ledger.data.database.LedgerDatabase
 import cn.turingzy.ledger.data.database.entity.CategoryEntity
 import cn.turingzy.ledger.data.database.entity.IconEntity
 import cn.turingzy.ledger.data.database.migration.Migration5To6
+import cn.turingzy.ledger.data.database.migration.Migration7To8
 import cn.turingzy.ledger.data.database.migration.Migration6To7
 import cn.turingzy.ledger.model.category.CategoryType
 import java.util.UUID
@@ -67,7 +68,7 @@ class ExpandedSystemCategoriesTest {
             }
 
             val migrated = Room.databaseBuilder(context, LedgerDatabase::class.java, name)
-                .addMigrations(Migration5To6, Migration6To7).build()
+                .addMigrations(Migration5To6, Migration6To7, Migration7To8).build()
             try {
                 val categories = migrated.categoryDao().backupRows()
                 assertEquals(17, categories.count { it.type == CategoryType.EXPENSE })

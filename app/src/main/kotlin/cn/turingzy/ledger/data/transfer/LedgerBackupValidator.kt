@@ -51,7 +51,8 @@ object LedgerBackupValidator {
                     } && (transaction.toAmount == null || transaction.type == TransactionType.TRANSFER && transaction.toAmount > 0L)
             }) { "账单换算数据无效" }
             require(bills.transactions.all {
-                it.amount > 0 && it.accountId in accounts && it.categoryId in categories &&
+                it.amount > 0 && (it.accountId in accounts || (it.accountId == null && it.type != TransactionType.TRANSFER &&
+                        it.toAccountId == null && it.unassignedCurrency in supportedCurrencyCodes)) && it.categoryId in categories &&
                     (it.type != TransactionType.TRANSFER || (it.toAccountId in accounts && it.toAccountId != it.accountId)) &&
                     (it.toAccountId == null || it.toAccountId in accounts)
             }) { "账单金额或引用无效" }

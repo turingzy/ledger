@@ -19,7 +19,7 @@ data class PopulatedTransaction(
         parentColumn = "account_id",
         entityColumn = "account_id",
     )
-    val account: AccountEntity,
+    val account: AccountEntity?,
     @Relation(
         parentColumn = "to_account_id",
         entityColumn = "account_id",

@@ -176,6 +176,7 @@ internal fun BillTransactionActions(
             onSelectAccount = { picker = BillActionPicker.Account },
             onSelectCategory = { picker = BillActionPicker.Category },
             onDelete = { deleteIds = selectedIds },
+            onCancel = { selection = null },
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
         )
     }

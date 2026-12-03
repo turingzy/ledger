@@ -418,20 +418,33 @@ class AnalyticsViewModelTest {
             entry(2L, end, TransactionType.INCOME, 10000L),
             entry(3L, end, TransactionType.TRANSFER, 500L),
             entry(4L, start.minusYears(1), TransactionType.EXPENSE, 999L, deleted = true),
+            entry(5L, start.minusYears(2), TransactionType.EXPENSE, 300L).let {
+                it.copy(transaction = it.transaction.copy(accountId = null, unassignedCurrency = "CNY"), account = null)
+            },
         ))
         every { transactionRepository.getTransactionsBetween(Long.MIN_VALUE, Long.MAX_VALUE, "CNY") } returns transactions
+        val dashboard = AnalyticsDashboardViewModel(transactionRepository, currencies, testDispatcher)
+        val quickEntryDate = start.minusYears(2)
+        dashboard.uiState.test {
+            awaitItem()
+            val state = awaitItem()
+            assertTrue(state.transactions.any { it.id == 5L })
+            assertEquals(300L, state.days[quickEntryDate]?.expense)
+            cancelAndIgnoreRemainingEvents()
+        }
         viewModel = AnalyticsViewModel(transactionRepository, testDispatcher, currencies)
         viewModel.setTimeScope(AnalyticsTimeScope.ALL)
         viewModel.uiState.test {
             assertEquals(AnalyticsUiState.Loading, awaitItem())
             testDispatcher.scheduler.advanceUntilIdle()
             val all = awaitItem() as AnalyticsUiState.Success
-            assertEquals(start, all.periodStart)
+            assertEquals(quickEntryDate, all.periodStart)
             assertEquals(end, all.periodEnd)
-            assertEquals("2021-12-31 - 2026-02-03", all.periodDisplay)
-            assertEquals(123L, all.totalExpense)
+            assertEquals("2019-12-31 - 2026-02-03", all.periodDisplay)
+            assertEquals(423L, all.totalExpense)
             assertEquals(10000L, all.totalIncome)
-            assertEquals(9877L, all.balance)
+            assertEquals(9577L, all.balance)
+            assertTrue(all.rankings.single().transactions.any { it.id == 5L })
             assertEquals(null, all.comparison)
             viewModel.navigatePeriod(1)
             testDispatcher.scheduler.advanceUntilIdle()

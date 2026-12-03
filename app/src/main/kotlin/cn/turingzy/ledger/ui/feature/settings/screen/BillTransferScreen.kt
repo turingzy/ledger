@@ -28,12 +28,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
+import cn.turingzy.ledger.ui.component.card.bank.TitaniumBankCard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -263,6 +265,11 @@ internal fun BillTransferScreen(
                             options = listOf("" to textResources.getString(cn.turingzy.ledger.R.string.ui_use_accounts_from_the_file)) +
                                 accounts.map { it.account.id.toString() to it.account.name },
                             enabled = !running,
+                            optionIcon = { (id, _) ->
+                                accounts.firstOrNull { it.account.id == id.toLongOrNull() }?.let {
+                                    TitaniumBankCard(it.template, Modifier.width(36.dp), thumbnail = true)
+                                }
+                            },
                             onSelect = { accountId = it.toLongOrNull(); resetResult() },
                         )
                     }

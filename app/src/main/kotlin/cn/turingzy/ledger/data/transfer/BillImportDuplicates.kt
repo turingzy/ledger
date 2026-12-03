@@ -19,14 +19,14 @@ internal data class BillImportPlan(
  * 交易特征指纹，用于在缺少外部唯一导入键时检测内容完全重合的疑似重复项。
  */
 private data class TransactionFingerprint(
-    val accountId: Long, val toAccountId: Long?, val time: Long, val amount: Long,
-    val type: cn.turingzy.ledger.model.transaction.TransactionType, val note: String,
+    val accountId: Long?, val toAccountId: Long?, val time: Long, val amount: Long,
+    val unassignedCurrency: String?, val type: cn.turingzy.ledger.model.transaction.TransactionType, val note: String,
 )
 
 /**
  * 提取交易的特征指纹。
  */
-private fun Transaction.fingerprint() = TransactionFingerprint(accountId, toAccountId, transactionTime, amount, type, note.orEmpty().trim())
+private fun Transaction.fingerprint() = TransactionFingerprint(accountId, toAccountId, transactionTime, amount, unassignedCurrency, type, note.orEmpty().trim())
 
 /**
  * 计算账单导入方案并执行去重检测。

@@ -8,11 +8,34 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cn.turingzy.ledger.ui.feature.wallet.WalletViewModel
+import cn.turingzy.ledger.ui.feature.wallet.WalletUiState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.ui.theme.LedgerTheme
+
+/** 从钱包或账户选择器打开同一套账户创建和卡面保存流程。 */
+@Composable
+internal fun WalletAddAccountSheet(onDismiss: () -> Unit, viewModel: WalletViewModel = hiltViewModel()) {
+    val wallet by viewModel.uiState.collectAsStateWithLifecycle()
+    AddAccountSheet(
+        onDismissRequest = onDismiss,
+        onConfirm = viewModel::createAccount,
+        templates = (wallet as? WalletUiState.Success)?.templates.orEmpty(),
+        onCreateCardFace = viewModel::createCardFace,
+    )
+}
 
 /**
  * 新增账户底部弹窗。
@@ -28,13 +51,20 @@ import cn.turingzy.ledger.ui.theme.LedgerTheme
 @Composable
 fun AddAccountSheet(
     onDismissRequest: () -> Unit,
-    onConfirm: (Account) -> Unit,
+    onConfirm: suspend (Account) -> Unit,
     modifier: Modifier = Modifier,
     templates: List<CardTemplate> = emptyList(),
     onCreateCardFace: (suspend (CardTemplate) -> Long?)? = null,
 ) {
     KeepActivityWindowStationaryDuringIme()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    var saveFailed by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden || !saving },
+    )
     val dismiss = rememberSheetDismiss(sheetState, onDismissRequest)
 
     ModalBottomSheetBase(
@@ -45,14 +75,29 @@ fun AddAccountSheet(
     ) {
         AddAccountSheetContent(
             onConfirm = { account ->
-                if (sheetState.targetValue != SheetValue.Hidden) {
-                    onConfirm(account)
-                    dismiss.close()
+                if (!saving && !saved && sheetState.targetValue != SheetValue.Hidden) {
+                    saving = true
+                    saveFailed = false
+                    scope.launch {
+                        try {
+                            onConfirm(account)
+                            saved = true
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            saveFailed = true
+                        } finally {
+                            saving = false
+                        }
+                        if (saved) dismiss.close()
+                    }
                 }
             },
             templates = templates,
             onCreateCardFace = onCreateCardFace,
-            onDismiss = dismiss::close,
+            onDismiss = { if (!saving) dismiss.close() },
+            saving = saving || saved,
+            saveFailed = saveFailed,
         )
     }
 }

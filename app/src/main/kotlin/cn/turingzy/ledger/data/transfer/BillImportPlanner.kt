@@ -55,11 +55,16 @@ object BillImportPlanner {
                     "" -> if (rule.typeColumn.isBlank()) TransactionType.EXPENSE else error("未指定收支类型")
                     else -> error("无法识别收支类型：$label")
                 }
-                val accountId = rule.accountId ?: selectedAccountId ?: accounts.singleOrNull { it.name == field("账户") }?.id
-                    ?: error("请选择导入账户")
-                val account = accounts.firstOrNull { it.id == accountId } ?: error("默认账户已删除")
                 val currency = field("币种")
-                require(currency.isEmpty() || currency == account.currency) { "账单币种与账户不一致" }
+                val accountName = field("账户")
+                val defaultId = rule.accountId ?: selectedAccountId
+                val account = when {
+                    defaultId != null -> accounts.singleOrNull { it.id == defaultId } ?: error("默认账户已删除")
+                    accountName.isNotBlank() -> accounts.singleOrNull { it.name == accountName } ?: error("找不到匹配的账户")
+                    "账户" in header && type != TransactionType.TRANSFER && currency in supportedCurrencyCodes -> null
+                    else -> error("请选择导入账户")
+                }
+                require(account == null || currency.isEmpty() || currency == account.currency) { "账单币种与账户不一致" }
                 val categoryType = CategoryType.valueOf(type.name)
                 val category = if (rule.categoryId != null) categories.firstOrNull { it.id == rule.categoryId && it.type == categoryType }
                     ?: error("默认分类与收支类型不匹配")
@@ -68,9 +73,9 @@ object BillImportPlanner {
                     ?: error("找不到匹配的分类")
                 val target = if (type == TransactionType.TRANSFER) accounts.singleOrNull { it.name == field("转入账户") }
                     ?: error("找不到转入账户") else null
-                require(target == null || target.id != account.id) { "转账账户或币种无效" }
+                require(target == null || target.id != account?.id) { "转账账户或币种无效" }
                 val transferred = if (target == null) null else field("转入金额").takeIf { it.isNotBlank() }?.let(BillFileCodec::amount)
-                require(transferred == null || transferred > 0L && (target?.currency != account.currency || transferred == kotlin.math.abs(signed))) { "转入金额无效" }
+                require(transferred == null || transferred > 0L && (target?.currency != account?.currency || transferred == kotlin.math.abs(signed))) { "转入金额无效" }
                 val baseCurrency = field("主要货币").takeIf { it.isNotBlank() }
                 val baseRate = field("主要货币汇率").takeIf { it.isNotBlank() }
                 val baseAmount = field("主要货币金额").takeIf { it.isNotBlank() }?.let(BillFileCodec::amount)
@@ -78,7 +83,7 @@ object BillImportPlanner {
                     require(baseCurrency in supportedCurrencyCodes && baseRate != null && baseAmount != null &&
                         convertCents(kotlin.math.abs(signed), baseRate) == baseAmount) { "主要货币换算数据无效" }
                 }
-                Transaction(type = type, amount = kotlin.math.abs(signed), accountId = account.id, toAccountId = target?.id,
+                Transaction(type = type, amount = kotlin.math.abs(signed), accountId = account?.id, unassignedCurrency = currency.takeIf { account == null }, toAccountId = target?.id,
                     categoryId = category.id, transactionTime = BillFileCodec.timestamp(field(rule.dateColumn)), note = field(rule.noteColumn).ifEmpty { null },
                     toAmount = transferred, baseCurrency = baseCurrency, baseRate = baseRate, baseAmount = baseAmount,
                     baseRateDate = field("汇率日期").takeIf { it.isNotBlank() },

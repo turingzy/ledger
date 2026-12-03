@@ -388,7 +388,7 @@ fun DayTransactionRowItem(
         timeText = timeStr,
         note = tx.note,
         amount = tx.amount,
-        currency = detail.account.currency,
+        currency = detail.originalCurrency,
         type = tx.type,
         icon = detail.category.icon.categoryGlyphBiz(),
         modifier = modifier,

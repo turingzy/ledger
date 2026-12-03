@@ -113,7 +113,7 @@ class ComponentsBizTest {
     @Composable
     private fun TransactionFixture(detail: TransactionDetail, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
         TransactionItemBiz(
-            detail.transaction.amount, detail.account.currency, detail.transaction.type,
+            detail.transaction.amount, detail.originalCurrency, detail.transaction.type,
             detail.category, "00:00", modifier,
             isDeleted = detail.transaction.isDeleted, onClick = onClick,
         )

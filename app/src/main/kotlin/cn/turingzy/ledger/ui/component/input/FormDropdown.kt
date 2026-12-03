@@ -121,6 +121,7 @@ internal fun <T> LedgerDropdown(
     direction: DropdownDirection = DropdownDirection.UP,
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     centerSelectedOptionOnOpen: Boolean = false,
+    optionIcon: (@Composable (T) -> Unit)? = null,
     anchor: @Composable (modifier: Modifier, expanded: Boolean, opensUp: Boolean, onToggle: () -> Unit) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -165,6 +166,7 @@ internal fun <T> LedgerDropdown(
                 maxHeight = menuMaxHeight,
                 menuWidth = menuWidth,
                 centerSelectedOptionOnOpen = centerSelectedOptionOnOpen,
+                optionIcon = optionIcon,
                 modifier = Modifier.testTag(menuTestTag),
             )
         }

@@ -144,13 +144,16 @@ class DefaultTransactionRepository @Inject constructor(
         }
 
     private suspend fun value(transaction: Transaction, amountOverride: CurrencyAmountOverride?): Transaction {
-        val source = requireNotNull(accountDao.getAccountByIdOnce(transaction.accountId)) { "账户已删除" }.asExternalModel()
+        val source = transaction.accountId?.let { requireNotNull(accountDao.getAccountByIdOnce(it)) { "账户已删除" }.asExternalModel() }
         val target = transaction.toAccountId?.let { requireNotNull(accountDao.getAccountByIdOnce(it)) { "转入账户已删除" }.asExternalModel() }
-        require(transaction.amount > 0L && if (transaction.type == TransactionType.TRANSFER) target != null && target.id != source.id else target == null)
-        return valuation.transaction(transaction, source, target, preferences.preferences.first().primaryCurrency, amountOverride)
+        require(transaction.amount > 0L && if (transaction.type == TransactionType.TRANSFER) source != null && target != null && target.id != source.id else target == null)
+        val primary = preferences.preferences.first().primaryCurrency
+        val currency = source?.currency ?: transaction.unassignedCurrency ?: primary
+        return valuation.transaction(transaction, currency, target, primary, amountOverride)
     }
 
-    private suspend fun changeBalance(id: Long, delta: Long) {
+    private suspend fun changeBalance(id: Long?, delta: Long) {
+        if (id == null) return
         val account = requireNotNull(accountDao.getAccountIncludingDeleted(id)) { "账户不存在" }
         accountDao.updateAccount(account.copy(currentBalance = Math.addExact(account.currentBalance, delta), baseBalance = null))
     }
@@ -166,7 +169,7 @@ class DefaultTransactionRepository @Inject constructor(
         withContext(ioDispatcher) {
             val valued = value(transaction, amountOverride)
             database.withTransaction {
-                check(accountDao.getAccountByIdOnce(transaction.accountId) != null) { "账户已删除" }
+                transaction.accountId?.let { check(accountDao.getAccountByIdOnce(it) != null) { "账户已删除" } }
                 transaction.toAccountId?.let { check(accountDao.getAccountByIdOnce(it) != null) { "转入账户已删除" } }
                 when (transaction.type) {
                     TransactionType.EXPENSE -> {
@@ -201,7 +204,7 @@ class DefaultTransactionRepository @Inject constructor(
                 previous.toAccountId != transaction.toAccountId || previous.type != transaction.type ||
                 previous.transactionTime != transaction.transactionTime || (transaction.toAmount != null && previous.toAmount != transaction.toAmount)
             val updated = if (financialChange) {
-                transaction.copy(baseAmount = null, baseCurrency = null, baseRate = null, baseRateDate = null, currencySnapshots = emptyList())
+                transaction.copy(unassignedCurrency = previous.unassignedCurrency.takeIf { transaction.accountId == null }, baseAmount = null, baseCurrency = null, baseRate = null, baseRateDate = null, currencySnapshots = emptyList())
             } else {
                 previous.asExternalModel().copy(note = transaction.note, categoryId = transaction.categoryId)
             }
@@ -284,13 +287,13 @@ class DefaultTransactionRepository @Inject constructor(
                     is TransactionBatchChange.Account -> {
                         val target = checkNotNull(accountDao.getAccountByIdOnce(change.accountId))
                         transactions.forEach { transaction ->
-                            val source = checkNotNull(accountDao.getAccountIncludingDeleted(transaction.accountId))
-                            require(source.currency == target.currency && target.accountId != transaction.toAccountId)
-                            if (source.accountId != target.accountId) {
+                            val source = transaction.accountId?.let { checkNotNull(accountDao.getAccountIncludingDeleted(it)) }
+                            require((source?.currency ?: transaction.unassignedCurrency) == target.currency && target.accountId != transaction.toAccountId)
+                            if (transaction.accountId != target.accountId) {
                                 val delta = sourceDelta(transaction)
-                                changeBalance(source.accountId, -delta)
+                                changeBalance(transaction.accountId, -delta)
                                 changeBalance(target.accountId, delta)
-                                transactionDao.updateTransaction(transaction.copy(accountId = target.accountId))
+                                transactionDao.updateTransaction(transaction.copy(accountId = target.accountId, unassignedCurrency = null))
                             }
                         }
                     }

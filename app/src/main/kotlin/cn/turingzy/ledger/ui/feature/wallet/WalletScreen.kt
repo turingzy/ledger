@@ -3,7 +3,7 @@ package cn.turingzy.ledger.ui.feature.wallet
 import android.net.Uri
 import cn.turingzy.ledger.ui.feature.wallet.component.SwipeableBankCardDeck
 import cn.turingzy.ledger.ui.feature.wallet.component.WalletAccountInfo
-import cn.turingzy.ledger.ui.feature.wallet.sheet.AddAccountSheet
+import cn.turingzy.ledger.ui.feature.wallet.sheet.WalletAddAccountSheet
 import cn.turingzy.ledger.ui.component.base.ScrollTitleContainerBase
 import androidx.compose.foundation.lazy.rememberLazyListState
 import cn.turingzy.ledger.ui.component.card.summary.TopBarIconButton
@@ -109,12 +109,7 @@ fun WalletScreen(
     )
 
     if (addingAccount) {
-        AddAccountSheet(
-            templates = (uiState as? WalletUiState.Success)?.templates.orEmpty(),
-            onDismissRequest = { addingAccount = false },
-            onConfirm = viewModel::createAccount,
-            onCreateCardFace = viewModel::createCardFace,
-        )
+        WalletAddAccountSheet(onDismiss = { addingAccount = false }, viewModel = viewModel)
     }
 }
 

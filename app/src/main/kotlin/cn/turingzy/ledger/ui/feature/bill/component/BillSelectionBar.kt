@@ -91,6 +91,7 @@ internal fun BillSelectionBar(
     onSelectAccount: () -> Unit,
     onSelectCategory: () -> Unit,
     onDelete: () -> Unit,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LedgerStyle.colors
@@ -122,6 +123,7 @@ internal fun BillSelectionBar(
                     color = colors.textSecondary.copy(alpha = opacity), maxLines = 1)
             }
             Spacer(Modifier.weight(1f))
+            BillSelectionAction(stringResource(R.string.ui_cancel), colors.textPrimary, enabled, onCancel)
             BillSelectionAction(stringResource(R.string.ui_account), colors.textPrimary, actionsEnabled, onSelectAccount)
             BillSelectionAction(stringResource(R.string.ui_category), colors.textPrimary, actionsEnabled, onSelectCategory)
             BillSelectionAction(stringResource(R.string.bill_delete_action), colors.destructive, actionsEnabled, onDelete)
@@ -202,8 +204,8 @@ internal enum class BillActionPicker {
                 optionHint = { id -> batchOptionHint(accountCount(id), selectedCount) },
                 selectionColor = LedgerStyle.colors.info,
                 selectionCheckOnNameRow = true,
-                header = {
-                    BillPickerHeader(stringResource(R.string.ui_close_account_picker), onDismiss, confirm) {
+                header = { addAction ->
+                    BillPickerHeader(stringResource(R.string.ui_close_account_picker), onDismiss, confirm, addAction) {
                         Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
@@ -280,6 +282,7 @@ private fun BillPickerHeader(
     closeDescription: String,
     onDismiss: () -> Unit,
     onConfirm: (() -> Unit)?,
+    addAction: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Row(
@@ -292,6 +295,7 @@ private fun BillPickerHeader(
             MaterialSymbols.Check, stringResource(R.string.ui_confirm), { onConfirm?.invoke() },
             enabled = onConfirm != null, contentColor = LedgerStyle.colors.info, showPressFeedback = false,
         )
+        addAction?.invoke()
     }
 }
 

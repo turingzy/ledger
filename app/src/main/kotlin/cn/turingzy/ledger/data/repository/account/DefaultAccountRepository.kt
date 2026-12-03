@@ -7,6 +7,7 @@ import cn.turingzy.ledger.data.database.dao.AccountDao
 import cn.turingzy.ledger.data.database.mapper.asEntity
 import cn.turingzy.ledger.data.database.mapper.asExternalModel
 import cn.turingzy.ledger.model.account.Account
+import cn.turingzy.ledger.model.account.resolveBuiltInAppearance
 import cn.turingzy.ledger.model.account.AccountWithTemplate
 import cn.turingzy.ledger.di.Dispatcher
 import cn.turingzy.ledger.di.LedgerDispatchers
@@ -37,6 +38,7 @@ class DefaultAccountRepository @Inject constructor(
     private val rates: ExchangeRateRepository,
     @param:Dispatcher(LedgerDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
     private val cardCipher: BankCardDetailsCipher,
+    private val templates: CardTemplateRepository,
 ) : AccountRepository {
 
     /**
@@ -58,6 +60,9 @@ class DefaultAccountRepository @Inject constructor(
                         },
                     ))
                 }, primary)
+            }
+            .combine(templates.getTemplatesStream()) { accounts, faces ->
+                accounts.map { it.copy(template = it.template.resolveBuiltInAppearance(faces)) }
             }
             .flowOn(ioDispatcher)
 

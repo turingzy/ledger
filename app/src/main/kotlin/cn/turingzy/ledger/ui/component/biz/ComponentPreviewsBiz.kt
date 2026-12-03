@@ -169,7 +169,7 @@ private fun TransactionPreview(@PreviewParameter(TransactionPreviewProvider::cla
             val detail = case.detail
             val transaction = detail.transaction
             TransactionItemBiz(
-                amount = transaction.amount, currency = detail.account.currency, type = transaction.type,
+                amount = transaction.amount, currency = detail.originalCurrency, type = transaction.type,
                 category = detail.category, timeText = "00:00", note = transaction.note, primaryCurrency = "CNY", hidden = case.hidden,
                 isDeleted = transaction.isDeleted, destinationCurrency = detail.toAccount?.currency,
                 receivedAmount = transaction.toAmount,

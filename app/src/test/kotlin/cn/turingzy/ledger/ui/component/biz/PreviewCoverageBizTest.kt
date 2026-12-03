@@ -49,8 +49,8 @@ class PreviewCoverageBizTest {
         assertTrue(cases.any { it.hidden })
         val transfers = cases.filter { it.detail.transaction.type == TransactionType.TRANSFER }
         assertTrue(transfers.any { it.detail.toAccount == null })
-        assertTrue(transfers.any { it.detail.toAccount?.currency != it.detail.account.currency && it.detail.transaction.toAmount == null })
-        assertTrue(transfers.any { it.detail.toAccount?.currency != it.detail.account.currency && it.detail.transaction.toAmount != null })
-        assertTrue(transfers.any { it.detail.toAccount?.currency == it.detail.account.currency && it.detail.transaction.toAmount?.let { received -> received != it.detail.transaction.amount } == true })
+        assertTrue(transfers.any { it.detail.toAccount?.currency != it.detail.originalCurrency && it.detail.transaction.toAmount == null })
+        assertTrue(transfers.any { it.detail.toAccount?.currency != it.detail.originalCurrency && it.detail.transaction.toAmount != null })
+        assertTrue(transfers.any { it.detail.toAccount?.currency == it.detail.originalCurrency && it.detail.transaction.toAmount?.let { received -> received != it.detail.transaction.amount } == true })
     }
 }

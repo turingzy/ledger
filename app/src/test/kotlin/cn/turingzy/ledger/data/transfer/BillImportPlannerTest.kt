@@ -22,6 +22,13 @@ class BillImportPlannerTest {
         assertEquals(listOf(1L, 2L, 3L), planned.map { it.categoryId })
         assertEquals(2L, planned.last().toAccountId)
     }
+    @Test fun exportedQuickEntryRetainsItsOriginalCurrencyAndEmptyAccount() {
+        val entry = plan(listOf(row("支出", account = ""))).single()
+        assertNull(entry.accountId)
+        assertEquals("CNY", entry.unassignedCurrency)
+        assertThrows(IllegalArgumentException::class.java) { plan(listOf(row("转账", account = "", target = "银行卡"))) }
+    }
+
     @Test fun invalidLaterRowRejectsWholePlan() {
         val error = assertThrows(IllegalArgumentException::class.java) { plan(listOf(row("支出"), row("支出", "无效金额"))) }
         assertTrue(error.message.orEmpty().contains("第 3 行"))

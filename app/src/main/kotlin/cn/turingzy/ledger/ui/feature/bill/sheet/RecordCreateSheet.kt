@@ -7,11 +7,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,15 +37,6 @@ internal fun RecordCreateSheet(
     viewModel: BillViewModel = hiltViewModel(),
     transactionViewModel: TransactionDetailsViewModel = hiltViewModel(),
 ) {
-    var ready by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(viewModel) {
-        if (!ready) {
-            viewModel.resetSaveState()
-            ready = true
-        }
-    }
-    if (!ready) return
-
     val saveState by viewModel.saveState.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
@@ -63,7 +51,7 @@ internal fun RecordCreateSheet(
         accounts = accounts,
         initialTransactionTime = initialTime,
         onDismissRequest = {
-            if (saveState.saved) viewModel.resetSaveState()
+            viewModel.resetSaveState()
             if (!saveState.saving) onDismiss()
         },
         onConfirm = viewModel::createTransaction,

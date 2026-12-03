@@ -1,5 +1,6 @@
 package cn.turingzy.ledger.ui.feature.settings.screen
 
+import cn.turingzy.ledger.ui.component.card.bank.TitaniumBankCard
 import cn.turingzy.ledger.R
 import androidx.compose.ui.res.stringResource
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsActionRow
@@ -39,6 +40,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -284,6 +286,11 @@ internal fun ParseRuleEditor(
                     selectedId = draft.accountId,
                     onSelect = { updateRule(draft.copy(accountId = it.id)) },
                     menuTestTag = "ruleAccountOptions",
+                    optionIcon = { option ->
+                        accounts.firstOrNull { it.account.id == option.id }?.let {
+                            TitaniumBankCard(it.template, Modifier.width(36.dp), thumbnail = true)
+                        }
+                    },
                 )
                 RuleDivider()
                 RuleChoiceDropdown(
@@ -383,6 +390,7 @@ private fun RuleChoiceDropdown(
     selectedId: Long?,
     onSelect: (RuleOption) -> Unit,
     menuTestTag: String,
+    optionIcon: (@Composable (RuleOption) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     LedgerDropdown(
@@ -391,6 +399,7 @@ private fun RuleChoiceDropdown(
         isSelected = { it.id == selectedId },
         onSelect = onSelect,
         menuTestTag = menuTestTag,
+        optionIcon = optionIcon,
     ) { anchorModifier, expanded, opensUp, onToggle ->
         Box(
             Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = label }

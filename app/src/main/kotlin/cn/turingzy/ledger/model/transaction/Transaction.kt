@@ -12,7 +12,8 @@ import kotlinx.serialization.Serializable
  * @property id 交易唯一标识，自增主键
  * @property type 交易类型，详见 [TransactionType]
  * @property amount 交易金额（单位：分）。转账类型时表示转出金额
- * @property accountId 关联账户 ID（转账时表示转出源账户）
+ * @property accountId 关联账户 ID，快速收支可以为空，转账时为转出账户
+ * @property unassignedCurrency 无账户收支录入时使用的币种
  * @property toAccountId 转账目标账户 ID，仅转账交易有效，其他类型为 null
  * @property categoryId 关联分类 ID
  * @property transactionTime 交易发生时间戳（毫秒）
@@ -32,7 +33,7 @@ data class Transaction(
     val id: Long = 0L,
     val type: TransactionType,
     val amount: Long,
-    val accountId: Long,
+    val accountId: Long?,
     val toAccountId: Long? = null,
     val categoryId: Long,
     val transactionTime: Long,
@@ -46,6 +47,7 @@ data class Transaction(
     val toAmount: Long? = null,
     val transferRate: String? = null,
     val currencySnapshots: List<CurrencySnapshot> = emptyList(),
+    val unassignedCurrency: String? = null,
 )
 
 /**
@@ -61,10 +63,13 @@ data class Transaction(
 @Serializable
 data class TransactionDetail(
     val transaction: Transaction,
-    val account: Account,
+    val account: Account?,
     val toAccount: Account? = null,
     val category: CategoryWithIcon,
-)
+) {
+    /** 账户为空时沿用录入时的原币种。 */
+    val originalCurrency: String get() = account?.currency ?: requireNotNull(transaction.unassignedCurrency)
+}
 
 
 /**

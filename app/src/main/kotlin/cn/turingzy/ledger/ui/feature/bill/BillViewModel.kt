@@ -245,7 +245,7 @@ class BillViewModel @Inject constructor(
     fun createTransaction(
         type: TransactionType,
         amount: Long,
-        accountId: Long,
+        accountId: Long?,
         toAccountId: Long? = null,
         categoryId: Long,
         note: String? = null,

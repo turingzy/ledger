@@ -160,7 +160,7 @@ class DefaultSettingsDataRepository @Inject constructor(
             listOf(dateFormat.format(Instant.ofEpochMilli(transaction.transactionTime)),
                 BigDecimal.valueOf(transaction.amount, 2).toPlainString(),
                 when (transaction.type) { TransactionType.EXPENSE -> "支出"; TransactionType.INCOME -> "收入"; TransactionType.TRANSFER -> "转账" },
-                detail.category.category.name, transaction.note.orEmpty(), detail.account.name, detail.toAccount?.name.orEmpty(), detail.account.currency, transaction.importKey.orEmpty(),
+                detail.category.category.name, transaction.note.orEmpty(), detail.account?.name.orEmpty(), detail.toAccount?.name.orEmpty(), detail.originalCurrency, transaction.importKey.orEmpty(),
                 transaction.toAmount?.let { BigDecimal.valueOf(it, 2).toPlainString() }.orEmpty(), transaction.baseCurrency.orEmpty(),
                 transaction.baseAmount?.let { BigDecimal.valueOf(it, 2).toPlainString() }.orEmpty(), transaction.baseRate.orEmpty(), transaction.baseRateDate.orEmpty())
         }
@@ -204,7 +204,8 @@ class DefaultSettingsDataRepository @Inject constructor(
         val primary = preferences.preferences.first().primaryCurrency
         val accounts = database.accountDao().backupRows().associate { it.accountId to it.asExternalModel() }
         val pending = prepared.transactions.map { transaction ->
-            valuation.transaction(transaction, accounts.getValue(transaction.accountId), transaction.toAccountId?.let(accounts::getValue), primary)
+            val currency = transaction.accountId?.let { accounts.getValue(it).currency } ?: requireNotNull(transaction.unassignedCurrency)
+            valuation.transaction(transaction, currency, transaction.toAccountId?.let(accounts::getValue), primary)
         }
         database.withTransaction {
             val plan = planBillImport(pending, database.transactionDao().backupRows().map { it.asExternalModel() }, includePossibleDuplicates)
@@ -212,10 +213,11 @@ class DefaultSettingsDataRepository @Inject constructor(
             plan.transactions.forEach { transaction ->
                 currentCoroutineContext().ensureActive()
                 fun add(id: Long, delta: Long) { balances[id] = Math.addExact(balances.getValue(id), delta) }
-                check(database.accountDao().getAccountByIdOnce(transaction.accountId) != null) { "导入账户已删除" }
                 check(database.categoryDao().getCategoryByIdOnce(transaction.categoryId) != null) { "导入分类已删除" }
-                if (transaction.type == TransactionType.INCOME) add(transaction.accountId, transaction.amount)
-                else add(transaction.accountId, -transaction.amount)
+                transaction.accountId?.let { id ->
+                    check(database.accountDao().getAccountByIdOnce(id) != null) { "导入账户已删除" }
+                    add(id, if (transaction.type == TransactionType.INCOME) transaction.amount else -transaction.amount)
+                }
                 transaction.toAccountId?.let { id ->
                     check(database.accountDao().getAccountByIdOnce(id) != null) { "转入账户已删除" }
                     add(id, checkNotNull(transaction.toAmount))

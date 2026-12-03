@@ -74,3 +74,30 @@ internal val Migration6To7 = object : Migration(6, 7) {
         db.execSQL("ALTER TABLE tb_account ADD COLUMN encrypted_card_details TEXT")
     }
 }
+
+/** 重建交易表以支持可空来源账户，同时保留历史金额、汇率快照和外键。 */
+internal val Migration7To8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE transaction_new (
+                transaction_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, type TEXT NOT NULL,
+                amount INTEGER NOT NULL, account_id INTEGER, to_account_id INTEGER, category_id INTEGER NOT NULL,
+                transaction_time INTEGER NOT NULL, note TEXT, is_deleted INTEGER NOT NULL DEFAULT 0,
+                import_key TEXT, base_amount INTEGER, base_currency TEXT, base_rate TEXT, base_rate_date TEXT,
+                to_amount INTEGER, transfer_rate TEXT, currency_snapshots TEXT NOT NULL DEFAULT '[]', unassigned_currency TEXT,
+                FOREIGN KEY(account_id) REFERENCES tb_account(account_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+                FOREIGN KEY(to_account_id) REFERENCES tb_account(account_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+                FOREIGN KEY(category_id) REFERENCES tb_category(category_id) ON UPDATE CASCADE ON DELETE RESTRICT
+            )
+        """.trimIndent())
+        val columns = "transaction_id, type, amount, account_id, to_account_id, category_id, transaction_time, note, " +
+            "is_deleted, import_key, base_amount, base_currency, base_rate, base_rate_date, to_amount, transfer_rate, currency_snapshots"
+        db.execSQL("INSERT INTO transaction_new ($columns) SELECT $columns FROM tb_transaction")
+        db.execSQL("DROP TABLE tb_transaction")
+        db.execSQL("ALTER TABLE transaction_new RENAME TO tb_transaction")
+        db.execSQL("CREATE INDEX idx_transaction_time_deleted ON tb_transaction(is_deleted ASC, transaction_time DESC)")
+        db.execSQL("CREATE INDEX idx_transaction_account ON tb_transaction(account_id, is_deleted)")
+        db.execSQL("CREATE INDEX idx_transaction_to_account ON tb_transaction(to_account_id, is_deleted)")
+        db.execSQL("CREATE INDEX idx_transaction_category_time ON tb_transaction(category_id, is_deleted, transaction_time)")
+    }
+}

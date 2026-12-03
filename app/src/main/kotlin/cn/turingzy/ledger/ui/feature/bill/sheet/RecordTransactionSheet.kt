@@ -150,7 +150,7 @@ fun RecordTransactionSheet(
     accounts: List<AccountWithTemplate>,
     onDismissRequest: () -> Unit,
     onConfirm: (
-        type: TransactionType, amount: Long, accountId: Long, toAccountId: Long?,
+        type: TransactionType, amount: Long, accountId: Long?, toAccountId: Long?,
         categoryId: Long, note: String?, transactionTime: Long, toAmount: Long?, amountOverride: CurrencyAmountOverride?,
     ) -> Unit,
     modifier: Modifier = Modifier,
@@ -193,6 +193,7 @@ fun RecordTransactionSheet(
     val enteredAmount = AmountFormatter.parseToCents(evaluatedExpression)
     val canEvaluate = canEdit && hasCalculation && enteredAmount != null
     val sourceCurrency = accounts.firstOrNull { it.account.id == accountId }?.account?.currency
+        ?: initialTransaction?.unassignedCurrency?.takeIf { accountId == 0L }
     val targetCurrency = accounts.firstOrNull { it.account.id == destinationId }?.account?.currency
     val crossCurrency = type == TransactionType.TRANSFER && sourceCurrency != null && targetCurrency != null && sourceCurrency != targetCurrency
     var transferRate by rememberSaveable(accountId, destinationId, transactionTime) {
@@ -208,13 +209,13 @@ fun RecordTransactionSheet(
         } catch (error: kotlinx.coroutines.CancellationException) { throw error }
         catch (error: Exception) { timber.log.Timber.w(error, "Unable to load transfer rate"); rateError = textResources.getString(cn.turingzy.ledger.R.string.ui_enter_an_exchange_rate) }
     }
-    val transaction = RecordFormInput(type, expression, accountId, destinationId, categoryId, transactionTime, note, transferRate.takeIf { crossCurrency })
+    val transaction = RecordFormInput(type, expression, accountId.takeUnless { it == 0L }, destinationId, categoryId, transactionTime, note, transferRate.takeIf { crossCurrency })
         .toTransactionOrNull(accounts, categories)
 
     val primaryCurrency = LocalCurrencyBiz.current
     val needsConversion = sourceCurrency != null && sourceCurrency != primaryCurrency
     val historicalAmount = initialTransaction?.takeIf {
-        needsConversion && it.accountId == accountId && it.transactionTime == transactionTime && it.amount == enteredAmount
+        needsConversion && it.accountId == accountId.takeUnless { id -> id == 0L } && it.transactionTime == transactionTime && it.amount == enteredAmount
     }?.let { original ->
         original.currencySnapshots.firstOrNull { it.currency == primaryCurrency }?.amount
             ?: original.baseAmount.takeIf { original.baseCurrency == primaryCurrency }
@@ -487,7 +488,6 @@ internal fun RecordTransactionContent(
                         if (type != TransactionType.TRANSFER) RecordCompactSelector(
                             accountName ?: textResources.getString(cn.turingzy.ledger.R.string.ui_select_account), MaterialSymbols.AccountBalanceWallet, onAccountClick,
                             Modifier.weight(1f, fill = false), textResources.getString(cn.turingzy.ledger.R.string.ui_select_account),
-                            required = true,
                         )
                         RecordCompactSelector(timeLabel, MaterialSymbols.Schedule, onTimeClick, description = textResources.getString(R.string.ui_select_time))
                         if (primaryAmountLabel != null) RecordCompactSelector(
@@ -604,7 +604,7 @@ private fun PrimaryAmountEditor(
     )
 }
 
-/** Displays a compact entry control and marks account fields that must be filled. */
+/** Compact selector for optional fields in the entry form. */
 @Composable
 private fun RecordCompactSelector(
     label: String,
@@ -613,14 +613,11 @@ private fun RecordCompactSelector(
     modifier: Modifier = Modifier,
     description: String,
     enabled: Boolean = true,
-    required: Boolean = false,
 ) {
-    val requiredDescription = if (required) stringResource(R.string.ui_required_field) else null
     Row(
         modifier.height(24.dp).clip(LedgerStyle.shapes.field).background(MaterialTheme.colorScheme.surface)
             .semantics {
                 contentDescription = description
-                if (requiredDescription != null) stateDescription = requiredDescription
             }
             .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = LedgerStyle.spacing.medium),
@@ -628,7 +625,6 @@ private fun RecordCompactSelector(
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(LedgerStyle.icons.small), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(label, Modifier.weight(1f, fill = false), fontSize = LedgerStyle.typography.label.fontSize, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (required) RequiredAccountMark()
     }
 }
 

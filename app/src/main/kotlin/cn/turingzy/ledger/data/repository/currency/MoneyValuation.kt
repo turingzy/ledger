@@ -37,7 +37,7 @@ class MoneyValuation @Inject constructor(private val database: LedgerDatabase, p
      * 支持用户手动指定的币种金额覆盖，以及跨币种转账时的转入金额换算。
      *
      * @param value 原始交易数据
-     * @param source 交易源账户
+     * @param sourceCurrency 交易录入时的原币种
      * @param target 转账目标账户（转账类型时必填，其它类型为 null）
      * @param primary 当前主币种代码
      * @param amountOverride 可选的手动币种金额覆盖
@@ -45,7 +45,7 @@ class MoneyValuation @Inject constructor(private val database: LedgerDatabase, p
      */
     suspend fun transaction(
         value: Transaction,
-        source: Account,
+        sourceCurrency: String,
         target: Account?,
         primary: String,
         amountOverride: CurrencyAmountOverride? = null,
@@ -57,18 +57,19 @@ class MoneyValuation @Inject constructor(private val database: LedgerDatabase, p
             snapshots += CurrencySnapshot(value.baseCurrency, value.baseAmount, rate, value.baseRateDate ?: date.toString())
         }
         if (amountOverride != null) {
-            require(amountOverride.currency in supportedCurrencyCodes && amountOverride.currency != source.currency)
+            require(amountOverride.currency in supportedCurrencyCodes && amountOverride.currency != sourceCurrency)
             val rate = amountOverride.rateFor(value.amount)
             snapshots.removeAll { it.currency == amountOverride.currency }
             snapshots += CurrencySnapshot(amountOverride.currency, amountOverride.amount, rate, date.toString())
         }
-        val snapshot = snapshots.firstOrNull { it.currency == primary } ?: rates.quote(source.currency, primary, date).let { quote ->
+        val snapshot = snapshots.firstOrNull { it.currency == primary } ?: rates.quote(sourceCurrency, primary, date).let { quote ->
             CurrencySnapshot(primary, convertCents(value.amount, quote.rate), quote.rate, quote.date).also { snapshots += it }
         }
         val transferred = if (value.type != TransactionType.TRANSFER) null
-            else value.toAmount ?: rates.quote(source.currency, requireNotNull(target).currency, date).let { convertCents(value.amount, it.rate) }
-        require(transferred == null || transferred > 0L && (target?.currency != source.currency || transferred == value.amount)) { "转入金额必须大于零" }
+            else value.toAmount ?: rates.quote(sourceCurrency, requireNotNull(target).currency, date).let { convertCents(value.amount, it.rate) }
+        require(transferred == null || transferred > 0L && (target?.currency != sourceCurrency || transferred == value.amount)) { "转入金额必须大于零" }
         return value.copy(
+            unassignedCurrency = sourceCurrency.takeIf { value.accountId == null },
             baseCurrency = primary,
             baseAmount = snapshot.amount,
             baseRate = snapshot.rate,
@@ -94,15 +95,15 @@ class MoneyValuation @Inject constructor(private val database: LedgerDatabase, p
             it.transaction.type == TransactionType.TRANSFER && it.transaction.toAmount == null }
         if (pending.isEmpty()) return entries
         val zone = ZoneId.systemDefault()
-        if (pending.any { (it.account.currency != primary && it.transaction.currencySnapshots.none { snapshot -> snapshot.currency == primary }) || it.transaction.type == TransactionType.TRANSFER && it.toAccount?.currency != it.account.currency }) rates.prepare(pending.map { Instant.ofEpochMilli(it.transaction.transactionTime).atZone(zone).toLocalDate() }.toSet(),
-            (pending.map { it.account.currency } + pending.mapNotNull { it.toAccount?.currency } + primary).toSet())
+        if (pending.any { (it.originalCurrency != primary && it.transaction.currencySnapshots.none { snapshot -> snapshot.currency == primary }) || it.transaction.type == TransactionType.TRANSFER && it.toAccount?.currency != it.originalCurrency }) rates.prepare(pending.map { Instant.ofEpochMilli(it.transaction.transactionTime).atZone(zone).toLocalDate() }.toSet(),
+            (pending.map { it.originalCurrency } + pending.mapNotNull { it.toAccount?.currency } + primary).toSet())
         val pendingIds = pending.map { it.transaction.id }.toSet()
         val changes = mutableListOf<Transaction>()
         var failure: Exception? = null
         val valued = entries.map { entry ->
             if (entry.transaction.id !in pendingIds) return@map entry
             try {
-                val updated = transaction(entry.transaction, entry.account, entry.toAccount, primary)
+                val updated = transaction(entry.transaction, entry.originalCurrency, entry.toAccount, primary)
                 changes += updated
                 entry.copy(transaction = updated)
             } catch (error: CancellationException) { throw error }

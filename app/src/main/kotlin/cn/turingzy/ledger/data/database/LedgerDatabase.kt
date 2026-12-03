@@ -35,7 +35,7 @@ import cn.turingzy.ledger.data.database.entity.TransactionEntity
         BackupConfigEntity::class,
         cn.turingzy.ledger.data.database.entity.ExchangeRateEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 @TypeConverters(RoomTypeConverters::class)

@@ -27,7 +27,7 @@ interface TransactionDao {
      */
     @Transaction
     @Query("""SELECT t.* FROM tb_transaction t
-        JOIN tb_account a ON a.account_id = t.account_id
+        LEFT JOIN tb_account a ON a.account_id = t.account_id
         JOIN tb_category c ON c.category_id = t.category_id
         LEFT JOIN tb_account target ON target.account_id = t.to_account_id
         WHERE t.is_deleted = 0 AND (instr(lower(COALESCE(t.note, '')), lower(:query)) > 0

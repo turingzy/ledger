@@ -116,7 +116,7 @@ internal fun analyticsTransaction(detail: TransactionDetail, zone: ZoneId): Anal
         note = detail.transaction.note.orEmpty(),
         amount = detail.transaction.amount,
         primaryAmount = detail.transaction.baseAmount ?: detail.transaction.amount,
-        currency = detail.account.currency,
+        currency = detail.originalCurrency,
         type = detail.transaction.type,
         category = detail.category,
         time = time.toLocalTime(),

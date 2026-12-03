@@ -55,7 +55,7 @@ data class CurrencyAmountOverride(val currency: String, val amount: Long) {
  * @return 折合主币种后的金额（单位：分）；若币种不匹配且未记录基准折算金额则返回 null
  */
 fun TransactionDetail.primaryAmount(currency: String): Long? = when {
-    account.currency == currency -> transaction.amount
+    originalCurrency == currency -> transaction.amount
     transaction.baseCurrency == currency -> transaction.baseAmount
     else -> null
 }

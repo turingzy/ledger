@@ -5,6 +5,7 @@ import cn.turingzy.ledger.ui.feature.analytics.calculation.analyticsDays
 import cn.turingzy.ledger.ui.feature.analytics.calculation.analyticsTransactions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cn.turingzy.ledger.model.transaction.TransactionType
 import cn.turingzy.ledger.model.currency.primaryAmount
 import cn.turingzy.ledger.data.repository.transaction.TransactionRepository
 import cn.turingzy.ledger.data.repository.currency.CurrencyRepository
@@ -51,13 +52,20 @@ class AnalyticsDashboardViewModel @Inject constructor(
     currencies: CurrencyRepository,
     @Dispatcher(LedgerDispatchers.Default) dispatcher: CoroutineDispatcher,
 ) : ViewModel() {
+    /** 统计看板与消费日历共用收支汇总，包含未关联账户的记录。 */
     val uiState = currencies.selection.flatMapLatest { currency ->
         transactions.getTransactionsBetween(Long.MIN_VALUE, Long.MAX_VALUE, currency.currency).map { entries ->
-                val zone = ZoneId.systemDefault()
-                AnalyticsDashboardState(currency = currency.currency, days = analyticsDays(entries, zone), loading = false,
-                    transactions = analyticsTransactions(entries, zone), amountsAvailable = entries.filter { it.transaction.type != cn.turingzy.ledger.model.transaction.TransactionType.TRANSFER }.all { it.primaryAmount(currency.currency) != null })
-            }
+            val zone = ZoneId.systemDefault()
+            AnalyticsDashboardState(
+                currency = currency.currency,
+                days = analyticsDays(entries, zone),
+                loading = false,
+                transactions = analyticsTransactions(entries, zone),
+                amountsAvailable = entries.filter { it.transaction.type != TransactionType.TRANSFER }
+                    .all { it.primaryAmount(currency.currency) != null },
+            )
         }
+    }
         .flowOn(dispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalyticsDashboardState())
 }

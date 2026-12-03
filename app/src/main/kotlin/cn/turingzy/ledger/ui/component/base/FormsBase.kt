@@ -156,6 +156,7 @@ fun <T> DropdownMenuBase(
     optionTextColor: Color = LedgerStyle.colors.textPrimary,
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     centerSelectedOptionOnOpen: Boolean = false,
+    optionIcon: (@Composable (T) -> Unit)? = null,
 ) {
     val dimensions = LedgerStyle.dimensions
     val colors = LedgerStyle.colors
@@ -195,6 +196,7 @@ fun <T> DropdownMenuBase(
                             Text(optionLabel(option), style = MaterialTheme.typography.bodyMedium,
                                 color = optionTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         },
+                        leadingIcon = optionIcon?.let { icon -> { icon(option) } },
                         trailingIcon = if (isSelected(option)) ({
                             Icon(MaterialSymbols.Check, null, Modifier.size(LedgerStyle.icons.inline), tint = colors.info)
                         }) else null,

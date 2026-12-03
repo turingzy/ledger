@@ -25,7 +25,7 @@ internal class AccountActivityViewModel @Inject constructor(
     private val id = savedState.toRoute<Route.WalletAccount>().accountId
 
     val state = combine(accounts.getAccount(id), transactions.getTransactionsByAccount(id)) { account, rows ->
-        val rowAccount = rows.firstOrNull()?.let { if (it.account.id == id) it.account else it.toAccount }
+        val rowAccount = rows.firstOrNull()?.let { if (it.transaction.accountId == id) it.account else it.toAccount }
         // 同一次 Room 查询中的账户余额和流水属于同一个数据库快照。
         AccountActivityState(account?.let { rowAccount ?: it.account }, rows)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

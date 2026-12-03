@@ -9,6 +9,13 @@ import cn.turingzy.ledger.data.repository.account.AccountRepository
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.account.AccountWithTemplate
+import cn.turingzy.ledger.model.category.Category
+import cn.turingzy.ledger.model.category.CategoryType
+import cn.turingzy.ledger.model.category.CategoryWithIcon
+import cn.turingzy.ledger.model.category.Icon
+import cn.turingzy.ledger.model.transaction.Transaction
+import cn.turingzy.ledger.model.transaction.TransactionDetail
+import cn.turingzy.ledger.model.transaction.TransactionType
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -86,6 +93,23 @@ class WalletViewModelTest {
             ),
         )
 
+        val account = testAccounts.single().account
+        val expense = TransactionDetail(
+            transaction = Transaction(
+                id = 1L, type = TransactionType.EXPENSE, amount = 200L, accountId = account.id,
+                categoryId = 1L, transactionTime = 1L,
+            ),
+            account = account,
+            category = CategoryWithIcon(
+                Category(1L, "餐饮", CategoryType.EXPENSE, 1L), Icon(1L, "food", "餐饮", "res://"),
+            ),
+        )
+        val withoutAccount = expense.copy(
+            transaction = expense.transaction.copy(id = 2L, amount = 300L, accountId = null, unassignedCurrency = "USD"),
+            account = null,
+        )
+        coEvery { transactionRepository.getTransactionsBetween(any(), any()) } returns flowOf(listOf(expense, withoutAccount))
+
         val templates = listOf(CardTemplate(id = 42L, name = "自定义卡面", coverUri = "file:///card.png"))
         coEvery { templateRepository.getTemplatesStream() } returns flowOf(templates)
         coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(testAccounts)
@@ -102,6 +126,8 @@ class WalletViewModelTest {
             assertTrue(successItem is WalletUiState.Success)
             val success = successItem as WalletUiState.Success
             assertEquals(50000L, success.totals.assets)
+            assertEquals(200L, success.totals.expense)
+            assertTrue(success.amountsAvailable)
             assertEquals(1, success.accounts.size)
             assertEquals("Cash", success.accounts.first().account.name)
             assertEquals(templates, success.templates)

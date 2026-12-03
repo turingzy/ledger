@@ -29,7 +29,7 @@ internal fun billBatchOptions(
     accounts: List<AccountWithTemplate>,
     categories: List<CategoryWithIcon>,
 ): BillBatchOptions {
-    val transactionsByCurrency = details.groupBy { it.account.currency }
+    val transactionsByCurrency = details.groupBy { it.originalCurrency }
     val accountMatches = accounts.filterNot { it.account.isDeleted }.associate { item ->
         val accountId = item.account.id
         accountId to transactionsByCurrency[item.account.currency].orEmpty()

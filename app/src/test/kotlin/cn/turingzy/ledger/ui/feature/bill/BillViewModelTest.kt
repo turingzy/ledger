@@ -305,7 +305,7 @@ class BillViewModelTest {
             viewModel.search(BillSearchRequest(query = "  旧账  ")).test {
                 val result = awaitItem()
                 assertEquals(10L, result.groups.single().transactions.single().transaction.id)
-                assertEquals("USD", result.groups.single().transactions.single().account.currency)
+                assertEquals("USD", result.groups.single().transactions.single().originalCurrency)
                 assertEquals(0L, result.groups.single().totalExpense)
             }
             assertEquals(before, viewModel.uiState.value)

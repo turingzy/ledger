@@ -17,6 +17,7 @@ fun TransactionEntity.asExternalModel(): Transaction = Transaction(
     type = type,
     amount = amount,
     accountId = accountId,
+    unassignedCurrency = unassignedCurrency,
     toAccountId = toAccountId,
     categoryId = categoryId,
     transactionTime = transactionTime,
@@ -42,6 +43,7 @@ fun Transaction.asEntity(): TransactionEntity = TransactionEntity(
     type = type,
     amount = amount,
     accountId = accountId,
+    unassignedCurrency = unassignedCurrency,
     toAccountId = toAccountId,
     categoryId = categoryId,
     transactionTime = transactionTime,
@@ -62,7 +64,7 @@ fun Transaction.asEntity(): TransactionEntity = TransactionEntity(
  */
 fun PopulatedTransaction.asExternalModel(): TransactionDetail = TransactionDetail(
     transaction = transaction.asExternalModel(),
-    account = account.asExternalModel(),
+    account = account?.asExternalModel(),
     toAccount = toAccount?.asExternalModel(),
     category = categoryWithIcon.asExternalModel(),
 )

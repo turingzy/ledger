@@ -71,9 +71,17 @@ class RecordFormInputTest {
     }
 
     @Test
+    fun quickExpenseCanBeSavedWithoutAnyAccounts() {
+        val record = checkNotNull(input.copy(accountId = null).toTransactionOrNull(emptyList(), categories))
+        assertNull(record.accountId)
+        assertEquals(1234L, record.amount)
+    }
+
+    @Test
     fun transferUsesExplicitDestinationAndRejectsSameAccount() {
         val transfer = input.copy(type = TransactionType.TRANSFER, categoryId = 11L, toAccountId = 2L)
         assertEquals(2L, checkNotNull(transfer.toTransactionOrNull(accounts, categories)).toAccountId)
+        assertNull(transfer.copy(accountId = null).toTransactionOrNull(accounts, categories))
         assertNull(transfer.copy(toAccountId = 1L).toTransactionOrNull(accounts, categories))
         assertNull(transfer.copy(toAccountId = 99L).toTransactionOrNull(accounts, categories))
         assertNull(transfer.copy(toAccountId = null).toTransactionOrNull(accounts, categories))

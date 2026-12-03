@@ -50,6 +50,8 @@ internal fun AddAccountSheetContent(
     modifier: Modifier = Modifier,
     templates: List<CardTemplate> = emptyList(),
     onDismiss: () -> Unit = {},
+    saving: Boolean = false,
+    saveFailed: Boolean = false,
     onCreateCardFace: (suspend (CardTemplate) -> Long?)? = null,
 ) {
     val resources = LocalResources.current
@@ -150,6 +152,11 @@ internal fun AddAccountSheetContent(
                 AccountExpiryField(value = cardExpiry, onChange = { cardExpiry = it }, isError = !input.expiryValid)
             }
         }
+        if (saveFailed) Text(
+            stringResource(R.string.wallet_account_save_failed),
+            Modifier.padding(horizontal = spacing.section),
+            color = MaterialTheme.colorScheme.error,
+        )
         ButtonBase(
             label = stringResource(R.string.ui_save_account),
             onClick = {
@@ -157,7 +164,7 @@ internal fun AddAccountSheetContent(
                 focusManager.clearFocus()
                 onConfirm(account)
             },
-            enabled = result != null,
+            enabled = result != null && !saving,
             modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.section)
                 .padding(top = spacing.medium, bottom = spacing.large),
         )

@@ -84,7 +84,7 @@ data class TransactionEntity(
     @ColumnInfo(name = "amount")
     val amount: Long,
     @ColumnInfo(name = "account_id")
-    val accountId: Long,
+    val accountId: Long?,
     @ColumnInfo(name = "to_account_id")
     val toAccountId: Long? = null,
     @ColumnInfo(name = "category_id")
@@ -111,5 +111,7 @@ data class TransactionEntity(
     val transferRate: String? = null,
     @ColumnInfo(name = "currency_snapshots", defaultValue = "'[]'")
     val currencySnapshots: String = "[]",
+    @ColumnInfo(name = "unassigned_currency")
+    val unassignedCurrency: String? = null,
 )
 

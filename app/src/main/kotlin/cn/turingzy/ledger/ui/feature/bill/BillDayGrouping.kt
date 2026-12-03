@@ -44,7 +44,7 @@ internal fun groupTransactionsByDay(
                 totalIncome = dayIncome,
                 transactions = if (newestFirst) txList.sortedByDescending { it.transaction.transactionTime }
                     else txList.sortedBy { it.transaction.transactionTime },
-                currencyAmounts = txList.groupBy { it.account.currency }.map { (code, entries) ->
+                currencyAmounts = txList.groupBy { it.originalCurrency }.map { (code, entries) ->
                     DayCurrencyAmounts(code,
                         entries.filter { it.transaction.type == TransactionType.EXPENSE }.sumOf { it.transaction.amount },
                         entries.filter { it.transaction.type == TransactionType.INCOME }.sumOf { it.transaction.amount })

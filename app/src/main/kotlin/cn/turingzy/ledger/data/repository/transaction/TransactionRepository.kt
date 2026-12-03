@@ -124,4 +124,3 @@ interface TransactionRepository {
      */
     suspend fun applyBatch(ids: Set<Long>, change: TransactionBatchChange)
 }
-

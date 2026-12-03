@@ -121,6 +121,7 @@ internal fun PreferenceChoice(
     horizontalPadding: Dp = LedgerStyle.spacing.large,
     centerSelectedOptionOnOpen: Boolean = false,
     titleAccessory: (@Composable () -> Unit)? = null,
+    optionIcon: (@Composable (Pair<String, String>) -> Unit)? = null,
     onSelect: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -132,6 +133,7 @@ internal fun PreferenceChoice(
         direction = DropdownDirection.DOWN,
         menuWidth = menuWidth,
         centerSelectedOptionOnOpen = centerSelectedOptionOnOpen,
+        optionIcon = optionIcon,
     ) { anchorModifier, expanded, opensUp, onToggle ->
         Box(
             Modifier.fillMaxWidth()

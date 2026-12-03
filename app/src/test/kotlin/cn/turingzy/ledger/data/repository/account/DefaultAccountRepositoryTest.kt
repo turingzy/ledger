@@ -29,6 +29,7 @@ class DefaultAccountRepositoryTest {
         repository = DefaultAccountRepository(
             accountDao = accountDao,
             cardCipher = cardCipher,
+            templates = mockk(relaxed = true),
             ioDispatcher = testDispatcher,
             preferences = mockk(relaxed = true), valuation = mockk(relaxed = true), rates = mockk(relaxed = true),
         )

@@ -7,13 +7,14 @@ import cn.turingzy.ledger.ui.component.base.ModalBottomSheetBase
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import cn.turingzy.ledger.ui.component.card.bank.TitaniumBankCard
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import cn.turingzy.ledger.ui.component.base.IconButtonBase
+import cn.turingzy.ledger.ui.feature.wallet.sheet.WalletAddAccountSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,12 +74,16 @@ internal fun RecordAccountSheet(
     onSelect: (Long) -> Unit,
     emptyMessage: String? = null,
     optionHint: @Composable (Long) -> String? = { null },
-    header: (@Composable () -> Unit)? = null,
+    header: (@Composable (addAction: @Composable () -> Unit) -> Unit)? = null,
     selectionColor: Color = LedgerStyle.colors.transaction(transactionType),
     selectionCheckOnNameRow: Boolean = false,
     onSelectAll: (() -> Unit)? = null,
 ) {
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
+    var addingAccount by rememberSaveable { mutableStateOf(false) }
+    val addAction: @Composable () -> Unit = {
+        IconButtonBase(MaterialSymbols.Add, stringResource(R.string.ui_add_account), { addingAccount = true })
+    }
     ModalBottomSheetBase(
         onDismissRequest = onDismiss,
         contentHandlesInsets = true,
@@ -80,23 +91,21 @@ internal fun RecordAccountSheet(
         dragHandle = null,
     ) {
         Column(Modifier.height(height).testTag("recordAccountDrawer").navigationBarsPadding()) {
-            if (header != null) header()
-            else BottomSheetHeaderBase(stringResource(R.string.ui_close_account_picker), onDismiss) {
+            if (header != null) header(addAction)
+            else BottomSheetHeaderBase(stringResource(R.string.ui_close_account_picker), onDismiss, action = addAction) {
                 Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (accounts.isEmpty() && onSelectAll == null) {
-                Text(emptyMessage ?: textResources.getString(cn.turingzy.ledger.R.string.ui_no_accounts_available_add_one_in_wallet), Modifier.padding(LedgerStyle.spacing.extraLarge), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(emptyMessage ?: textResources.getString(cn.turingzy.ledger.R.string.ui_no_accounts), Modifier.padding(LedgerStyle.spacing.extraLarge), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 if (onSelectAll != null) item(key = "allAccounts") {
                     Row(
-                        Modifier.fillMaxWidth().clickable(onClick = onSelectAll).padding(horizontal = 16.dp, vertical = 14.dp),
+                        Modifier.fillMaxWidth().clickable(onClick = onSelectAll)
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                            .heightIn(min = LedgerStyle.dimensions.compactIconButton),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.large),
                     ) {
-                        Box(Modifier.size(LedgerStyle.dimensions.compactIconButton), contentAlignment = Alignment.Center) {
-                            Icon(MaterialSymbols.AccountBalanceWallet, null, Modifier.size(LedgerStyle.icons.inline),
-                                tint = LedgerStyle.colors.textSecondary)
-                        }
                         Text(stringResource(R.string.bill_search_all_accounts), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         if (selectedId == 0L) Icon(
                             MaterialSymbols.Check, stringResource(R.string.ui_selected),
@@ -116,7 +125,7 @@ internal fun RecordAccountSheet(
                         Modifier.fillMaxWidth().clickable { onSelect(item.account.id) }.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.large),
                     ) {
-                        cn.turingzy.ledger.ui.component.biz.AccountIconBiz(item.account)
+                        TitaniumBankCard(item.template, Modifier.width(52.dp), thumbnail = true)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.tiny)) {
                             if (selectionCheckOnNameRow) {
                                 Row(
@@ -151,4 +160,5 @@ internal fun RecordAccountSheet(
             }
         }
     }
+    if (addingAccount) WalletAddAccountSheet(onDismiss = { addingAccount = false })
 }

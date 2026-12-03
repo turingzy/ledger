@@ -66,7 +66,8 @@ class WalletViewModel @Inject constructor(
         cardTemplateRepository.getTemplatesStream(),
         transactionRepository.getTransactionsBetween(Long.MIN_VALUE, Long.MAX_VALUE),
         currencies.selection,
-    ) { accounts, templates, transactions, selection ->
+    ) { accounts, templates, entries, selection ->
+        val transactions = entries.filter { it.transaction.accountId != null }
         val currency = selection.currency
         val assetsAvailable = accounts.all { !it.account.includeInTotal || it.account.primaryBalance(currency) != null }
         val transactionsAvailable = transactions.all {
@@ -107,7 +108,9 @@ class WalletViewModel @Inject constructor(
     }
 
     /** 保存已通过表单校验的新账户和银行卡信息。 */
-    fun createAccount(account: Account) = saveAccount { accountRepository.createAccount(account) }
+    suspend fun createAccount(account: Account) {
+        accountWrites.withLock { accountRepository.createAccount(account) }
+    }
 
     /** 创建卡面后等钱包模板列表刷新，确保新卡面可立即应用。 */
     suspend fun createCardFace(template: CardTemplate): Long? {

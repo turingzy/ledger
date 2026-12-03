@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import cn.turingzy.ledger.util.toFormattedAmount
 
 /** An open transaction sheet defers visible amount changes until the sheet closes. */
-internal val LocalSummaryAmountsObscured = staticCompositionLocalOf { false }
+internal val LocalSummaryAmountsObscured = compositionLocalOf { false }
 
 /** Rolls changed digits while retaining ordinary text layout and a single accessible amount. */
 @Composable

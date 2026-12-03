@@ -26,7 +26,7 @@ class MoneyValuationTest {
 
     @Test fun recordsOriginalAndPrimaryAmountsWithoutChangingTheOriginal() = runTest {
         coEvery { rates.quote("USD", "CNY", any()) } returns ExchangeQuote("7.2", "2026-01-02")
-        val valued = valuation.transaction(transaction, usd, null, "CNY")
+        val valued = valuation.transaction(transaction, usd.currency, null, "CNY")
         assertEquals(10000L, valued.amount)
         assertEquals(72000L, valued.baseAmount)
         assertEquals("7.2", valued.baseRate)
@@ -35,7 +35,7 @@ class MoneyValuationTest {
 
     @Test fun persistedHistoricalSnapshotDoesNotChangeWithCurrentRates() = runTest {
         val saved = transaction.copy(baseAmount = 70000L, baseCurrency = "CNY", baseRate = "7", baseRateDate = "2026-01-02")
-        assertEquals(saved.copy(currencySnapshots = listOf(CurrencySnapshot("CNY", 70000L, "7", "2026-01-02"))), valuation.transaction(saved, usd, null, "CNY"))
+        assertEquals(saved.copy(currencySnapshots = listOf(CurrencySnapshot("CNY", 70000L, "7", "2026-01-02"))), valuation.transaction(saved, usd.currency, null, "CNY"))
         coVerify(exactly = 0) { rates.quote(any(), any(), any()) }
     }
 
@@ -43,7 +43,7 @@ class MoneyValuationTest {
         val day = "2026-01-02"
         val hkd = CurrencySnapshot("HKD", 78000L, "7.8", day)
         val saved = transaction.copy(currencySnapshots = listOf(CurrencySnapshot("CNY", 70000L, "7", day), hkd))
-        val valued = valuation.transaction(saved, usd, null, "CNY", CurrencyAmountOverride("CNY", 73219L))
+        val valued = valuation.transaction(saved, usd.currency, null, "CNY", CurrencyAmountOverride("CNY", 73219L))
 
         assertEquals(transaction.amount, valued.amount)
         assertEquals(73219L, valued.baseAmount)
@@ -55,11 +55,11 @@ class MoneyValuationTest {
     @Test fun crossCurrencyTransferStoresBothSidesAndHonorsActualDestinationAmount() = runTest {
         coEvery { rates.quote("USD", "CNY", any()) } returns ExchangeQuote("7.2", "2026-01-02")
         val transfer = transaction.copy(type = TransactionType.TRANSFER, toAccountId = 2)
-        val valued = valuation.transaction(transfer, usd, cny, "CNY")
+        val valued = valuation.transaction(transfer, usd.currency, cny, "CNY")
         assertEquals(10000L, valued.amount)
         assertEquals(72000L, valued.toAmount)
         assertEquals("7.2", valued.transferRate)
-        val custom = valuation.transaction(transfer.copy(toAmount = 71000L), usd, cny, "CNY")
+        val custom = valuation.transaction(transfer.copy(toAmount = 71000L), usd.currency, cny, "CNY")
         assertEquals(71000L, custom.toAmount)
         assertEquals(72000L, custom.baseAmount)
     }
@@ -67,7 +67,7 @@ class MoneyValuationTest {
     @Test fun changingPrimaryCurrencyRevaluesTheOriginalAmountRatherThanConvertedAmount() = runTest {
         val saved = transaction.copy(baseAmount = 72000L, baseCurrency = "CNY", baseRate = "7.2")
         coEvery { rates.quote("USD", "USD", any()) } returns ExchangeQuote("1", "2026-01-02")
-        assertEquals(10000L, valuation.transaction(saved, usd, null, "USD").baseAmount)
+        assertEquals(10000L, valuation.transaction(saved, usd.currency, null, "USD").baseAmount)
     }
 
     @Test fun zeroBalanceNeedsNoInventedExchangeRate() = runTest {
@@ -79,9 +79,9 @@ class MoneyValuationTest {
     @Test fun switchingPrimaryCurrencyBackRestoresTheOriginalSnapshot() = runTest {
         val original = transaction.copy(baseAmount = 70000L, baseCurrency = "CNY", baseRate = "7", baseRateDate = "2026-01-02")
         coEvery { rates.quote("USD", "USD", any()) } returns ExchangeQuote("1", "2026-01-02")
-        val dollars = valuation.transaction(original, usd, null, "USD")
+        val dollars = valuation.transaction(original, usd.currency, null, "USD")
         coEvery { rates.quote("USD", "CNY", any()) } returns ExchangeQuote("8", "2026-01-02")
-        val restored = valuation.transaction(dollars, usd, null, "CNY")
+        val restored = valuation.transaction(dollars, usd.currency, null, "CNY")
         assertEquals(70000L, restored.baseAmount)
         assertEquals("7", restored.baseRate)
         coVerify(exactly = 0) { rates.quote("USD", "CNY", any()) }

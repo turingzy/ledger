@@ -68,7 +68,7 @@ class MappersTest {
 
         val detail = populatedTx.asExternalModel()
         assertEquals(10L, detail.transaction.id)
-        assertEquals("Debit Card", detail.account.name)
+        assertEquals("Debit Card", detail.account?.name)
         assertNull(detail.toAccount)
         assertEquals("Dining", detail.category.category.name)
         assertEquals("ic_food", detail.category.icon.keyName)

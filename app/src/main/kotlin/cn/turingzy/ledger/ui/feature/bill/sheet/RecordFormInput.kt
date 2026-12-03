@@ -22,7 +22,7 @@ import cn.turingzy.ledger.util.AmountFormatter
 internal data class RecordFormInput(
     val type: TransactionType,
     val expression: String,
-    val accountId: Long,
+    val accountId: Long?,
     val toAccountId: Long?,
     val categoryId: Long,
     val transactionTime: Long,
@@ -32,7 +32,7 @@ internal data class RecordFormInput(
     /**
      * 校验表单数据的合法性，并转换为可持久化的 [Transaction] 实体。
      *
-     * 校验规则包含：金额合法且大于 0、账户与分类存在且未删除、转账目标账户合法且不与源账户相同、
+     * 校验规则包含：金额合法且大于 0、分类与已选择的账户有效、转账目标账户合法且不与源账户相同、
      * 跨币种转账时汇率有效且折算金额大于 0。
      *
      * @param accounts 系统当前有效账户列表。
@@ -41,13 +41,14 @@ internal data class RecordFormInput(
      */
     fun toTransactionOrNull(accounts: List<AccountWithTemplate>, categories: List<CategoryWithIcon>): Transaction? {
         val amount = AmountFormatter.parseToCents(evaluateMathExpression(expression))?.takeIf { it > 0L } ?: return null
-        val account = accounts.firstOrNull { it.account.id == accountId && !it.account.isDeleted }?.account ?: return null
+        val account = accounts.firstOrNull { it.account.id == accountId && !it.account.isDeleted }?.account
+        if (account == null && (accountId != null || type == TransactionType.TRANSFER)) return null
         if (categories.none { it.category.id == categoryId && it.category.type == type.categoryType() && !it.category.isDeleted }) return null
         val destination = if (type == TransactionType.TRANSFER) {
             toAccountId?.takeIf { id -> id != accountId && accounts.any { it.account.id == id && !it.account.isDeleted } } ?: return null
         } else null
         val target = accounts.firstOrNull { it.account.id == destination }?.account
-        val converted = if (target == null) null else if (target.currency == account.currency) amount else {
+        val converted = if (target == null) null else if (target.currency == account?.currency) amount else {
             val rate = transferRate ?: return null
             try { cn.turingzy.ledger.model.currency.convertCents(amount, rate).takeIf { it > 0L } ?: return null }
             catch (_: NumberFormatException) { return null }
