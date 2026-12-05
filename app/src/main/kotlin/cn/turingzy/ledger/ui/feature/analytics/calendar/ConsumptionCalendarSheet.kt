@@ -8,12 +8,15 @@ import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsViewModel
 import cn.turingzy.ledger.ui.feature.bill.sheet.RecordCreateSheet
 import cn.turingzy.ledger.ui.component.navigation.LocalBottomBarContentPadding
 import cn.turingzy.ledger.ui.feature.analytics.component.analyticsChartInfoColor
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -41,6 +44,7 @@ import cn.turingzy.ledger.ui.component.biz.LocalCurrencyBiz
 import cn.turingzy.ledger.ui.component.biz.MissingExchangeRateNoticeBiz
 import cn.turingzy.ledger.ui.component.picker.PeriodPickerSheet
 import cn.turingzy.ledger.ui.component.picker.PeriodPickerPill
+import cn.turingzy.ledger.ui.component.picker.PeriodSeries
 import cn.turingzy.ledger.ui.component.picker.periodLabel
 import cn.turingzy.ledger.ui.component.picker.MonthGridWeekdays
 import cn.turingzy.ledger.ui.component.picker.sundayFirstColumn
@@ -131,14 +135,24 @@ internal fun ConsumptionCalendarContent(
 ) {
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val colors = LedgerStyle.colors
-    var monthKey by rememberSaveable(initialMonth.toString()) { mutableStateOf(initialMonth.toString()) }
-    val month = remember(monthKey) { YearMonth.parse(monthKey) }
-    val initialDate = if (month == YearMonth.from(today)) today else month.atDay(1)
-    var selectedEpoch by rememberSaveable(monthKey) { mutableLongStateOf(initialDate.toEpochDay()) }
-    val selectedDate = LocalDate.ofEpochDay(selectedEpoch)
+    val months = remember(initialMonth) { PeriodSeries(DateFilterType.MONTH, initialMonth.atDay(1)) }
+    val pagerState = key(initialMonth) {
+        rememberPagerState(initialPage = months.indexOf(initialMonth.atDay(1))) { months.size }
+    }
+    val settledPage = pagerState.settledPage
+    val monthStart = months.dateAt(settledPage)
+    val currentMonthStart = today.withDayOfMonth(1)
+    val initialDate = if (monthStart == currentMonthStart) today else monthStart
+    var selectedEpoch by rememberSaveable(monthStart) { mutableLongStateOf(initialDate.toEpochDay()) }
+    val selectedDate = LocalDate.ofEpochDay(selectedEpoch).takeIf { it.withDayOfMonth(1) == monthStart } ?: initialDate
     var showPicker by rememberSaveable { mutableStateOf(false) }
-    val data = remember(dashboard.days, month, today) { consumptionCalendarData(dashboard.days, month, today) }
+    val daysByMonth = remember(dashboard.days) {
+        dashboard.days.entries.groupBy { YearMonth.from(it.key) }
+            .mapValues { (_, days) -> days.associate { it.key to it.value } }
+    }
+    val month = YearMonth.from(monthStart)
+    val monthDays = daysByMonth[month].orEmpty()
+    val data = remember(monthDays, month, today) { consumptionCalendarData(monthDays, month, today) }
     val entries = remember(dashboard.transactions, selectedDate) {
         dashboard.transactions.filter { it.date == selectedDate && it.type == TransactionType.EXPENSE }
     }
@@ -183,40 +197,32 @@ internal fun ConsumptionCalendarContent(
                                     }
                                 } else {
                                     item(key = "calendar") {
-                                        CardBase(
-                                            shape = LedgerStyle.shapes.summaryCard,
-                                            outlined = true,
-                                            contentPadding = PaddingValues(horizontal = LedgerStyle.spacing.cardPadding, vertical = LedgerStyle.spacing.medium),
-                                            contentSpacing = LedgerStyle.spacing.inlineGap,
-                                        ) {
-                                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                                PeriodPickerPill(
-                                                    text = periodLabel(DateFilterType.MONTH, month.atDay(1)),
-                                                    onClick = { showPicker = true },
-                                                    background = colors.background,
-                                                    description = textResources.getString(R.string.ui_select_month),
-                                                )
-                                                Spacer(Modifier.weight(1f))
-                                                Column(horizontalAlignment = Alignment.End) {
-                                                    Text(
-                                                        textResources.getString(R.string.calendar_month_expense, month.monthValue).trim(),
-                                                        style = LedgerStyle.typography.calendarMonthLabel, color = colors.textSecondary,
-                                                    )
-                                                    AmountTextBiz(data.totalExpense, dashboard.currency, textStyle = LedgerStyle.typography.calendarMonthAmount)
-                                                }
+                                        HorizontalPager(
+                                            state = pagerState,
+                                            modifier = Modifier.fillMaxWidth().animateContentSize().testTag("consumptionCalendarMonth"),
+                                            verticalAlignment = Alignment.Top,
+                                        ) { page ->
+                                            val cardStart = months.dateAt(page)
+                                            val cardMonth = YearMonth.from(cardStart)
+                                            // 下方明细只在卡片吸附后切换，拖动中仍保留原日期。
+                                            val isSettled = page == settledPage
+                                            val cardDays = daysByMonth[cardMonth].orEmpty()
+                                            val cardData = remember(cardDays, cardMonth, today) {
+                                                if (isSettled) data else consumptionCalendarData(cardDays, cardMonth, today)
                                             }
-                                            ConsumptionMonthGrid(data, selectedDate, today, { selectedEpoch = it.toEpochDay() })
-                                            Row(
-                                                Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.extraSmall, Alignment.End),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(textResources.getString(R.string.ui_less), style = LedgerStyle.typography.chartLabel, color = colors.textSecondary)
-                                                (0..4).forEach { level ->
-                                                    Box(Modifier.size(LedgerStyle.spacing.medium).background(calendarHeatColor(level), LedgerStyle.shapes.indicator))
-                                                }
-                                                Text(textResources.getString(R.string.ui_more), style = LedgerStyle.typography.chartLabel, color = colors.textSecondary)
-                                            }
+                                            ConsumptionMonthCard(
+                                                month = cardMonth,
+                                                data = cardData,
+                                                selectedDate = when {
+                                                    isSettled -> selectedDate
+                                                    cardStart == currentMonthStart -> today
+                                                    else -> cardStart
+                                                },
+                                                today = today,
+                                                currency = dashboard.currency,
+                                                onOpenPicker = { if (page == pagerState.settledPage) showPicker = true },
+                                                onSelect = { if (page == pagerState.settledPage) selectedEpoch = it.toEpochDay() },
+                                            )
                                         }
                                     }
                                     item(key = "day") {
@@ -251,14 +257,68 @@ internal fun ConsumptionCalendarContent(
             }
         }
         if (showPicker) {
-            val selectMonth = rememberUiEvent<Pair<DateFilterType, LocalDate>>(
-                { (_, date) -> monthKey = YearMonth.from(date).toString(); showPicker = false },
+            val selectMonth = rememberUiEvent<LocalDate>(
+                { date ->
+                    pagerState.requestScrollToPage(months.indexOf(date))
+                    showPicker = false
+                },
                 UiInteractionKind.Selection,
             )
             PeriodPickerSheet(
-                DateFilterType.MONTH, month.atDay(1), { showPicker = false },
-                { type, date -> selectMonth(type to date) }, showViewSelector = false,
+                DateFilterType.MONTH, monthStart, { showPicker = false },
+                { _, date -> selectMonth(date) }, showViewSelector = false,
             )
+        }
+    }
+}
+
+/** 将月支出、日历网格和热力图例作为整张卡片显示。 */
+@Composable
+private fun ConsumptionMonthCard(
+    month: YearMonth,
+    data: ConsumptionCalendarData,
+    selectedDate: LocalDate,
+    today: LocalDate,
+    currency: String,
+    onOpenPicker: () -> Unit,
+    onSelect: (LocalDate) -> Unit,
+) {
+    val textResources = androidx.compose.ui.platform.LocalContext.current.resources
+    val colors = LedgerStyle.colors
+    CardBase(
+        modifier = Modifier.testTag("consumptionCalendarMonthCard"),
+        shape = LedgerStyle.shapes.summaryCard,
+        outlined = true,
+        contentPadding = PaddingValues(horizontal = LedgerStyle.spacing.cardPadding, vertical = LedgerStyle.spacing.medium),
+        contentSpacing = LedgerStyle.spacing.inlineGap,
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PeriodPickerPill(
+                text = periodLabel(DateFilterType.MONTH, month.atDay(1)),
+                onClick = onOpenPicker,
+                background = colors.background,
+                description = textResources.getString(R.string.ui_select_month),
+            )
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    textResources.getString(R.string.calendar_month_expense, month.monthValue).trim(),
+                    style = LedgerStyle.typography.calendarMonthLabel, color = colors.textSecondary,
+                )
+                AmountTextBiz(data.totalExpense, currency, textStyle = LedgerStyle.typography.calendarMonthAmount)
+            }
+        }
+        ConsumptionMonthGrid(data, selectedDate, today, onSelect)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.extraSmall, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(textResources.getString(R.string.ui_less), style = LedgerStyle.typography.chartLabel, color = colors.textSecondary)
+            (0..4).forEach { level ->
+                Box(Modifier.size(LedgerStyle.spacing.medium).background(calendarHeatColor(level), LedgerStyle.shapes.indicator))
+            }
+            Text(textResources.getString(R.string.ui_more), style = LedgerStyle.typography.chartLabel, color = colors.textSecondary)
         }
     }
 }

@@ -71,7 +71,7 @@ class ConsumptionCalendarScreenTest {
         compose.onNodeWithText("二").assertIsNotSelected()
         compose.onNodeWithText("11月10日 共1笔消费").assertExists()
         compose.onNodeWithContentDescription("${today.plusDays(1)}，支出¥0.00").assertIsNotEnabled()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("12:00 · 午餐"))
+        compose.onNodeWithTag("consumptionCalendarList").performScrollToNode(hasText("12:00 · 午餐"))
         compose.onNodeWithText("12:00 · 午餐").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(1L, openedTransaction) }
         compose.onNodeWithText("−¥123.45").assertIsDisplayed()
@@ -93,6 +93,45 @@ class ConsumptionCalendarScreenTest {
         compose.onNodeWithText("2024.03").assertIsDisplayed()
         compose.onNodeWithContentDescription("关闭消费日历").performClick()
         compose.runOnIdle { assertTrue(back) }
+    }
+
+    @Test fun swipingAcrossTheYearUpdatesTheMonthAndSelectedDay() {
+        val januaryDay = LocalDate.of(2026, 1, 14)
+        val decemberDay = LocalDate.of(2025, 12, 1)
+        val dashboard = AnalyticsDashboardState(
+            days = mapOf(decemberDay to AnalyticsDay(12345L, 0L)),
+            transactions = listOf(AnalyticsTransaction(1L, decemberDay, "午餐", 12345L)),
+            loading = false,
+        )
+        compose.setContent { LedgerTheme {
+            ConsumptionCalendarContent(dashboard, YearMonth.from(januaryDay), {}, today = januaryDay)
+        } }
+
+        val monthCard = compose.onNodeWithTag("consumptionCalendarMonth")
+        val cardTag = hasTestTag("consumptionCalendarMonthCard")
+        val januaryCard = compose.onNode(cardTag and hasAnyDescendant(hasText("2026.01")))
+        val decemberCard = compose.onNode(cardTag and hasAnyDescendant(hasText("2025.12")))
+        val restingX = januaryCard.fetchSemanticsNode().positionInRoot.x
+        monthCard.performTouchInput {
+            down(center.copy(x = width * 0.15f))
+            moveTo(center.copy(x = width * 0.8f), delayMillis = 100)
+        }
+        try {
+            assertTrue(januaryCard.fetchSemanticsNode().positionInRoot.x > restingX)
+            assertTrue(decemberCard.fetchSemanticsNode().positionInRoot.x < restingX)
+        } finally {
+            monthCard.performTouchInput { up() }
+        }
+        compose.onNodeWithText("2025.12").assertIsDisplayed()
+        compose.onNode(hasText("¥123.45") and hasAnyAncestor(hasTestTag("consumptionCalendarMonth")))
+            .assertIsDisplayed()
+        compose.onNodeWithContentDescription("$decemberDay，支出¥123.45").assertIsSelected()
+        compose.onNodeWithText("12月1日 共1笔消费").assertExists()
+
+        monthCard.performTouchInput { swipeLeft() }
+        compose.onNodeWithText("2026.01").assertIsDisplayed()
+        compose.onNodeWithContentDescription("$januaryDay，支出¥0.00").assertIsSelected()
+        compose.onNodeWithText("1月14日 共0笔消费").assertExists()
     }
 
     @Test fun spendingButtonOpensTheCalendarSheetForTheSelectedPeriod() {
