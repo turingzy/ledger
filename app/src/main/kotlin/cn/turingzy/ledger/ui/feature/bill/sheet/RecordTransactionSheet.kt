@@ -669,7 +669,7 @@ private fun RecordCompactNoteRow(
             }
         }
         SummaryCardIconButton(
-            MaterialSymbols.ExpandContent, stringResource(R.string.ui_expand_note), onExpand,
+            MaterialSymbols.ExpandAll, stringResource(R.string.ui_expand_note), onExpand,
             modifier = Modifier.size(24.dp), enabled = enabled, iconSize = LedgerStyle.icons.inline,
             containerColor = controlBackground, contentColor = colors.onSurface, showPressFeedback = false,
         )
@@ -723,7 +723,7 @@ private fun RecordExpandedNoteSheet(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 SummaryCardIconButton(
-                    MaterialSymbols.CollapseContent,
+                    MaterialSymbols.Close,
                     stringResource(R.string.ui_collapse_note),
                     onClick = {
                         focusManager.clearFocus()
