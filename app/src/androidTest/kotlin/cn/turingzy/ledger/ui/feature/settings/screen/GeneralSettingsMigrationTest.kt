@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.ui.component.input.GeneralPreferencesForm
+import cn.turingzy.ledger.ui.component.input.LockedReportingCurrency
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import cn.turingzy.ledger.model.settings.AppPreferences
+import cn.turingzy.ledger.model.settings.GeneralOptions
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import org.junit.Assert.assertEquals
@@ -48,6 +50,20 @@ class GeneralSettingsMigrationTest {
         compose.onNodeWithContentDescription("语言").assertIsNotEnabled()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.runOnIdle { assertEquals(1, backs) }
+    }
+
+    @Test fun copyTimeInfoOpensAndClosesWithoutChangingThePreference() {
+        var changed: AppPreferences? = null
+        compose.setContent { Content(onPreferencesChange = { changed = it }) }
+        val info = compose.onNodeWithContentDescription("复制账单的时间")
+        info.performScrollTo().performClick()
+
+        val explanation = compose.onNodeWithText("开启时，新账单使用点击确认复制时的时间。关闭时，新账单使用原账单的时间。")
+        explanation.assertIsDisplayed()
+        compose.onNodeWithText("确定").performClick()
+        explanation.assertDoesNotExist()
+        compose.onNodeWithContentDescription("复制账单时使用当前时间").assertIsOff()
+        compose.runOnIdle { assertEquals(null, changed) }
     }
 
     @Test fun firstUseConfirmsLanguageThemeAndCurrencyTogether() {
@@ -125,7 +141,7 @@ class GeneralSettingsMigrationTest {
         compose.setContent { LedgerTheme {
             edgeY = with(LocalDensity.current) { 24.dp.roundToPx() }
             Box(Modifier.background(MaterialTheme.colorScheme.background).testTag("preferenceCard")) {
-                GeneralPreferencesForm(AppPreferences(primaryCurrency = "CNY"), {})
+                GeneralPreferencesForm(AppPreferences(primaryCurrency = "CNY"), {}) { LockedReportingCurrency("CNY") }
             }
         } }
         val card = compose.onNodeWithTag("preferenceCard")
@@ -148,8 +164,10 @@ class GeneralSettingsMigrationTest {
         onBack: () -> Unit = {},
     ) {
         LedgerTheme {
+            val draft = AppPreferences(primaryCurrency = "CNY")
             GeneralSettingsContent(
-                AppPreferences(primaryCurrency = "CNY"), busy, null, onPreferencesChange, onBack,
+                draft, busy, null, onPreferencesChange, onBack,
+                onOptionsChange = { update -> onPreferencesChange(draft.copy(generalOptions = update(GeneralOptions()))) },
             )
         }
     }

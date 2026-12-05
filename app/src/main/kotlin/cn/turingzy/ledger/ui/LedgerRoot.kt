@@ -27,9 +27,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.settings.AppPreferences
+import cn.turingzy.ledger.model.settings.GeneralOptions
+import cn.turingzy.ledger.model.settings.WalletAccountPreferences
 import cn.turingzy.ledger.ui.component.base.ActionButtonBase
 import cn.turingzy.ledger.ui.component.base.StatusMessageBase
 import cn.turingzy.ledger.ui.component.biz.LocalCurrencyBiz
+import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
+import cn.turingzy.ledger.ui.interaction.DisabledHapticFeedback
+import androidx.compose.ui.platform.LocalHapticFeedback
 import cn.turingzy.ledger.ui.feature.settings.screen.LedgerSetupScreen
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import cn.turingzy.ledger.ui.theme.ThemeWipe
@@ -79,8 +84,13 @@ internal fun LedgerRoot(window: Window, viewModel: AppStateViewModel = hiltViewM
             }
         }
     }
+    val generalOptions = settings.generalOptions ?: GeneralOptions()
     CompositionLocalProvider(LocalContext provides localizedContext, LocalConfiguration provides configuration,
-        LocalCurrencyBiz provides settings.primaryCurrency) {
+        LocalCurrencyBiz provides settings.primaryCurrency,
+        LocalWalletAccountPreferences provides (settings.walletAccounts ?: WalletAccountPreferences()),
+        LocalGeneralOptions provides generalOptions,
+        LocalHapticFeedback provides if (generalOptions.hapticFeedback) LocalHapticFeedback.current else DisabledHapticFeedback,
+    ) {
         key(preferences != null) {
             ThemeWipe(dark) { topDark, bottomDark ->
                 SideEffect {

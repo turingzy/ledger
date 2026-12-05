@@ -48,7 +48,8 @@ internal fun RecordCreateSheet(
     RecordTransactionSheet(
         sheetState = sheetState,
         categories = categories,
-        accounts = accounts,
+        accounts = accounts.orEmpty(),
+        accountsLoading = accounts == null,
         initialTransactionTime = initialTime,
         onDismissRequest = {
             viewModel.resetSaveState()

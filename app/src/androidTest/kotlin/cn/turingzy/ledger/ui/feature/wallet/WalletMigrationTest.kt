@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,6 +12,8 @@ import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.account.BankCardDetails
 import cn.turingzy.ledger.model.account.AccountWithTemplate
+import cn.turingzy.ledger.model.settings.WalletAccountPreferences
+import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
 import cn.turingzy.ledger.ui.feature.wallet.component.WalletAccountInfo
 import cn.turingzy.ledger.ui.interaction.LocalUiInteractionClock
 import cn.turingzy.ledger.ui.theme.LedgerTheme
@@ -36,6 +39,25 @@ class WalletMigrationTest {
         compose.onNodeWithText("账户详情").assertDoesNotExist()
         compose.onNodeWithContentDescription("账户名称").assert(hasSetTextAction())
         compose.runOnIdle { assertEquals(listOf(account), selections) }
+    }
+
+    @Test fun swappingTwoAccountsShowsTheNewFirstCardAndItsDetails() {
+        val other = account.copy(id = 43L, name = "第二个账户")
+        val wallet = state.copy(accounts = state.accounts + AccountWithTemplate(other))
+        val preferences = mutableStateOf(WalletAccountPreferences(order = listOf(account.id, other.id)))
+        val selections = mutableListOf<Account>()
+        compose.setContent {
+            CompositionLocalProvider(LocalWalletAccountPreferences provides preferences.value) {
+                LedgerTheme { WalletContent(wallet, {}, { selections += it }) }
+            }
+        }
+        compose.onNodeWithContentDescription(account.name).performClick()
+
+        compose.runOnIdle { preferences.value = preferences.value.copy(order = listOf(other.id, account.id)) }
+
+        compose.onNodeWithContentDescription(other.name).performClick()
+        compose.onNodeWithText(other.name).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(account, other), selections) }
     }
 
     @Test fun emptyDeckShowsPlaceholderAndAddIsDebounced() {

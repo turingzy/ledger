@@ -24,19 +24,19 @@ import cn.turingzy.ledger.ui.component.MaterialSymbols
 /**
  * 通用偏好设置表单卡片。
  *
- * 共用语言和主题选择，常规设置默认显示已固定的汇总币种。
+ * 共用语言和主题选择，调用方提供本组的最后一行。
  *
  * @param value 当前偏好设置配置 [AppPreferences]。
  * @param onChange 偏好设置变更时的回调。
  * @param enabled 是否允许用户交互，默认为 true。
- * @param currencyField 初始化可提供可选的汇总币种行。
+ * @param lastRow 追加的设置行，如首次设置的汇总币种或外观的收支配色。
  */
 @Composable
 internal fun GeneralPreferencesForm(
     value: AppPreferences,
     onChange: (AppPreferences) -> Unit,
     enabled: Boolean = true,
-    currencyField: @Composable () -> Unit = { LockedReportingCurrency(value.primaryCurrency) },
+    lastRow: @Composable () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val language = when (value.language) {
@@ -69,13 +69,13 @@ internal fun GeneralPreferencesForm(
             onSelect = { onChange(value.copy(theme = it)) },
         )
         ListRowDividerBase()
-        currencyField()
+        lastRow()
     }
 }
 
 /** 设置页通过小锁标明汇总币种为只读。 */
 @Composable
-private fun LockedReportingCurrency(currency: String) {
+internal fun LockedReportingCurrency(currency: String) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = LedgerStyle.dimensions.rowMinHeight)
             .padding(horizontal = LedgerStyle.spacing.rowHorizontal)

@@ -6,6 +6,7 @@ import cn.turingzy.ledger.data.repository.account.AccountRepository
 import cn.turingzy.ledger.data.repository.currency.ExchangeRateRepository
 import cn.turingzy.ledger.data.repository.settings.AppPreferencesRepository
 import cn.turingzy.ledger.model.settings.AppPreferences
+import cn.turingzy.ledger.model.settings.GeneralOptions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
@@ -66,6 +67,12 @@ class AppStateViewModel @Inject constructor(
         persist(showBusy = !themeOnly) { preferencesRepository.save(value) }
     }
 
+    /** 即时保存独立选项，让快速连续修改可以依次写入。 */
+    internal fun updateGeneralOptions(update: (GeneralOptions) -> GeneralOptions) {
+        _message.value = null
+        viewModelScope.launch { reportSaveFailure { preferencesRepository.updateGeneralOptions(update) } }
+    }
+
     private fun persist(showBusy: Boolean = true, action: suspend () -> Unit) {
         if (saving) return
         saving = true
@@ -73,16 +80,23 @@ class AppStateViewModel @Inject constructor(
         _message.value = null
         viewModelScope.launch {
             try {
-                action()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Timber.e(error, "Unable to save ledger preferences")
-                _message.value = error.message ?: "操作失败，请重试"
+                reportSaveFailure(action)
             } finally {
                 saving = false
                 _busy.value = false
             }
+        }
+    }
+
+    /** 使用原有消息区反馈写入错误，保留协程取消。 */
+    private suspend fun reportSaveFailure(action: suspend () -> Unit) {
+        try {
+            action()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Timber.e(error, "Unable to save ledger preferences")
+            _message.value = error.message ?: "操作失败，请重试"
         }
     }
 

@@ -32,7 +32,7 @@ import cn.turingzy.ledger.ui.component.base.CardBase
 import cn.turingzy.ledger.ui.component.base.BaseAlertDialog
 import cn.turingzy.ledger.ui.component.base.DividerBase
 import cn.turingzy.ledger.ui.component.base.IconButtonBase
-import cn.turingzy.ledger.ui.component.card.summary.SummaryCardIconButton
+import cn.turingzy.ledger.ui.feature.settings.component.SettingsInfoButton
 import cn.turingzy.ledger.ui.component.card.summary.TopBarIconButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageAddButton
@@ -68,7 +68,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalFocusManager
@@ -233,7 +232,6 @@ internal fun ParseRuleEditor(
     var draft by remember { mutableStateOf(initialDraft) }
     var pendingAmountColumn by rememberSaveable { mutableStateOf("") }
     var pendingNoteColumn by rememberSaveable { mutableStateOf("") }
-    var showMappingInfo by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
@@ -303,17 +301,9 @@ internal fun ParseRuleEditor(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.ui_column_mapping), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                SummaryCardIconButton(
-                    imageVector = MaterialSymbols.Info,
-                    contentDescription = stringResource(R.string.bill_rule_mapping_info_title),
-                    onClick = {
-                        focusManager.clearFocus()
-                        showMappingInfo = true
-                    },
-                    modifier = Modifier.size(LedgerStyle.icons.default),
-                    containerColor = Color.Transparent,
-                    contentColor = LedgerStyle.colors.textSecondary,
-                    iconSize = LedgerStyle.icons.small,
+                SettingsInfoButton(
+                    title = stringResource(R.string.bill_rule_mapping_info_title),
+                    message = stringResource(R.string.bill_rule_mapping_info_body),
                 )
             }
             RuleFieldGroup {
@@ -367,14 +357,6 @@ internal fun ParseRuleEditor(
             Text(stringResource(R.string.bill_rule_default_category_hint), style = MaterialTheme.typography.bodySmall, color = LedgerStyle.colors.textSupporting)
         }
     }
-    if (showMappingInfo) BaseAlertDialog(
-        onDismissRequest = { showMappingInfo = false },
-        onConfirm = { showMappingInfo = false },
-        confirmLabel = stringResource(R.string.ui_ok),
-        showCancel = false,
-        title = { Text(stringResource(R.string.bill_rule_mapping_info_title)) },
-        text = { Text(stringResource(R.string.bill_rule_mapping_info_body)) },
-    )
     if (showDeleteConfirmation && onDelete != null) BaseAlertDialog(
         onDismissRequest = { showDeleteConfirmation = false },
         onConfirm = {

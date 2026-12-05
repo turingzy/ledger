@@ -324,11 +324,14 @@ internal fun BillDeleteDialog(count: Int, onDismiss: () -> Unit, onConfirm: () -
 
 /** 确认复制交易并提示相关账户余额将更新。 */
 @Composable
-internal fun BillCopyDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun BillCopyDialog(useCurrentTime: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     BaseAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.bill_copy_transaction)) },
-        text = { Text(stringResource(R.string.bill_copy_transaction_message)) },
+        text = {
+            val message = if (useCurrentTime) R.string.bill_copy_transaction_current_time_message else R.string.bill_copy_transaction_message
+            Text(stringResource(message))
+        },
         onConfirm = onConfirm,
         confirmLabel = stringResource(R.string.bill_copy_action),
     )

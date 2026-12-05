@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.navigation.LedgerNavHost
 import cn.turingzy.ledger.navigation.TopLevelDestination
+import cn.turingzy.ledger.navigation.orderedTopLevelDestinations
 import cn.turingzy.ledger.ui.component.card.summary.LocalSummaryAmountsObscured
 import cn.turingzy.ledger.ui.component.navigation.LedgerBottomBar
 import cn.turingzy.ledger.ui.interaction.LocalSystemClickFeedback
@@ -50,6 +51,8 @@ fun LedgerApp(
     modifier: Modifier = Modifier,
 ) {
     val systemClickFeedback = rememberSystemClickFeedback()
+    val navigationOrder = LocalGeneralOptions.current.navigationOrder
+    val destinations = remember(navigationOrder) { orderedTopLevelDestinations(navigationOrder) }
     var currentTopLevelDestination by rememberSaveable { mutableStateOf(TopLevelDestination.BILL) }
     var bottomNavigationLayout by rememberSaveable { mutableStateOf(BottomNavigationLayout.Tabs) }
 
@@ -107,7 +110,7 @@ fun LedgerApp(
                         visible = !billSelectionActive,
                         layout = bottomNavigationLayout,
                         onLayoutChange = { bottomNavigationLayout = it },
-                        destinations = TopLevelDestination.entries,
+                        destinations = destinations,
                         currentDestination = currentTopLevelDestination,
                         onNavigateToDestination = { currentTopLevelDestination = it },
                         onRecord = { showGlobalRecordSheet = true },

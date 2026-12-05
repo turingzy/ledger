@@ -1,5 +1,7 @@
 package cn.turingzy.ledger.ui.feature.analytics
 
+import cn.turingzy.ledger.model.settings.AnalyticsChartPreferences
+
 import cn.turingzy.ledger.ui.feature.analytics.component.AnalyticsChartInteractionHost
 import cn.turingzy.ledger.ui.feature.analytics.component.AnalyticsDashboardCards
 import cn.turingzy.ledger.ui.feature.analytics.calculation.analyticsDisplayRange
@@ -73,9 +75,11 @@ fun AnalyticsScreen(
     modifier: Modifier = Modifier,
     viewModel: AnalyticsViewModel = hiltViewModel(),
     dashboardViewModel: AnalyticsDashboardViewModel = hiltViewModel(),
+    chartPreferencesViewModel: AnalyticsChartPreferencesViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val dashboard by dashboardViewModel.uiState.collectAsStateWithLifecycle()
+    val chartPreferences by chartPreferencesViewModel.preferences.collectAsStateWithLifecycle()
     val selectedPeriod by viewModel.selectedPeriod.collectAsStateWithLifecycle()
     val billViewModel: BillViewModel = hiltViewModel()
     var calendarMonth by rememberSaveable { mutableStateOf<String?>(null) }
@@ -89,6 +93,7 @@ fun AnalyticsScreen(
             onCategoryTypeChange = viewModel::setCategoryType,
             modifier = modifier,
             dashboard = dashboard,
+            chartPreferences = chartPreferences,
             selectedPeriod = selectedPeriod,
             onOpenCalendar = { calendarMonth = YearMonth.from(it).toString() },
         )
@@ -113,6 +118,7 @@ fun AnalyticsScreen(
  * @param onSelectPeriod 选中特定周期起始日期的回调。
  * @param onSelectRange 自定义区间选中的回调（起始日期与结束日期）。
  * @param dashboard 看板数据状态。
+ * @param chartPreferences 图表顺序与显示偏好。
  * @param onCategoryTypeChange 收支类别类型切换回调（支出/收入）。
  * @param onOpenCalendar 打开消费日历回调。
  * @param selectedPeriod 首批数据就绪前显示的周期选择。
@@ -126,6 +132,7 @@ internal fun AnalyticsContent(
     onSelectPeriod: (LocalDate) -> Unit = {},
     onSelectRange: (LocalDate, LocalDate) -> Unit = { _, _ -> },
     dashboard: AnalyticsDashboardState = AnalyticsDashboardState(),
+    chartPreferences: AnalyticsChartPreferences? = AnalyticsChartPreferences(),
     onCategoryTypeChange: (cn.turingzy.ledger.model.category.CategoryType) -> Unit = {},
     onOpenCalendar: (LocalDate) -> Unit = {},
     selectedPeriod: AnalyticsPeriod? = null,
@@ -212,7 +219,7 @@ internal fun AnalyticsContent(
                                 PeriodNavigationArrow(true, { onNavigatePeriod(1) })
                             }
                         }
-                        AnalyticsDashboardCards(state, dashboard, onCategoryTypeChange)
+                        chartPreferences?.let { AnalyticsDashboardCards(state, dashboard, onCategoryTypeChange, it) }
                     }
                 }
             }

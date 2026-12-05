@@ -121,13 +121,14 @@ data class SemanticColors(
  * 根据 Material 3 [ColorScheme] 构造对应的业务语义颜色 [SemanticColors]。
  *
  * @param scheme Material 3 配色方案
+ * @param swapIncomeExpense 用户是否交换交易类型配色
  * @return 组装后的业务语义色彩对象
  */
-fun semanticColors(scheme: ColorScheme): SemanticColors {
+fun semanticColors(scheme: ColorScheme, swapIncomeExpense: Boolean = false): SemanticColors {
     val lightSurface = scheme.surface.luminance() > 0.5f
     return SemanticColors(
-        expense = scheme.error,
-        income = scheme.tertiary,
+        expense = if (swapIncomeExpense) scheme.tertiary else scheme.error,
+        income = if (swapIncomeExpense) scheme.error else scheme.tertiary,
         transfer = IosYellow,
         onExpense = scheme.onPrimary,
         onIncome = scheme.onPrimary,

@@ -57,14 +57,14 @@ import kotlin.math.roundToInt
 @Composable
 internal fun MonthlyCashflowCard(days: Map<LocalDate, AnalyticsDay>, month: YearMonth, modifier: Modifier = Modifier, transactions: List<AnalyticsTransaction> = emptyList()) {
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
-    val colors = MaterialTheme.colorScheme
+    val colors = LedgerStyle.colors
     DashboardCard(
         title = textResources.getString(cn.turingzy.ledger.R.string.ui_monthly_cash_flow),
         modifier = modifier,
         headerActions = {
-            CashflowLegend(textResources.getString(cn.turingzy.ledger.R.string.ui_expense), colors.error)
-            CashflowLegend(textResources.getString(cn.turingzy.ledger.R.string.ui_income), colors.tertiary)
-            CashflowLegend(textResources.getString(cn.turingzy.ledger.R.string.ui_balance), colors.primary, line = true)
+            CashflowLegend(textResources.getString(cn.turingzy.ledger.R.string.ui_expense), colors.expense)
+            CashflowLegend(textResources.getString(cn.turingzy.ledger.R.string.ui_income), colors.income)
+            CashflowLegend(textResources.getString(cn.turingzy.ledger.R.string.ui_balance), colors.balance, line = true)
         },
     ) {
         MonthlyCashflow(days, month, transactions)
@@ -108,6 +108,7 @@ private fun MonthlyCashflow(days: Map<LocalDate, AnalyticsDay>, month: YearMonth
     var showDetails by remember(month) { mutableStateOf(false) }
     val focus = months.map { item -> animateFloatAsState(if (selectedMonth == null || selectedMonth == item.month) 1f else 0.22f, label = "month focus").value }
     val colors = MaterialTheme.colorScheme
+    val flowColors = LedgerStyle.colors
     val selected = months.firstOrNull { it.month == selectedMonth }
     if (selected != null && showDetails) {
         AnalyticsTransactionSheet("${selected.month.year}年${selected.month.monthValue}月账单",
@@ -169,7 +170,7 @@ private fun MonthlyCashflow(days: Map<LocalDate, AnalyticsDay>, month: YearMonth
                     val points = months.mapIndexed { index, item ->
                         val x = width * (index + 0.5f)
                         val barWidth = width * 0.23f
-                        listOf(item.income to colors.tertiary.copy(alpha = 0.4f), item.expense to colors.error.copy(alpha = 0.85f)).forEachIndexed { bar, (amount, color) ->
+                        listOf(item.income to flowColors.income.copy(alpha = 0.4f), item.expense to flowColors.expense.copy(alpha = 0.85f)).forEachIndexed { bar, (amount, color) ->
                             drawRoundRect(color.copy(alpha = color.alpha * focus[index]), Offset(x + (bar - 1) * barWidth, barY(amount)),
                                 Size(barWidth, (plotBottom - barY(amount)).coerceAtLeast(0f)), CornerRadius(2.dp.toPx()))
                         }

@@ -7,6 +7,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
+import cn.turingzy.ledger.ui.LocalGeneralOptions
 
 /**
  * 应用全局设计系统样式总入口对象。
@@ -18,7 +19,8 @@ object AppStyle {
     val colors: SemanticColors
         @Composable get() {
             val scheme = MaterialTheme.colorScheme
-            return remember(scheme) { semanticColors(scheme) }
+            val swapped = LocalGeneralOptions.current.swapIncomeExpenseColors
+            return remember(scheme, swapped) { semanticColors(scheme, swapped) }
         }
 
     /** 应用排版规范 */

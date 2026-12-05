@@ -13,6 +13,9 @@ import java.util.Locale
  * @property primaryCurrency 汇总币种代码，符合 ISO 4217
  * @property reportingCurrencyConfirmed 本地账本是否已固定汇总币种，此状态由 DataStore 读取
  * @property reportingCurrencySuggestion 首次确认时预选的币种，缺少地区时可以为空
+ * @property analyticsCharts 统计图表偏好，旧备份缺少此字段时保留本地设置
+ * @property walletAccounts 绑定当前账本账户 ID 的钱包偏好
+ * @property generalOptions 常规显示和交互偏好，空值表示旧备份尚无这些设置
  */
 @kotlinx.serialization.Serializable
 data class AppPreferences(
@@ -21,6 +24,9 @@ data class AppPreferences(
     val primaryCurrency: String = defaultPrimaryCurrency(),
     @kotlinx.serialization.Transient val reportingCurrencyConfirmed: Boolean = false,
     @kotlinx.serialization.Transient val reportingCurrencySuggestion: String? = null,
+    val analyticsCharts: AnalyticsChartPreferences? = null,
+    val walletAccounts: WalletAccountPreferences? = null,
+    val generalOptions: GeneralOptions? = null,
 )
 
 /**

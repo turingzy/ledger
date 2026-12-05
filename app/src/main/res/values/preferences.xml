@@ -1,5 +1,6 @@
 <resources>
-  <string name="basic_preferences">基础</string>
+  <string name="general_appearance">外观</string>
+  <string name="general_personalization">个性化</string>
   <string name="general_settings">常规</string>
   <string name="preference_language">语言</string>
   <string name="follow_system">跟随系统</string>

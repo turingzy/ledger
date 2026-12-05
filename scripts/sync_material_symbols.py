@@ -1,4 +1,4 @@
-"""Sync official Material Symbols Rounded vectors into the shared Kotlin icon set."""
+"""Sync official Material Symbols Rounded vectors. FontTools exports non-default weights."""
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import json
@@ -18,7 +18,7 @@ symbols = {
 'LocalHospital':'local_hospital', 'Menu':'menu', 'MoreHoriz':'more_horiz', 'NorthEast':'north_east', 'Palette':'palette', 'Payments':'payments',
 'Schedule':'schedule', 'Restaurant':'restaurant', 'Search':'search', 'ShoppingBag':'shopping_bag', 'SportsEsports':'sports_esports',
 'SwapHoriz':'swap_horiz', 'AccountBalance':'account_balance',
-'Undo':'undo',
+'Undo':'undo', 'Reorder':'reorder',
 'Memory':'memory', 'Contactless':'contactless', 'ShieldPerson':'shield_person',
 'Visibility':'visibility', 'VisibilityOff':'visibility_off',
 'TrendingUp':'trending_up', 'TrendingDown':'trending_down',
@@ -40,8 +40,33 @@ symbols = {
 ROOT = Path(__file__).resolve().parents[1]
 cache = Path(tempfile.gettempdir()) / 'ledger-material-symbols'
 cache.mkdir(exist_ok=True)
+
+
+def reorder_thin_path():
+    """Instantiate the official Reorder glyph at weight 100 on the same 960-unit SVG grid."""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.ttLib import TTFont
+
+    url = ('https://raw.githubusercontent.com/google/material-design-icons/master/variablefont/'
+           'MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf')
+    target = cache / 'MaterialSymbolsRounded.ttf'
+    if not target.exists():
+        with urllib.request.urlopen(url, timeout=40) as response:
+            target.write_bytes(response.read())
+    with TTFont(target) as font:
+        assert font['head'].unitsPerEm == 960
+        glyphs = font.getGlyphSet(location={'FILL': 0, 'GRAD': 0, 'opsz': 24, 'wght': 100})
+        pen = SVGPathPen(glyphs, ntos=lambda value: f'{value:.3f}'.rstrip('0').rstrip('.'))
+        glyphs[font.getBestCmap()[0xE8FE]].draw(TransformPen(pen, (1, 0, 0, -1, 0, 0)))
+    return url, pen.getCommands()
+
+
 def fetch(item):
     name, slug=item
+    if name == 'Reorder':
+        url, path = reorder_thin_path()
+        return name, {'symbol': slug, 'source': url, 'paths': [path], 'mirrored': False}
     filename=slug+('_fill1' if name.endswith('Filled') else '')+'_24px.svg'
     url=f'https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/{slug}/materialsymbolsrounded/{filename}'
     target=cache/(name+'.svg')
@@ -77,11 +102,11 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
 // Generated from Google Material Symbols Rounded by scripts/sync_material_symbols.py.
-// Weight 400, grade 0, optical size 24. Apache-2.0; see assets/licenses/material-symbols.txt.
+// Weight 400 (Reorder: 100), grade 0, optical size 24. Apache-2.0; see assets/licenses/material-symbols.txt.
 /**
  * 共享的 Material Symbols Rounded 矢量图标集合。
  *
- * 集中管理应用内统一使用的 Google 官方 Material Symbols 图标资源（规格为 Weight 400、Grade 0、Optical Size 24dp）。
+ * 集中管理应用内统一使用的 Google 官方 Material Symbols 图标资源，使用 Grade 0、Optical Size 24。
  * 所有图标均通过 [lazy] 委托按需延迟加载解析为 [ImageVector]。
  */
 internal object MaterialSymbols {

@@ -1,5 +1,7 @@
 package cn.turingzy.ledger.ui.feature.bill
 
+import cn.turingzy.ledger.ui.LocalGeneralOptions
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -184,7 +186,7 @@ internal fun BillTransactionActions(
     val selectedPicker = picker
     if (selectedPicker != null) {
         val details = selectedIds.mapNotNull(transactions::get)
-        val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+        val accounts = viewModel.accounts.collectAsStateWithLifecycle().value.orEmpty()
         val categories by viewModel.categories.collectAsStateWithLifecycle()
         val options = remember(details, accounts, categories) { billBatchOptions(details, accounts, categories) }
         selectedPicker.Sheet(
@@ -213,9 +215,14 @@ internal fun BillTransactionActions(
         )
     }
     copyId?.let(transactions::get)?.transaction?.let { source ->
+        val useCurrentTime = LocalGeneralOptions.current.copyWithCurrentTime
         BillCopyDialog(
+            useCurrentTime = useCurrentTime,
             onDismiss = { copyId = null },
-            onConfirm = { runAction { viewModel.copyTransaction(source) } },
+            onConfirm = {
+                val copyTime = if (useCurrentTime) System.currentTimeMillis() else source.transactionTime
+                runAction { viewModel.copyTransaction(source, copyTime) }
+            },
         )
     }
 }

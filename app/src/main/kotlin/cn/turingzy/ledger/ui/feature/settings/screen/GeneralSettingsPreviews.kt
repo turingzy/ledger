@@ -13,7 +13,7 @@ private fun GeneralSettingsPreview() {
     LedgerTheme {
         GeneralSettingsContent(
             draft = AppPreferences(primaryCurrency = "CNY"), busy = false, message = null,
-            onPreferencesChange = {}, onBack = {},
+            onPreferencesChange = {}, onBack = {}, onOptionsChange = {},
         )
     }
 }

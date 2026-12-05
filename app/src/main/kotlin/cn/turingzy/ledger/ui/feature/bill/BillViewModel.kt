@@ -95,12 +95,12 @@ class BillViewModel @Inject constructor(
             initialValue = emptyList(),
         )
 
-    /** 当前所有账户列表（带模板外观）的状态流。 */
-    val accounts: StateFlow<List<AccountWithTemplate>> = accountRepository.getAccountsStream()
+    /** 当前账户列表，首批数据返回前保留空状态以区别没有有效账户。 */
+    val accounts: StateFlow<List<AccountWithTemplate>?> = accountRepository.getAccountsStream()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = emptyList(),
+            initialValue = null,
         )
 
     private val _saveState = MutableStateFlow(TransactionSaveState())
@@ -279,9 +279,9 @@ class BillViewModel @Inject constructor(
         }
     }
 
-    /** 以新记录保存原交易的时间、金额及历史估值，由仓库原子更新账户余额。 */
-    internal suspend fun copyTransaction(source: Transaction) {
-        transactionRepository.createTransaction(source.copy(id = 0L, importKey = null))
+    /** 复制金额及历史估值，按确认时选择的时间保存，并原子更新账户余额。 */
+    internal suspend fun copyTransaction(source: Transaction, transactionTime: Long = source.transactionTime) {
+        transactionRepository.createTransaction(source.copy(id = 0L, importKey = null, transactionTime = transactionTime))
     }
 
     /**

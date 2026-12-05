@@ -7,11 +7,11 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
 // Generated from Google Material Symbols Rounded by scripts/sync_material_symbols.py.
-// Weight 400, grade 0, optical size 24. Apache-2.0; see assets/licenses/material-symbols.txt.
+// Weight 400 (Reorder: 100), grade 0, optical size 24. Apache-2.0; see assets/licenses/material-symbols.txt.
 /**
  * 共享的 Material Symbols Rounded 矢量图标集合。
  *
- * 集中管理应用内统一使用的 Google 官方 Material Symbols 图标资源（规格为 Weight 400、Grade 0、Optical Size 24dp）。
+ * 集中管理应用内统一使用的 Google 官方 Material Symbols 图标资源，使用 Grade 0、Optical Size 24。
  * 所有图标均通过 [lazy] 委托按需延迟加载解析为 [ImageVector]。
  */
 internal object MaterialSymbols {
@@ -309,6 +309,10 @@ internal object MaterialSymbols {
 
     val Redeem: ImageVector by lazy {
         symbol("Redeem", "M160-280v80h640v-80H160Zm0-440h88q-5-9-6.5-19t-1.5-21q0-50 35-85t85-35q30 0 55.5 15.5T460-826l20 26 20-26q18-24 44-39t56-15q50 0 85 35t35 85q0 11-1.5 21t-6.5 19h88q33 0 56.5 23.5T880-640v440q0 33-23.5 56.5T800-120H160q-33 0-56.5-23.5T80-200v-440q0-33 23.5-56.5T160-720Zm0 320h640v-240H596l60 82q10 14 8 29.5T648-503q-14 10-29.5 7.5T593-511L480-664 367-511q-10 13-25.5 15.5T312-503q-14-10-16.5-25.5T303-558l59-82H160v240Zm200-320q17 0 28.5-11.5T400-760q0-17-11.5-28.5T360-800q-17 0-28.5 11.5T320-760q0 17 11.5 28.5T360-720Zm240 0q17 0 28.5-11.5T640-760q0-17-11.5-28.5T600-800q-17 0-28.5 11.5T560-760q0 17 11.5 28.5T600-720Z")
+    }
+
+    val Reorder: ImageVector by lazy {
+        symbol("Reorder", "M186 -252Q180.05 -252 176.025 -256.035Q172 -260.07 172 -266.035Q172 -272 176.025 -276Q180.05 -280 186 -280H774Q779.95 -280 783.975 -275.965Q788 -271.93 788 -265.965Q788 -260 783.975 -256Q779.95 -252 774 -252ZM186 -395Q180.05 -395 176.025 -399.035Q172 -403.07 172 -409.035Q172 -415 176.025 -419Q180.05 -423 186 -423H774Q779.95 -423 783.975 -418.965Q788 -414.93 788 -408.965Q788 -403 783.975 -399Q779.95 -395 774 -395ZM186 -537Q180.05 -537 176.025 -541.035Q172 -545.07 172 -551.035Q172 -557 176.025 -561Q180.05 -565 186 -565H774Q779.95 -565 783.975 -560.965Q788 -556.93 788 -550.965Q788 -545 783.975 -541Q779.95 -537 774 -537ZM186 -680Q180.05 -680 176.025 -684.035Q172 -688.07 172 -694.035Q172 -700 176.025 -704Q180.05 -708 186 -708H774Q779.95 -708 783.975 -703.965Q788 -699.93 788 -693.965Q788 -688 783.975 -684Q779.95 -680 774 -680Z")
     }
 
     val Restaurant: ImageVector by lazy {

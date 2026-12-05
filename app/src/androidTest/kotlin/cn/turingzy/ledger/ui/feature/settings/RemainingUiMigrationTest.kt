@@ -7,6 +7,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import cn.turingzy.ledger.model.settings.AppPreferences
 import cn.turingzy.ledger.ui.component.input.GeneralPreferencesForm
+import cn.turingzy.ledger.ui.component.input.LockedReportingCurrency
 import cn.turingzy.ledger.ui.interaction.LocalUiInteractionClock
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import org.junit.Assert.assertEquals
@@ -17,7 +18,11 @@ class RemainingUiMigrationTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun preferencesIndicatorTracksExpandedAndCollapsedState() {
-        compose.setContent { LedgerTheme { GeneralPreferencesForm(AppPreferences(primaryCurrency = "CNY"), {}) } }
+        compose.setContent {
+            LedgerTheme {
+                GeneralPreferencesForm(AppPreferences(primaryCurrency = "CNY"), {}) { LockedReportingCurrency("CNY") }
+            }
+        }
         compose.onNodeWithContentDescription("语言").assert(hasStateDescription("已折叠")).performClick()
         compose.onNodeWithContentDescription("语言").assert(hasStateDescription("已展开"))
         compose.onNode(hasText("English") and hasAnyAncestor(hasTestTag("dropdownOptions"))).performClick()

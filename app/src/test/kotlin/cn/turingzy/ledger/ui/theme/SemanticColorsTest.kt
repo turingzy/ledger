@@ -28,6 +28,15 @@ class SemanticColorsTest {
     }
 
     @Test
+    fun swappingIncomeAndExpensesPreservesTransferAndDestructiveColors() {
+        val scheme = lightColorScheme(error = IosRed, tertiary = IosGreen)
+        val normal = semanticColors(scheme)
+        val swapped = semanticColors(scheme, swapIncomeExpense = true)
+
+        assertEquals(normal.copy(expense = normal.income, income = normal.expense), swapped)
+    }
+
+    @Test
     fun chartInfoBackgroundKeepsLightAndDarkSurfaceSeparation() {
         val light = lightColorScheme(surface = Color.White, surfaceVariant = SurfaceVariantLight)
         val dark = darkColorScheme(surface = SurfaceDark, surfaceVariant = SurfaceVariantDark)

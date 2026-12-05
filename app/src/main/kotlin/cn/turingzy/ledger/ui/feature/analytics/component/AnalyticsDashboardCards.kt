@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.category.CategoryType
+import cn.turingzy.ledger.model.settings.AnalyticsChart
+import cn.turingzy.ledger.model.settings.AnalyticsChartPreferences
 import cn.turingzy.ledger.ui.component.base.CardBase
 import cn.turingzy.ledger.ui.component.base.LoadingSkeletonBlock
 import cn.turingzy.ledger.ui.component.base.rememberShowLoadingSkeleton
@@ -45,39 +47,58 @@ internal const val AnalyticsChartGridIntervals = 8
  * @param state 当前周期的统计分析状态。
  * @param dashboard 全局统计看板数据状态。
  * @param onCategoryTypeChange 分类收支类型变更回调。
+ * @param preferences 图表的显示状态和顺序。
  */
 @Composable
 internal fun AnalyticsDashboardCards(
     state: AnalyticsUiState.Success?,
     dashboard: AnalyticsDashboardState,
     onCategoryTypeChange: (CategoryType) -> Unit,
+    preferences: AnalyticsChartPreferences,
 ) {
+    val visibleCharts = preferences.order.filterNot { it in preferences.hidden }
+    if (visibleCharts.isEmpty()) return
     val dashboardReady = !dashboard.loading && state?.currency == dashboard.currency
     val showSkeleton = rememberShowLoadingSkeleton(state == null || !dashboardReady)
     if (state?.amountsAvailable == false || (dashboardReady && !dashboard.amountsAvailable)) {
         MissingExchangeRateNoticeBiz()
         return
     }
+    val firstDashboardChart = visibleCharts.firstOrNull {
+        it == AnalyticsChart.CUMULATIVE_EXPENSES || it == AnalyticsChart.MONTHLY_CASHFLOW
+    }
+    val today = LocalDate.now()
     Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.sectionGap)) {
-        if (state != null && (state.comparison != null || dashboardReady)) {
-            AnalyticsStatisticsCard(state, if (dashboardReady) dashboard.days else emptyMap())
-        } else if (showSkeleton) {
-            AnalyticsOverviewSkeleton()
-        }
-        if (state != null) AnalyticsCategoryShareCard(state, onCategoryTypeChange)
-        if (state != null && dashboardReady) {
-            val today = LocalDate.now()
-            DashboardCard(stringResource(R.string.ui_cumulative_expenses)) {
-                ExpensePace(dashboard.days, state.timeScope, state.periodStart, state.periodEnd, today)
+        visibleCharts.forEach { chart ->
+            key(chart) {
+                when (chart) {
+                    AnalyticsChart.OVERVIEW -> if (state != null && (state.comparison != null || dashboardReady)) {
+                        AnalyticsStatisticsCard(state, if (dashboardReady) dashboard.days else emptyMap())
+                    } else if (showSkeleton) {
+                        AnalyticsOverviewSkeleton()
+                    }
+                    AnalyticsChart.CATEGORY_BREAKDOWN -> if (state != null) {
+                        AnalyticsCategoryShareCard(state, onCategoryTypeChange)
+                    }
+                    AnalyticsChart.CUMULATIVE_EXPENSES -> if (state != null && dashboardReady) {
+                        DashboardCard(stringResource(R.string.ui_cumulative_expenses)) {
+                            ExpensePace(dashboard.days, state.timeScope, state.periodStart, state.periodEnd, today)
+                        }
+                    } else if (showSkeleton && chart == firstDashboardChart) {
+                        AnalyticsChartSkeleton()
+                    }
+                    AnalyticsChart.MONTHLY_CASHFLOW -> if (state != null && dashboardReady) {
+                        MonthlyCashflowCard(
+                            dashboard.days,
+                            YearMonth.from(minOf(state.periodEnd, today)),
+                            modifier = Modifier.testTag("analyticsMonthlyCashflowCard"),
+                            transactions = dashboard.transactions,
+                        )
+                    } else if (showSkeleton && chart == firstDashboardChart) {
+                        AnalyticsChartSkeleton()
+                    }
+                }
             }
-            MonthlyCashflowCard(
-                dashboard.days,
-                YearMonth.from(minOf(state.periodEnd, today)),
-                modifier = Modifier.testTag("analyticsMonthlyCashflowCard"),
-                transactions = dashboard.transactions,
-            )
-        } else if (showSkeleton) {
-            AnalyticsChartSkeleton()
         }
     }
 }

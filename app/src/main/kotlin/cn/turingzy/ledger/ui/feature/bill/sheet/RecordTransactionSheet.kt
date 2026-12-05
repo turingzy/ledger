@@ -8,6 +8,7 @@ import cn.turingzy.ledger.ui.component.base.SurfaceBase
 import cn.turingzy.ledger.ui.component.base.StatusMessageBase
 import cn.turingzy.ledger.ui.component.base.ModalBottomSheetBase
 import cn.turingzy.ledger.ui.component.base.rememberSheetDismiss
+import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.foundation.LocalIndication
@@ -158,6 +159,7 @@ private val RecordControlLight = Color(0xFFECECEE)
  * @param error 错误提示文案。
  * @param sheetHeight 抽屉整体高度。
  * @param onLoadExchangeRate 跨币种汇率异步加载方法。
+ * @param accountsLoading 是否仍在等待首批账户，期间暂缓使用优先账户的新账单保存。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -179,6 +181,7 @@ fun RecordTransactionSheet(
     sheetHeight: Dp = 520.dp,
     dismissAfterSave: Boolean = false,
     onLoadExchangeRate: suspend (String, String, Long) -> String? = { _, _, _ -> null },
+    accountsLoading: Boolean = false,
 ) {
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     val fixedHeight = remember { sheetHeight }
@@ -194,7 +197,11 @@ fun RecordTransactionSheet(
     }
     var noteMode by rememberSaveable(initialTransaction?.id) { mutableStateOf(RecordNoteMode.INLINE) }
     var type by rememberSaveable(initialTransaction?.id) { mutableStateOf(initialTransaction?.type ?: TransactionType.EXPENSE) }
-    var accountId by rememberSaveable(initialTransaction?.id) { mutableLongStateOf(initialTransaction?.accountId ?: 0L) }
+    var explicitAccountId by rememberSaveable(initialTransaction?.id) {
+        mutableStateOf(initialTransaction?.let { it.accountId ?: 0L })
+    }
+    val accountPreferences = LocalWalletAccountPreferences.current
+    val accountId = explicitAccountId ?: accountPreferences.preferredAccount(type, accounts) ?: 0L
     var destinationId by rememberSaveable(initialTransaction?.id) { mutableLongStateOf(initialTransaction?.toAccountId ?: 0L) }
     var categoryId by rememberSaveable(initialTransaction?.id) { mutableLongStateOf(initialTransaction?.categoryId ?: 0L) }
     var transactionTime by rememberSaveable(initialTransaction?.id, initialTransactionTime) {
@@ -261,7 +268,8 @@ fun RecordTransactionSheet(
     val primaryAmount = amountOverride?.amount ?: historicalAmount ?: enteredAmount?.takeIf { it > 0L }?.let { amount ->
         primaryRate?.let { rate -> runCatching { convertCents(amount, rate) }.getOrNull() }
     }
-    val canSave = canEdit && transaction != null && (!needsConversion || primaryAmount != null)
+    val waitingForPreferredAccount = accountsLoading && explicitAccountId == null && accountPreferences.preferredAccountId(type) != null
+    val canSave = canEdit && !waitingForPreferredAccount && transaction != null && (!needsConversion || primaryAmount != null)
 
     fun openPanel(target: RecordPanel) {
         if (!canEdit) return
@@ -334,7 +342,7 @@ fun RecordTransactionSheet(
             onAccountClick = { openPanel(RecordPanel.ACCOUNT) },
             onDestinationClick = { openPanel(RecordPanel.DESTINATION) },
             onTimeClick = { openPanel(RecordPanel.DATE_TIME) },
-            onSwapAccounts = { if (canEdit) { val previous = accountId; accountId = destinationId; destinationId = previous } },
+            onSwapAccounts = { if (canEdit) { explicitAccountId = destinationId; destinationId = accountId } },
             onConfirm = {
                 if (hasCalculation) {
                     if (canEvaluate) expression = evaluatedExpression
@@ -352,14 +360,14 @@ fun RecordTransactionSheet(
         val destination = panel == RecordPanel.DESTINATION
         RecordAccountSheet(
             title = if (destination) textResources.getString(cn.turingzy.ledger.R.string.ui_select_destination_account) else if (type == TransactionType.TRANSFER) textResources.getString(cn.turingzy.ledger.R.string.ui_select_source_account) else textResources.getString(cn.turingzy.ledger.R.string.ui_select_account),
-            accounts = accounts.filter { !it.account.isDeleted && (!destination || it.account.id != accountId) },
+            accounts = accountPreferences.sort(accounts).filter { !it.account.isDeleted && (!destination || it.account.id != accountId) },
             selectedId = if (destination) destinationId else accountId,
             transactionType = type,
             height = fixedHeight * 0.65f,
             onDismiss = { panel = RecordPanel.ENTRY },
             onSelect = { id ->
                 if (destination) destinationId = id else {
-                    accountId = id
+                    explicitAccountId = id
                     val selectedCurrency = accounts.firstOrNull { it.account.id == id }?.account?.currency
                     if (destinationId == id || accounts.firstOrNull { it.account.id == destinationId }?.account?.currency != selectedCurrency) destinationId = 0L
                 }

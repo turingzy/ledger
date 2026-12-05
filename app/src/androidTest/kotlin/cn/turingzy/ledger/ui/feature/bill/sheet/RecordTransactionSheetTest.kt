@@ -35,8 +35,10 @@ import cn.turingzy.ledger.model.category.CategoryType
 import cn.turingzy.ledger.model.category.CategoryWithIcon
 import cn.turingzy.ledger.model.category.Icon
 import cn.turingzy.ledger.model.currency.CurrencyAmountOverride
+import cn.turingzy.ledger.model.settings.WalletAccountPreferences
 import cn.turingzy.ledger.model.transaction.Transaction
 import cn.turingzy.ledger.model.transaction.TransactionType
+import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
 import cn.turingzy.ledger.ui.interaction.LocalSystemClickFeedback
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -101,6 +103,29 @@ class RecordTransactionSheetTest {
         compose.onNodeWithText("工资").assertIsSelected()
         compose.onNodeWithText("支出").performClick()
         compose.onNodeWithText("分类0").assertIsSelected()
+    }
+
+    @Test
+    fun newRecordUsesPreferredAccountAndShowsTheWalletOrderInThePicker() {
+        var saved: Transaction? = null
+        showSheet(walletPreferences = WalletAccountPreferences(
+            order = listOf(2, 1), expenseAccountId = 2, incomeAccountId = 1,
+        )) { saved = it }
+        compose.onNodeWithText("储蓄账户").assertIsDisplayed()
+        compose.onNodeWithText("收入").performClick()
+        compose.onNodeWithText("测试账户").assertIsDisplayed()
+        compose.onNodeWithContentDescription("选择账户").performClick()
+
+        val picker = hasAnyAncestor(hasTestTag("recordAccountDrawer"))
+        val savings = compose.onNode(hasText("储蓄账户") and picker)
+        val other = compose.onNode(hasText("测试账户") and picker)
+        assertTrue(savings.getUnclippedBoundsInRoot().top < other.getUnclippedBoundsInRoot().top)
+        savings.performClick()
+        compose.onNodeWithText("支出").performClick()
+        compose.onNodeWithText("收入").performClick()
+        compose.onNodeWithTag("keypad_5").performClick()
+        compose.onNodeWithText("保存").performClick()
+        compose.runOnIdle { assertEquals(2L, saved?.accountId) }
     }
 
     @Test
@@ -464,10 +489,14 @@ class RecordTransactionSheetTest {
         initialTransactionTime: Long? = null,
         onClickFeedback: (() -> Unit)? = null,
         onDismiss: () -> Unit = {},
+        walletPreferences: WalletAccountPreferences = WalletAccountPreferences(),
         onSave: (Transaction) -> Unit,
     ) {
         compose.setContent {
-            CompositionLocalProvider(LocalSystemClickFeedback provides onClickFeedback) {
+            CompositionLocalProvider(
+                LocalSystemClickFeedback provides onClickFeedback,
+                LocalWalletAccountPreferences provides walletPreferences,
+            ) {
                 MaterialTheme {
                     RecordTransactionSheet(
                         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

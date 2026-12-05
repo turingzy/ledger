@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import cn.turingzy.ledger.ui.LocalGeneralOptions
 
 /**
  * UI 交互类型枚举。
@@ -59,10 +60,11 @@ fun <T> rememberUiEvent(
     val currentEvent = rememberUpdatedState(onEvent)
     val currentKind = rememberUpdatedState(kind)
     val currentHaptic = rememberUpdatedState(LocalHapticFeedback.current)
+    val hapticsEnabled = rememberUpdatedState(LocalGeneralOptions.current.hapticFeedback)
     return remember(gate) {
         { value ->
             if (gate.tryAccept()) {
-                if (currentKind.value == UiInteractionKind.Selection) {
+                if (currentKind.value == UiInteractionKind.Selection && hapticsEnabled.value) {
                     currentHaptic.value.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 }
                 currentEvent.value(value)

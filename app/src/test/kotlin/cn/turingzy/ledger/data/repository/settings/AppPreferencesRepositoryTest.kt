@@ -4,7 +4,11 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import cn.turingzy.ledger.model.settings.AnalyticsChart
+import cn.turingzy.ledger.model.settings.AnalyticsChartPreferences
 import cn.turingzy.ledger.model.settings.AppPreferences
+import cn.turingzy.ledger.model.settings.GeneralOptions
+import cn.turingzy.ledger.model.settings.WalletAccountPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -65,6 +69,67 @@ class AppPreferencesRepositoryTest {
         val initial = repository.preferences.first()
         assertFalse(initial.reportingCurrencyConfirmed)
         assertNull(initial.reportingCurrencySuggestion)
+    }
+
+    @Test fun chartOrderSurvivesVisibilityChangesAndOlderSettingsRestores() = runTest {
+        val repository = AppPreferencesRepository(store(backgroundScope)) { "CNY" }
+        val chart = AnalyticsChart.MONTHLY_CASHFLOW
+        val order = listOf(chart) + (AnalyticsChart.entries - chart)
+        val initial = repository.preferences.first()
+        assertEquals(AnalyticsChartPreferences(), initial.analyticsCharts)
+
+        repository.updateAnalyticsCharts { it.copy(order = order) }
+        repository.updateAnalyticsCharts { it.copy(hidden = setOf(chart)) }
+        repository.save(initial.copy(theme = "dark"))
+        repository.restore(AppPreferences(language = "en"), walletAccounts = null)
+
+        val saved = repository.preferences.first()
+        assertEquals(AnalyticsChartPreferences(order, setOf(chart)), saved.analyticsCharts)
+        repository.updateAnalyticsCharts { it.copy(hidden = emptySet()) }
+        assertEquals(AnalyticsChartPreferences(order), repository.preferences.first().analyticsCharts)
+
+        repository.restore(saved, walletAccounts = null)
+        assertEquals(saved.analyticsCharts, repository.preferences.first().analyticsCharts)
+    }
+
+    @Test fun walletOrderAndPreferredAccountsAreSavedIndependently() = runTest {
+        val repository = AppPreferencesRepository(store(backgroundScope)) { "CNY" }
+        val order = listOf(2L, 1L)
+        val wallet = WalletAccountPreferences(order, expenseAccountId = 2, incomeAccountId = 1)
+        assertEquals(WalletAccountPreferences(), repository.preferences.first().walletAccounts)
+
+        repository.updateWalletAccounts { it.copy(order = order) }
+        repository.updateWalletAccounts { it.copy(expenseAccountId = 2) }
+        repository.updateWalletAccounts { it.copy(incomeAccountId = 1) }
+        repository.restore(AppPreferences(language = "en"), walletAccounts = null)
+        assertEquals(wallet, repository.preferences.first().walletAccounts)
+
+        repository.updateWalletAccounts { it.copy(expenseAccountId = null) }
+        assertEquals(wallet.copy(expenseAccountId = null), repository.preferences.first().walletAccounts)
+        repository.restore(null, walletAccounts = WalletAccountPreferences())
+        assertEquals(WalletAccountPreferences(), repository.preferences.first().walletAccounts)
+        repository.restore(AppPreferences(), walletAccounts = wallet)
+        assertEquals(wallet, repository.preferences.first().walletAccounts)
+    }
+
+    @Test fun generalOptionsAreSavedIndependentlyAndRestoredWithSettings() = runTest {
+        val repository = AppPreferencesRepository(store(backgroundScope)) { "CNY" }
+        assertEquals(GeneralOptions(), repository.preferences.first().generalOptions)
+
+        val order = listOf("WALLET", "SETTINGS", "BILL", "ANALYTICS")
+        repository.updateGeneralOptions { it.copy(swapIncomeExpenseColors = true) }
+        repository.updateGeneralOptions { it.copy(hapticFeedback = false) }
+        repository.updateGeneralOptions { it.copy(copyWithCurrentTime = true) }
+        repository.updateGeneralOptions { it.copy(navigationOrder = order) }
+        val saved = repository.preferences.first()
+        val expected = GeneralOptions(true, false, true, order)
+        assertEquals(expected, saved.generalOptions)
+
+        repository.restore(AppPreferences(language = "en"), walletAccounts = null)
+        assertEquals(expected, repository.preferences.first().generalOptions)
+        repository.updateGeneralOptions { GeneralOptions() }
+        repository.restore(saved, walletAccounts = null)
+        assertEquals(expected, repository.preferences.first().generalOptions)
     }
 
     @Test fun historicalCurrencyIsOnlyRetainedForAnAlreadyConfirmedLedger() = runTest {

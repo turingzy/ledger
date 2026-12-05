@@ -81,3 +81,9 @@ enum class TopLevelDestination(
         route = Route.Settings,
     ),
 }
+
+/** 应用已保存的入口顺序，忽略旧入口并把新增入口追加在末尾。 */
+internal fun orderedTopLevelDestinations(order: List<String>): List<TopLevelDestination> {
+    val destinations = TopLevelDestination.entries.associateBy { it.name }
+    return (order.mapNotNull(destinations::get) + TopLevelDestination.entries).distinct()
+}

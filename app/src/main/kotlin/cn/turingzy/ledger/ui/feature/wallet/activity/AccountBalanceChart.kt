@@ -81,7 +81,6 @@ private fun AccountBalancePlot(
     currency: String,
     yearly: Boolean,
 ) {
-    val colors = LedgerStyle.colors
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -162,7 +161,7 @@ private fun AccountBalancePlot(
                     Offset(xAt(index), bottom - (bottom - top) * ratio)
                 } }
                 val line = smoothChartPath(positions)
-                val green = colors.income
+                val green = scheme.tertiary
                 if (positions.size > 1) {
                     val fill = Path().apply {
                         addPath(line)

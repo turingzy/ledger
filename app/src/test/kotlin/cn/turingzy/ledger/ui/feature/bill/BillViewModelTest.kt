@@ -211,6 +211,13 @@ class BillViewModelTest {
         coVerify(exactly = 1) {
             transactionRepository.createTransaction(source.copy(id = 0L, importKey = null))
         }
+
+        val confirmedTime = 1_750_000_000_000L
+        viewModel.copyTransaction(source, transactionTime = confirmedTime)
+
+        coVerify(exactly = 1) {
+            transactionRepository.createTransaction(source.copy(id = 0L, importKey = null, transactionTime = confirmedTime))
+        }
     }
 
     @Test

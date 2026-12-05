@@ -84,7 +84,7 @@ internal fun BillSearchScreen(
     } else null
     val suggestions = if (!searching) viewModel.searchSuggestions.collectAsStateWithLifecycle(emptyList()).value
         else emptyList()
-    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
+    val accounts = viewModel.accounts.collectAsStateWithLifecycle().value.orEmpty()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }

@@ -1,17 +1,21 @@
 package cn.turingzy.ledger.ui.feature.settings
 
+import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.feature.settings.screen.AboutScreen
+import cn.turingzy.ledger.ui.feature.settings.screen.AnalyticsSettingsScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.BillTransferScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.CardTemplateManagementScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.GeneralSettingsScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.OpenSourceLibrariesScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.ParseRulesScreen
+import cn.turingzy.ledger.ui.feature.settings.screen.WalletSettingsScreen
 import cn.turingzy.ledger.ui.component.base.BaseAlertDialog
 import cn.turingzy.ledger.ui.component.base.ScrollTitleContainerBase
 import androidx.compose.foundation.lazy.rememberLazyListState
 import cn.turingzy.ledger.ui.component.MaterialSymbols
 import cn.turingzy.ledger.navigation.SettingsDestination
 import cn.turingzy.ledger.navigation.SettingsNavigation
+import cn.turingzy.ledger.navigation.TopLevelDestination
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import cn.turingzy.ledger.ui.AppStateViewModel
+import cn.turingzy.ledger.ui.feature.analytics.AnalyticsChartPreferencesViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
@@ -60,6 +65,8 @@ fun SettingsScreen(
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val appStateViewModel: AppStateViewModel = hiltViewModel()
+    val chartPreferencesViewModel: AnalyticsChartPreferencesViewModel = hiltViewModel()
+    val walletSettingsViewModel: WalletSettingsViewModel = hiltViewModel()
 
     val parseRulePreviews = (uiState as? SettingsUiState.Success)?.rules.orEmpty()
     val message = (uiState as? SettingsUiState.Success)?.message
@@ -78,12 +85,20 @@ fun SettingsScreen(
             SettingsDestination.ROOT -> SettingsContent(
                 uiState = uiState,
                 onGeneralSettingsClick = { navigate(SettingsDestination.GENERAL) },
+                onAnalyticsSettingsClick = { navigate(SettingsDestination.ANALYTICS) },
+                onWalletSettingsClick = { navigate(SettingsDestination.WALLET) },
                 onParseRulesClick = { navigate(SettingsDestination.PARSE_RULES) },
                 onCardManagementClick = { navigate(SettingsDestination.CARDS) },
                 onBillTransferClick = { navigate(SettingsDestination.BILL_TRANSFER) },
                 onAboutClick = { navigate(SettingsDestination.ABOUT) },
             )
             SettingsDestination.GENERAL -> GeneralSettingsScreen(onBack = back, viewModel = appStateViewModel)
+            SettingsDestination.ANALYTICS -> AnalyticsSettingsScreen(onBack = back, viewModel = chartPreferencesViewModel)
+            SettingsDestination.WALLET -> WalletSettingsScreen(
+                accounts = (uiState as? SettingsUiState.Success)?.accounts,
+                onBack = back,
+                viewModel = walletSettingsViewModel,
+            )
             SettingsDestination.PARSE_RULES -> ParseRulesScreen(
                 categories = (uiState as? SettingsUiState.Success)?.categories.orEmpty(),
                 rules = parseRulePreviews,
@@ -127,6 +142,8 @@ fun SettingsScreen(
  * @param onAboutClick 点击关于页面入口的回调
  * @param modifier 修饰符
  * @param onGeneralSettingsClick 点击通用设置入口的回调
+ * @param onAnalyticsSettingsClick 点击图表排序和显示入口的回调
+ * @param onWalletSettingsClick 点击钱包设置入口的回调
  */
 @Composable
 fun SettingsContent(
@@ -137,6 +154,8 @@ fun SettingsContent(
     onAboutClick: () -> Unit,
     modifier: Modifier = Modifier,
     onGeneralSettingsClick: () -> Unit = {},
+    onAnalyticsSettingsClick: () -> Unit = {},
+    onWalletSettingsClick: () -> Unit = {},
 ) {
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     PageFrameBase(modifier) {
@@ -172,33 +191,23 @@ fun SettingsContent(
                                 )
 
                                 SettingsGroup {
-                                    SettingsRowItem(
-                                        icon = MaterialSymbols.Tune,
-                                        iconColor = MaterialTheme.colorScheme.primary,
-                                        title = androidx.compose.ui.res.stringResource(cn.turingzy.ledger.R.string.general_settings),
-                                        onClick = onGeneralSettingsClick,
-                                    )
-                                    ListRowDividerBase(startInset = LedgerStyle.dimensions.settingsDividerInset)
-                                    SettingsRowItem(
-                                        icon = MaterialSymbols.DashboardCustomize,
-                                        iconColor = MaterialTheme.colorScheme.primary,
-                                        title = textResources.getString(cn.turingzy.ledger.R.string.ui_card_designs),
-                                        onClick = onCardManagementClick,
-                                    )
-                                    ListRowDividerBase(startInset = LedgerStyle.dimensions.settingsDividerInset)
-                                    SettingsRowItem(
-                                        icon = MaterialSymbols.Code,
-                                        iconColor = MaterialTheme.colorScheme.secondary,
-                                        title = textResources.getString(cn.turingzy.ledger.R.string.ui_import_rules),
-                                        onClick = onParseRulesClick,
-                                    )
-                                    ListRowDividerBase(startInset = LedgerStyle.dimensions.settingsDividerInset)
-                                    SettingsRowItem(
-                                        icon = MaterialSymbols.ImportExport,
-                                        iconColor = MaterialTheme.colorScheme.tertiary,
-                                        title = textResources.getString(cn.turingzy.ledger.R.string.ui_import_and_export),
-                                        onClick = onBillTransferClick,
-                                    )
+                                    val entries = listOf(
+                                        SettingsEntry(MaterialSymbols.Tune, textResources.getString(R.string.general_settings), onGeneralSettingsClick),
+                                        SettingsEntry(MaterialSymbols.Leaderboard, textResources.getString(R.string.analytics_settings), onAnalyticsSettingsClick),
+                                        SettingsEntry(TopLevelDestination.WALLET.icon, textResources.getString(R.string.wallet_settings), onWalletSettingsClick),
+                                        SettingsEntry(MaterialSymbols.DashboardCustomize, textResources.getString(R.string.ui_card_designs), onCardManagementClick),
+                                        SettingsEntry(MaterialSymbols.Code, textResources.getString(R.string.ui_import_rules), onParseRulesClick),
+                                        SettingsEntry(MaterialSymbols.ImportExport, textResources.getString(R.string.ui_import_and_export), onBillTransferClick),
+                                    ).sortedBy { it.title.length }
+                                    entries.forEachIndexed { index, entry ->
+                                        if (index > 0) ListRowDividerBase(startInset = LedgerStyle.dimensions.settingsDividerInset)
+                                        SettingsRowItem(
+                                            icon = entry.icon,
+                                            iconColor = MaterialTheme.colorScheme.primary,
+                                            title = entry.title,
+                                            onClick = entry.onClick,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -220,6 +229,9 @@ fun SettingsContent(
     }
 }
 
+/** 主分组入口保留已解析的标题，便于按当前语言的标题长度排序。 */
+private data class SettingsEntry(val icon: ImageVector, val title: String, val onClick: () -> Unit)
+
 /**
  * 设置项分组卡片容器。
  *
@@ -228,8 +240,12 @@ fun SettingsContent(
  * @param content 卡片内承载的列表项内容
  */
 @Composable
-private fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     CardBase(
+        modifier = modifier,
         contentPadding = PaddingValues(LedgerStyle.spacing.none),
         contentSpacing = LedgerStyle.spacing.none,
         content = content,

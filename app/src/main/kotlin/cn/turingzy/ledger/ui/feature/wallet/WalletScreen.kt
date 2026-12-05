@@ -1,5 +1,7 @@
 package cn.turingzy.ledger.ui.feature.wallet
 
+import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
+
 import android.net.Uri
 import cn.turingzy.ledger.ui.feature.wallet.component.SwipeableBankCardDeck
 import cn.turingzy.ledger.ui.feature.wallet.component.WalletAccountInfo
@@ -169,9 +171,8 @@ fun WalletContent(
     val bottomBarPadding = LocalBottomBarContentPadding.current
     val summary = uiState as? WalletUiState.Success
     val showSkeleton = rememberShowLoadingSkeleton(summary == null)
-    var selectedAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val selectedIndex = accounts.orEmpty().indexOfFirst { it.account.id == selectedAccountId }.coerceAtLeast(0)
-    val selectedAccount = accounts?.getOrNull(selectedIndex)
+    val accountPreferences = LocalWalletAccountPreferences.current
+    val orderedAccounts = remember(accounts, accountPreferences.order) { accounts?.let(accountPreferences::sort) }
     val listState = rememberLazyListState()
     PageFrameBase(modifier, windowInsets = windowInsets) {
         ScrollTitleContainerBase(
@@ -220,23 +221,29 @@ fun WalletContent(
                         }
                     }
                 }
-                if (accounts != null) item(key = "accounts_section") {
-                    Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium)) {
-                        WalletSectionHeading(
-                            title = stringResource(R.string.ui_account),
-                            position = if (accounts.size > 1) {
-                                stringResource(R.string.wallet_account_position, selectedIndex + 1, accounts.size)
-                            } else null,
-                        )
-                        SwipeableBankCardDeck(
-                            accounts = accounts,
-                            templates = templates,
-                            selectedAccountId = selectedAccountId,
-                            onSelectedAccountChange = { selectedAccountId = it },
-                            onOpenAccount = onOpenAccount,
-                        )
-                        if (selectedAccount != null) key(selectedAccount.account.id) {
-                            WalletAccountInfo(selectedAccount, templates, onUpdateAccount, onDeleteAccount, onCreateCardFace)
+                if (orderedAccounts != null) item(key = "accounts_section") {
+                    // 循环卡组保留当前卡片时，调换两张卡的位置可能看不出变化。改排序后从首张卡开始。
+                    key(accountPreferences.order) {
+                        var selectedAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
+                        val selectedIndex = orderedAccounts.indexOfFirst { it.account.id == selectedAccountId }.coerceAtLeast(0)
+                        val selectedAccount = orderedAccounts.getOrNull(selectedIndex)
+                        Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium)) {
+                            WalletSectionHeading(
+                                title = stringResource(R.string.ui_account),
+                                position = if (orderedAccounts.size > 1) {
+                                    stringResource(R.string.wallet_account_position, selectedIndex + 1, orderedAccounts.size)
+                                } else null,
+                            )
+                            SwipeableBankCardDeck(
+                                accounts = orderedAccounts,
+                                templates = templates,
+                                selectedAccountId = selectedAccountId,
+                                onSelectedAccountChange = { selectedAccountId = it },
+                                onOpenAccount = onOpenAccount,
+                            )
+                            if (selectedAccount != null) key(selectedAccount.account.id) {
+                                WalletAccountInfo(selectedAccount, templates, onUpdateAccount, onDeleteAccount, onCreateCardFace)
+                            }
                         }
                     }
                 }

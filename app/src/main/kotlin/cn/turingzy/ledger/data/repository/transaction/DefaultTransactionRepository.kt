@@ -55,7 +55,7 @@ class DefaultTransactionRepository @Inject constructor(
      * 将数据库查询到的关联交易数据流与用户主币种及汇率变动结合，进行实时估值换算。
      */
     private fun valued(rows: Flow<List<cn.turingzy.ledger.data.database.entity.PopulatedTransaction>>, currency: String? = null): Flow<List<TransactionDetail>> =
-        combine(rows, preferences.preferences, rates.changes) { entries, settings, _ -> entries to (currency ?: settings.primaryCurrency) }
+        combine(rows, preferences.primaryCurrency, rates.changes) { entries, primary, _ -> entries to (currency ?: primary) }
             .map { (entries, primary) -> valuation.transactions(entries.map { it.asExternalModel() }, primary) }.flowOn(ioDispatcher)
 
     /**
@@ -123,9 +123,9 @@ class DefaultTransactionRepository @Inject constructor(
      * @param currency 汇总目标币种（可选）
      */
     override fun getAmountSum(type: TransactionType, startTime: Long, endTime: Long, currency: String?): Flow<Long> =
-        combine(getTransactionsBetween(startTime, endTime, currency), preferences.preferences) { entries, settings ->
+        combine(getTransactionsBetween(startTime, endTime, currency), preferences.primaryCurrency) { entries, primary ->
             entries.filter { it.transaction.type == type }.fold(0L) { total, entry ->
-                Math.addExact(total, checkNotNull(entry.primaryAmount(currency ?: settings.primaryCurrency)) { "缺少汇率" })
+                Math.addExact(total, checkNotNull(entry.primaryAmount(currency ?: primary)) { "缺少汇率" })
             }
         }
 
@@ -137,9 +137,9 @@ class DefaultTransactionRepository @Inject constructor(
      * @param endTime 截止时间戳（毫秒）
      */
     override fun getCategoryAmountSum(categoryId: Long, startTime: Long, endTime: Long): Flow<Long> =
-        combine(getTransactionsBetween(startTime, endTime), preferences.preferences) { entries, settings ->
+        combine(getTransactionsBetween(startTime, endTime), preferences.primaryCurrency) { entries, primary ->
             entries.filter { it.transaction.categoryId == categoryId }.fold(0L) { total, entry ->
-                Math.addExact(total, checkNotNull(entry.primaryAmount(settings.primaryCurrency)) { "缺少汇率" })
+                Math.addExact(total, checkNotNull(entry.primaryAmount(primary)) { "缺少汇率" })
             }
         }
 

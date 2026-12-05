@@ -1,6 +1,7 @@
 package cn.turingzy.ledger.ui.feature.settings.component
 
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Column
@@ -53,8 +54,8 @@ internal fun settingsPageContentPadding(): PaddingValues = PaddingValues(
  * 为设置子页面内容添加垂直滚动能力并应用标准的页面内容内边距。
  */
 @Composable
-internal fun Modifier.settingsPageScroll(): Modifier =
-    verticalScroll(rememberScrollState()).padding(settingsPageContentPadding())
+internal fun Modifier.settingsPageScroll(scrollState: ScrollState = rememberScrollState()): Modifier =
+    verticalScroll(scrollState).padding(settingsPageContentPadding())
 
 /**
  * 设置子页面的通用脚手架组件。

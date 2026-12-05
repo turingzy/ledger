@@ -65,9 +65,10 @@ internal fun ExpensePace(days: Map<LocalDate, AnalyticsDay>, scope: AnalyticsTim
     var selectedIndex by remember(data) { mutableStateOf<Int?>(null) }
     val currencySymbol = currencySymbolBiz(LocalCurrencyBiz.current)
     val colors = MaterialTheme.colorScheme
+    val expenseColor = LedgerStyle.colors.expense
     val measurer = rememberTextMeasurer()
     val labelStyle = TextStyle(fontSize = LedgerStyle.typography.chartLabel.fontSize, lineHeight = 12.sp, color = colors.onSurfaceVariant)
-    val description = "累计支出对比，$start 至 $end，红色实线为本期，黑色虚线为上期"
+    val description = androidx.compose.ui.res.stringResource(cn.turingzy.ledger.R.string.analytics_expense_pace_description, start.toString(), end.toString())
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val canvasWidth = with(density) { maxWidth.toPx() }
@@ -127,18 +128,18 @@ internal fun ExpensePace(days: Map<LocalDate, AnalyticsDay>, scope: AnalyticsTim
                         lineTo(actual.first().x, bottom)
                         close()
                     }
-                    drawPath(shade, Brush.verticalGradient(listOf(colors.error.copy(alpha = 0.08f), colors.error.copy(alpha = 0.025f))))
+                    drawPath(shade, Brush.verticalGradient(listOf(expenseColor.copy(alpha = 0.08f), expenseColor.copy(alpha = 0.025f))))
                 }
                 val comparisonColor = colors.onSurface.copy(alpha = 0.65f)
                 val dashed = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx())))
                 drawPath(smoothChartPath(previous), comparisonColor, style = dashed)
                 if (previous.size == 1) drawCircle(comparisonColor, AnalyticsChartNodeRadius.toPx(), previous.first())
-                drawPath(smoothChartPath(actual), colors.error, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
-                if (actual.size == 1) drawCircle(colors.error, AnalyticsChartNodeRadius.toPx(), actual.first())
+                drawPath(smoothChartPath(actual), expenseColor, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+                if (actual.size == 1) drawCircle(expenseColor, AnalyticsChartNodeRadius.toPx(), actual.first())
                 selectedIndex?.let { index ->
                     val currentPoint = point(index, data.current[index])
                     drawLine(colors.onSurface.copy(alpha = 0.6f), Offset(currentPoint.x, top), Offset(currentPoint.x, bottom), 1.dp.toPx())
-                    drawCircle(colors.error, AnalyticsChartNodeRadius.toPx(), currentPoint)
+                    drawCircle(expenseColor, AnalyticsChartNodeRadius.toPx(), currentPoint)
                     drawCircle(comparisonColor, AnalyticsChartNodeRadius.toPx(), point(index, data.previous[index]))
                 }
                 // Keep the last tick visible and omit labels that collide at this width or font scale.

@@ -45,7 +45,7 @@ class DefaultAccountRepository @Inject constructor(
      * 获取所有账户及其关联卡片模板的流，并结合当前主币种和汇率计算基准金额。
      */
     override fun getAccountsStream(includeCardDetails: Boolean): Flow<List<AccountWithTemplate>> =
-        combine(accountDao.getPopulatedAccounts(), preferences.preferences, rates.changes) { entries, settings, _ -> entries to settings.primaryCurrency }
+        combine(accountDao.getPopulatedAccounts(), preferences.primaryCurrency, rates.changes) { entries, primary, _ -> entries to primary }
             .map { (entries, primary) ->
                 valuation.accounts(entries.map { entry ->
                     val model = entry.asExternalModel()

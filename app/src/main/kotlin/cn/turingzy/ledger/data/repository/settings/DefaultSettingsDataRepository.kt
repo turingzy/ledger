@@ -29,6 +29,7 @@ import cn.turingzy.ledger.data.database.mapper.asEntity
 import cn.turingzy.ledger.data.database.mapper.asExternalModel
 import cn.turingzy.ledger.di.Dispatcher
 import cn.turingzy.ledger.di.LedgerDispatchers
+import cn.turingzy.ledger.model.settings.WalletAccountPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.math.BigDecimal
@@ -278,7 +279,8 @@ class DefaultSettingsDataRepository @Inject constructor(
         val packed = snapshot.copy(
             bills = snapshot.bills?.copy(templates = snapshot.bills.templates.map(::pack)),
             settings = snapshot.settings?.copy(templates = snapshot.settings.templates.map(::pack), appearances = appearanceData,
-                preferences = preferences.preferences.first(), rates = database.exchangeRateDao().rows().map { BackupExchangeRate(it.date, it.currency, it.perUsd, it.manual, it.updatedAtMillis) }),
+                preferences = preferences.preferences.first().let { it.copy(walletAccounts = it.walletAccounts.takeIf { snapshot.bills != null }) },
+                rates = database.exchangeRateDao().rows().map { BackupExchangeRate(it.date, it.currency, it.perUsd, it.manual, it.updatedAtMillis) }),
         )
         LedgerBackupValidator.validate(packed)
         val bytes = json.encodeToString(packed).toByteArray(Charsets.UTF_8)
@@ -363,7 +365,13 @@ class DefaultSettingsDataRepository @Inject constructor(
                 if (settings != null) {
                     database.exchangeRateDao().clear()
                     database.exchangeRateDao().insert(settings.rates.map { cn.turingzy.ledger.data.database.entity.ExchangeRateEntity(it.date, it.currency, it.perUsd, it.manual, it.updatedAtMillis) })
-                    settings.preferences?.let { preferencesChanged = true; preferences.save(it) }
+                }
+                val importedPreferences = settings?.preferences
+                // Account IDs only identify accounts in the ledger included in this backup.
+                val walletAccounts = if (bills != null) importedPreferences?.walletAccounts ?: WalletAccountPreferences() else null
+                if (importedPreferences != null || walletAccounts != null) {
+                    preferencesChanged = true
+                    preferences.restore(importedPreferences, walletAccounts)
                 }
                 settings?.appearances?.forEach { appearance ->
                     appearanceChanged = true
@@ -373,10 +381,10 @@ class DefaultSettingsDataRepository @Inject constructor(
             }
         } catch (error: Exception) {
             if (preferencesChanged) withContext(NonCancellable) {
-                try { preferences.save(previousPreferences) }
+                try { preferences.restore(previousPreferences, previousPreferences.walletAccounts) }
                 catch (rollback: Exception) {
                     if (rollback is kotlinx.coroutines.CancellationException) throw rollback
-                    timber.log.Timber.e(rollback, "Unable to roll back general settings")
+                    timber.log.Timber.e(rollback, "Unable to roll back app preferences")
                     error.addSuppressed(rollback)
                 }
             }
