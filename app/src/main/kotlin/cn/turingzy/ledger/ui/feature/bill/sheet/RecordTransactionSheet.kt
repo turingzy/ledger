@@ -39,6 +39,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import cn.turingzy.ledger.ui.component.input.FormInputBase
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,6 +47,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,12 +57,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -69,6 +75,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error as fieldError
@@ -107,8 +115,15 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.first
 
 private enum class RecordPanel { ENTRY, ACCOUNT, DESTINATION, DATE_TIME }
+
+/** 备注可在行内编辑、整页编辑，或收起后只显示入口。 */
+private enum class RecordNoteMode { INLINE, EXPANDED, COLLAPSED }
+
+private val RecordHeaderHeight = 44.dp
+private val RecordNoteRowHeight = 36.dp
 
 /** Common light backdrop behind the categories, amount card, and keypad. */
 private val RecordSurfaceLight = Color(0xFFF4F4F4)
@@ -172,6 +187,7 @@ fun RecordTransactionSheet(
     }
     var expression by rememberSaveable(initialTransaction?.id) { mutableStateOf(initialTransaction?.amount?.toFormattedAmount().orEmpty()) }
     var note by rememberSaveable(initialTransaction?.id) { mutableStateOf(initialTransaction?.note.orEmpty()) }
+    var noteMode by rememberSaveable(initialTransaction?.id) { mutableStateOf(RecordNoteMode.INLINE) }
     var type by rememberSaveable(initialTransaction?.id) { mutableStateOf(initialTransaction?.type ?: TransactionType.EXPENSE) }
     var accountId by rememberSaveable(initialTransaction?.id) { mutableLongStateOf(initialTransaction?.accountId ?: 0L) }
     var destinationId by rememberSaveable(initialTransaction?.id) { mutableLongStateOf(initialTransaction?.toAccountId ?: 0L) }
@@ -262,6 +278,8 @@ fun RecordTransactionSheet(
                 .semantics { paneTitle = title }.padding(WindowInsets.navigationBars.asPaddingValues()),
             sheetBackground = sheetBackground,
             expression = expression, note = note, type = type, categories = matchingCategories,
+            noteMode = noteMode,
+            onNoteModeChange = { if (canEdit) noteMode = it },
             selectedCategoryId = categoryId,
             currency = sourceCurrency ?: primaryCurrency,
             accountName = accounts.firstOrNull { it.account.id == accountId }?.account?.name,
@@ -357,6 +375,13 @@ fun RecordTransactionSheet(
             onConfirm = { transactionTime = it; panel = RecordPanel.ENTRY },
         )
     }
+    if (noteMode == RecordNoteMode.EXPANDED) {
+        RecordExpandedNoteSheet(
+            note = note, height = fixedHeight, enabled = canEdit,
+            onNoteChange = { if (canEdit) note = it },
+            onDismiss = { noteMode = RecordNoteMode.COLLAPSED },
+        )
+    }
 }
 
 /**
@@ -364,6 +389,8 @@ fun RecordTransactionSheet(
  *
  * @param expression 当前金额表达式输入字符串。
  * @param note 交易备注。
+ * @param noteMode 备注编辑区的显示状态。
+ * @param onNoteModeChange 切换备注编辑区的显示状态。
  * @param type 交易类型（支出、收入、转账）。
  * @param categories 当前类型下匹配的分类列表。
  * @param selectedCategoryId 当前选中的分类 ID。
@@ -398,9 +425,11 @@ fun RecordTransactionSheet(
  * @param sheetBackground 抽屉与键盘区域共用的底色。
  */
 @Composable
-internal fun RecordTransactionContent(
+private fun RecordTransactionContent(
     expression: String,
     note: String,
+    noteMode: RecordNoteMode,
+    onNoteModeChange: (RecordNoteMode) -> Unit,
     type: TransactionType,
     categories: List<CategoryWithIcon>,
     selectedCategoryId: Long,
@@ -442,6 +471,7 @@ internal fun RecordTransactionContent(
     val categoryBackground = if (lightSurface) RecordControlLight else colors.surface.copy(alpha = 0.55f)
     val categoryTextColor = if (lightSurface) colors.onSurfaceVariant else colors.onSurface
     val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
     val expressionScroll = rememberScrollState()
     var footerHeight by remember { mutableStateOf(0.dp) }
@@ -452,9 +482,11 @@ internal fun RecordTransactionContent(
     val footerLift = (keyboardOverlap - keypadHeight - 8.dp).coerceAtLeast(0.dp)
     val selectionColor = LedgerStyle.colors.transaction(type)
     val amountColor = selectionColor
+    val noteControlBackground = if (lightSurface) RecordControlLight else LedgerStyle.colors.overlayFieldBackground
+
     LaunchedEffect(expression) { expressionScroll.animateScrollTo(expressionScroll.maxValue) }
     Column(modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = LedgerStyle.spacing.large), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(RecordHeaderHeight).padding(horizontal = LedgerStyle.spacing.large), contentAlignment = Alignment.Center) {
             SummaryCardIconButton(
                 MaterialSymbols.Close, closeDescription, onDismiss,
                 modifier = Modifier.align(Alignment.CenterStart), enabled = actionsEnabled,
@@ -511,20 +543,13 @@ internal fun RecordTransactionContent(
                                 )
                             }
                             DividerBase()
-                            FormInputBase(
-                                value = note, onValueChange = onNoteChange, enabled = actionsEnabled,
-                                textStyle = TextStyle(fontSize = LedgerStyle.typography.bodySmall.fontSize, lineHeight = 18.sp, color = colors.onSurfaceVariant),
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                                modifier = Modifier.fillMaxWidth().height(36.dp).semantics { contentDescription = textResources.getString(cn.turingzy.ledger.R.string.ui_note) },
-                                decorationBox = { field ->
-                                    Box(Modifier.fillMaxSize().padding(start = 6.dp), contentAlignment = Alignment.CenterStart) {
-                                        if (note.isEmpty()) Text(
-                                            textResources.getString(R.string.ui_add_a_note),
-                                            fontSize = LedgerStyle.typography.bodySmall.fontSize, lineHeight = 18.sp,
-                                            color = LedgerStyle.colors.textSupporting.copy(alpha = if (actionsEnabled) 1f else LedgerStyle.opacity.disabled),
-                                        )
-                                        field()
-                                    }
+                            RecordCompactNoteRow(
+                                note, onNoteChange, noteMode, actionsEnabled, noteControlBackground,
+                                onOpenInline = { onNoteModeChange(RecordNoteMode.INLINE) },
+                                onExpand = {
+                                    focusManager.clearFocus()
+                                    keyboard?.hide()
+                                    onNoteModeChange(RecordNoteMode.EXPANDED)
                                 },
                             )
                         }
@@ -565,6 +590,147 @@ internal fun RecordTransactionContent(
                     )
                 }
             }
+        }
+    }
+}
+
+/** 备注收起后只保留入口，草稿由记账抽屉持有。 */
+@Composable
+private fun RecordCompactNoteRow(
+    note: String,
+    onNoteChange: (String) -> Unit,
+    mode: RecordNoteMode,
+    enabled: Boolean,
+    controlBackground: Color,
+    onOpenInline: () -> Unit,
+    onExpand: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+    var requestInlineFocus by remember { mutableStateOf(false) }
+    val placeholder = stringResource(R.string.ui_add_a_note)
+    val supportingColor = LedgerStyle.colors.textSupporting.copy(alpha = if (enabled) 1f else LedgerStyle.opacity.disabled)
+    val textStyle = LedgerStyle.typography.bodySmall.copy(lineHeight = 18.sp)
+    Row(Modifier.fillMaxWidth().height(RecordNoteRowHeight), verticalAlignment = Alignment.CenterVertically) {
+        if (mode == RecordNoteMode.INLINE) {
+            val noteDescription = stringResource(R.string.ui_note)
+            if (requestInlineFocus) {
+                LaunchedEffect(Unit) {
+                    focusRequester.requestFocus()
+                    requestInlineFocus = false
+                }
+            }
+            FormInputBase(
+                value = note, onValueChange = onNoteChange, enabled = enabled,
+                textStyle = textStyle.copy(color = colors.onSurfaceVariant),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                modifier = Modifier.weight(1f).fillMaxSize().focusRequester(focusRequester)
+                    .semantics { contentDescription = noteDescription },
+                decorationBox = { field ->
+                    Box(Modifier.fillMaxSize().padding(start = 6.dp), contentAlignment = Alignment.CenterStart) {
+                        if (note.isEmpty()) Text(placeholder, color = supportingColor, style = textStyle)
+                        field()
+                    }
+                },
+            )
+        } else {
+            Box(
+                Modifier.weight(1f).fillMaxSize().clickable(enabled = enabled) {
+                    requestInlineFocus = true
+                    onOpenInline()
+                }.padding(start = 6.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(placeholder, color = supportingColor, style = textStyle)
+            }
+        }
+        SummaryCardIconButton(
+            MaterialSymbols.ExpandContent, stringResource(R.string.ui_expand_note), onExpand,
+            modifier = Modifier.size(24.dp), enabled = enabled, iconSize = LedgerStyle.icons.inline,
+            containerColor = controlBackground, contentColor = colors.onSurface, showPressFeedback = false,
+        )
+    }
+}
+
+/** 备注草稿随输入更新，按钮和下拉手势共用抽屉的关闭动画。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RecordExpandedNoteSheet(
+    note: String,
+    height: Dp,
+    onNoteChange: (String) -> Unit,
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val dismiss = rememberSheetDismiss(state, onDismiss)
+    val controlBackground = if (colors.surface.luminance() > 0.5f) RecordControlLight else LedgerStyle.colors.overlayFieldBackground
+    val placeholder = stringResource(R.string.ui_add_a_note)
+    val noteDescription = stringResource(R.string.ui_note)
+    ModalBottomSheetBase(
+        onDismissRequest = dismiss::onHidden,
+        sheetState = state,
+        modifier = Modifier.keepSheetAnchorDuringIme(),
+        containerColor = colors.surface,
+        contentHandlesInsets = true,
+    ) {
+        val focusManager = LocalFocusManager.current
+        val focusRequester = remember { FocusRequester() }
+        val keyboard = LocalSoftwareKeyboardController.current
+        val windowInfo = LocalWindowInfo.current
+        val density = LocalDensity.current
+        LaunchedEffect(windowInfo, enabled) {
+            if (enabled) {
+                // Start the keyboard while the sheet is opening, once its window can receive input.
+                snapshotFlow { windowInfo.isWindowFocused }.first { it }
+                if (focusRequester.requestFocus()) keyboard?.show()
+            }
+        }
+        val keyboardOverlap = with(density) {
+            (WindowInsets.ime.getBottom(this) - WindowInsets.navigationBars.getBottom(this)).coerceAtLeast(0).toDp()
+        }
+        Column(
+            Modifier.fillMaxWidth().height(height).testTag("recordNoteDrawer")
+                .semantics { paneTitle = placeholder }.padding(WindowInsets.navigationBars.asPaddingValues()),
+        ) {
+            Box(
+                Modifier.fillMaxWidth().height(RecordHeaderHeight).padding(horizontal = LedgerStyle.spacing.large),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                SummaryCardIconButton(
+                    MaterialSymbols.CollapseContent,
+                    stringResource(R.string.ui_collapse_note),
+                    onClick = {
+                        focusManager.clearFocus()
+                        keyboard?.hide()
+                        dismiss.close()
+                    },
+                    containerColor = controlBackground, contentColor = colors.onSurface, showPressFeedback = false,
+                )
+            }
+            BasicTextField(
+                value = note, onValueChange = onNoteChange, enabled = enabled,
+                textStyle = LedgerStyle.typography.bodyMedium.copy(color = colors.onSurface),
+                cursorBrush = SolidColor(colors.primary),
+                modifier = Modifier.weight(1f).fillMaxWidth()
+                    .padding(bottom = keyboardOverlap)
+                    .focusRequester(focusRequester)
+                    .semantics { contentDescription = noteDescription },
+                decorationBox = { field ->
+                    Box(
+                        Modifier.fillMaxSize()
+                            .padding(horizontal = LedgerStyle.spacing.large, vertical = LedgerStyle.spacing.medium),
+                    ) {
+                        if (note.isEmpty()) {
+                            Text(placeholder, style = LedgerStyle.typography.bodyMedium, color = LedgerStyle.colors.textSupporting)
+                        }
+                        field()
+                    }
+                },
+            )
         }
     }
 }

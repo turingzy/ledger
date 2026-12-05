@@ -72,6 +72,8 @@
   <string name="bill_rule_mapping_info_title">如何填写字段对应</string>
   <string name="bill_rule_mapping_info_body">左侧是 Ledger 的交易字段，右侧填写源账单的表头名称。日期和金额必填。\n\n金额和备注可填多个表头，输入空格即可添加一列。每笔交易的金额按列相加，备注按填写顺序换行。\n\n交易类型对应源账单中标记收入或支出的那一列，例如「收支类型」或「借贷标志」。留空时，整份账单按支出导入。</string>
   <string name="ui_add_a_note">填写备注</string>
+  <string name="ui_expand_note">展开备注</string>
+  <string name="ui_collapse_note">收起备注</string>
   <string name="ui_backup">备份</string>
   <string name="ui_backup_and_restore">备份与恢复</string>
   <string name="ui_backup_contents">备份内容</string>

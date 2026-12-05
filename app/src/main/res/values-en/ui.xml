@@ -69,6 +69,8 @@
   <string name="bill_rule_mapping_info_title">How to map columns</string>
   <string name="bill_rule_mapping_info_body">Ledger transaction fields are on the left. Enter the matching header from your file on the right. Date and amount are required.\n\nFor amounts and notes, type a space to add each header. Ledger adds the amounts for each transaction and joins the notes in order on separate lines.\n\nFor transaction type, enter the header that identifies whether each row is income or an expense, such as Direction or Debit/credit. Leave it blank to import all rows as expenses.</string>
   <string name="ui_add_a_note">Add a note</string>
+  <string name="ui_expand_note">Expand note</string>
+  <string name="ui_collapse_note">Collapse note</string>
   <string name="ui_backup">Backup</string>
   <string name="ui_backup_and_restore">Backup and restore</string>
   <string name="ui_backup_contents">Backup contents</string>

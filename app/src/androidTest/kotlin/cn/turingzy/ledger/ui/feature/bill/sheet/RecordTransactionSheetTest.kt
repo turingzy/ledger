@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
@@ -207,6 +208,33 @@ class RecordTransactionSheetTest {
         assertEquals("早餐", saved?.note)
         assertEquals(1L, saved?.accountId)
         assertEquals(1L, saved?.categoryId)
+    }
+
+    @Test
+    fun expandedNoteMatchesDrawerHeightAndKeepsDraftWhenCollapsed() {
+        var saved: Transaction? = null
+        showSheet { saved = it }
+        val entryBounds = compose.onNodeWithTag("recordDrawer").getUnclippedBoundsInRoot()
+        val noteDrawer = compose.onNodeWithTag("recordNoteDrawer")
+        compose.onNodeWithContentDescription("展开备注").performClick()
+        val noteBounds = noteDrawer.getUnclippedBoundsInRoot()
+        assertEquals(entryBounds.bottom - entryBounds.top, noteBounds.bottom - noteBounds.top)
+        compose.onNode(hasText("填写备注") and hasAnyAncestor(hasTestTag("recordNoteDrawer"))).assertIsDisplayed()
+        compose.onNodeWithContentDescription("备注").assertIsFocused().performTextReplacement("第一行\n第二行")
+        compose.onNodeWithContentDescription("收起备注").performClick()
+        noteDrawer.assertDoesNotExist()
+        compose.onNodeWithContentDescription("备注").assertDoesNotExist()
+        compose.onNodeWithText("第一行", substring = true).assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("展开备注").performClick()
+        compose.onNodeWithText("第一行\n第二行").assertIsDisplayed()
+        noteDrawer.performTouchInput { swipeDown(startY = height * 0.04f) }
+        noteDrawer.assertDoesNotExist()
+        compose.onNodeWithContentDescription("选择账户").performClick()
+        compose.onNodeWithText("测试账户").performClick()
+        compose.onNodeWithText("1").performClick()
+        compose.onNodeWithText("保存").performClick()
+        assertEquals("第一行\n第二行", saved?.note)
     }
 
     @Test
