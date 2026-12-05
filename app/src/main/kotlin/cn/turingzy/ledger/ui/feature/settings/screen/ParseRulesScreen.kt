@@ -321,6 +321,7 @@ internal fun ParseRuleEditor(
                 RuleDivider()
                 RuleColumnField(
                     label = stringResource(R.string.ui_amount),
+                    placeholder = stringResource(R.string.ui_e_g_amount),
                     columns = draft.mappedAmountColumns,
                     input = pendingAmountColumn,
                     onInputChange = { pendingAmountColumn = it },
@@ -333,6 +334,7 @@ internal fun ParseRuleEditor(
                 RuleDivider()
                 RuleColumnField(
                     label = stringResource(R.string.ui_note),
+                    placeholder = stringResource(R.string.ui_optional),
                     columns = draft.mappedNoteColumns,
                     input = pendingNoteColumn,
                     onInputChange = { pendingNoteColumn = it },
@@ -455,6 +457,7 @@ private val columnSeparator = Regex("[\\s\\p{Z}]+")
 @Composable
 private fun RuleColumnField(
     label: String,
+    placeholder: String,
     columns: List<String>,
     input: String,
     onInputChange: (String) -> Unit,
@@ -534,6 +537,18 @@ private fun RuleColumnField(
                     commitInput()
                     focusManager.clearFocus()
                 }),
+                decorationBox = { field ->
+                    Box(contentAlignment = Alignment.CenterEnd) {
+                        if (columns.isEmpty() && input.isEmpty()) {
+                            Text(
+                                placeholder,
+                                color = LedgerStyle.colors.textSupporting,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        field()
+                    }
+                },
             )
         }
     }

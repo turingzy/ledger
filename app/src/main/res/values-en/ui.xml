@@ -75,6 +75,7 @@
   <string name="ui_backup_saved">Backup saved</string>
   <string name="ui_note">Note</string>
   <string name="ui_more">More</string>
+  <string name="ui_e_g_amount">e.g. Amount</string>
   <string name="ui_e_g_transaction_date">e.g. Transaction date</string>
   <string name="ui_e_g_transaction_type">e.g. Direction</string>
   <string name="ui_column_mapping">Column mapping</string>
