@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +39,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import cn.turingzy.ledger.ui.component.input.FormInputBase
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -84,8 +84,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
@@ -186,7 +188,10 @@ fun RecordTransactionSheet(
         if (dismissAfterSave) dismiss.close()
     }
     var expression by rememberSaveable(initialTransaction?.id) { mutableStateOf(initialTransaction?.amount?.toFormattedAmount().orEmpty()) }
-    var note by rememberSaveable(initialTransaction?.id) { mutableStateOf(initialTransaction?.note.orEmpty()) }
+    var note by rememberSaveable(initialTransaction?.id, stateSaver = TextFieldValue.Saver) {
+        val text = initialTransaction?.note.orEmpty()
+        mutableStateOf(TextFieldValue(text, selection = TextRange(text.length)))
+    }
     var noteMode by rememberSaveable(initialTransaction?.id) { mutableStateOf(RecordNoteMode.INLINE) }
     var type by rememberSaveable(initialTransaction?.id) { mutableStateOf(initialTransaction?.type ?: TransactionType.EXPENSE) }
     var accountId by rememberSaveable(initialTransaction?.id) { mutableLongStateOf(initialTransaction?.accountId ?: 0L) }
@@ -225,7 +230,7 @@ fun RecordTransactionSheet(
         } catch (error: kotlinx.coroutines.CancellationException) { throw error }
         catch (error: Exception) { timber.log.Timber.w(error, "Unable to load transfer rate"); rateError = textResources.getString(cn.turingzy.ledger.R.string.ui_enter_an_exchange_rate) }
     }
-    val transaction = RecordFormInput(type, expression, accountId.takeUnless { it == 0L }, destinationId, categoryId, transactionTime, note, transferRate.takeIf { crossCurrency })
+    val transaction = RecordFormInput(type, expression, accountId.takeUnless { it == 0L }, destinationId, categoryId, transactionTime, note.text, transferRate.takeIf { crossCurrency })
         .toTransactionOrNull(accounts, categories)
 
     val primaryCurrency = LocalCurrencyBiz.current
@@ -279,7 +284,12 @@ fun RecordTransactionSheet(
             sheetBackground = sheetBackground,
             expression = expression, note = note, type = type, categories = matchingCategories,
             noteMode = noteMode,
-            onNoteModeChange = { if (canEdit) noteMode = it },
+            onNoteModeChange = { mode ->
+                if (canEdit) {
+                    note = note.copy(selection = TextRange(note.text.length), composition = null)
+                    noteMode = mode
+                }
+            },
             selectedCategoryId = categoryId,
             currency = sourceCurrency ?: primaryCurrency,
             accountName = accounts.firstOrNull { it.account.id == accountId }?.account?.name,
@@ -427,7 +437,7 @@ fun RecordTransactionSheet(
 @Composable
 private fun RecordTransactionContent(
     expression: String,
-    note: String,
+    note: TextFieldValue,
     noteMode: RecordNoteMode,
     onNoteModeChange: (RecordNoteMode) -> Unit,
     type: TransactionType,
@@ -441,7 +451,7 @@ private fun RecordTransactionContent(
     onTypeChange: (TransactionType) -> Unit,
     onCategorySelect: (Long) -> Unit,
     onExpressionChange: (String) -> Unit,
-    onNoteChange: (String) -> Unit,
+    onNoteChange: (TextFieldValue) -> Unit,
     onAccountClick: () -> Unit,
     onDestinationClick: () -> Unit,
     onTimeClick: () -> Unit,
@@ -594,11 +604,11 @@ private fun RecordTransactionContent(
     }
 }
 
-/** 备注收起后只保留入口，草稿由记账抽屉持有。 */
+/** 收起后以单行预览显示草稿，点击可恢复行内编辑。 */
 @Composable
 private fun RecordCompactNoteRow(
-    note: String,
-    onNoteChange: (String) -> Unit,
+    note: TextFieldValue,
+    onNoteChange: (TextFieldValue) -> Unit,
     mode: RecordNoteMode,
     enabled: Boolean,
     controlBackground: Color,
@@ -610,7 +620,8 @@ private fun RecordCompactNoteRow(
     val focusRequester = remember { FocusRequester() }
     var requestInlineFocus by remember { mutableStateOf(false) }
     val placeholder = stringResource(R.string.ui_add_a_note)
-    val supportingColor = LedgerStyle.colors.textSupporting.copy(alpha = if (enabled) 1f else LedgerStyle.opacity.disabled)
+    val textAlpha = if (enabled) 1f else LedgerStyle.opacity.disabled
+    val supportingColor = LedgerStyle.colors.textSupporting.copy(alpha = textAlpha)
     val textStyle = LedgerStyle.typography.bodySmall.copy(lineHeight = 18.sp)
     Row(Modifier.fillMaxWidth().height(RecordNoteRowHeight), verticalAlignment = Alignment.CenterVertically) {
         if (mode == RecordNoteMode.INLINE) {
@@ -621,16 +632,20 @@ private fun RecordCompactNoteRow(
                     requestInlineFocus = false
                 }
             }
-            FormInputBase(
+            val interactionSource = remember { MutableInteractionSource() }
+            val focused by interactionSource.collectIsFocusedAsState()
+            val textColor = if (focused && enabled) colors.onSurface else colors.onSurfaceVariant.copy(alpha = textAlpha)
+            BasicTextField(
                 value = note, onValueChange = onNoteChange, enabled = enabled,
-                textStyle = textStyle.copy(color = colors.onSurfaceVariant),
+                singleLine = true, textStyle = textStyle.copy(color = textColor),
+                cursorBrush = SolidColor(colors.primary), interactionSource = interactionSource,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                 modifier = Modifier.weight(1f).fillMaxSize().focusRequester(focusRequester)
                     .semantics { contentDescription = noteDescription },
                 decorationBox = { field ->
                     Box(Modifier.fillMaxSize().padding(start = 6.dp), contentAlignment = Alignment.CenterStart) {
-                        if (note.isEmpty()) Text(placeholder, color = supportingColor, style = textStyle)
+                        if (note.text.isEmpty()) Text(placeholder, color = supportingColor, style = textStyle)
                         field()
                     }
                 },
@@ -643,7 +658,14 @@ private fun RecordCompactNoteRow(
                 }.padding(start = 6.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Text(placeholder, color = supportingColor, style = textStyle)
+                val hasNote = note.text.isNotBlank()
+                Text(
+                    text = if (hasNote) note.text.lineSequence().joinToString(" ") else placeholder,
+                    color = if (hasNote) colors.onSurfaceVariant.copy(alpha = textAlpha) else supportingColor,
+                    style = textStyle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         SummaryCardIconButton(
@@ -658,9 +680,9 @@ private fun RecordCompactNoteRow(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RecordExpandedNoteSheet(
-    note: String,
+    note: TextFieldValue,
     height: Dp,
-    onNoteChange: (String) -> Unit,
+    onNoteChange: (TextFieldValue) -> Unit,
     enabled: Boolean,
     onDismiss: () -> Unit,
 ) {
@@ -724,7 +746,7 @@ private fun RecordExpandedNoteSheet(
                         Modifier.fillMaxSize()
                             .padding(horizontal = LedgerStyle.spacing.large, vertical = LedgerStyle.spacing.medium),
                     ) {
-                        if (note.isEmpty()) {
+                        if (note.text.isEmpty()) {
                             Text(placeholder, style = LedgerStyle.typography.bodyMedium, color = LedgerStyle.colors.textSupporting)
                         }
                         field()

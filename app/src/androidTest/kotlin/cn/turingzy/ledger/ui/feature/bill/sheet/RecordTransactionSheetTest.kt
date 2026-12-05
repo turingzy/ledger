@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -224,17 +225,23 @@ class RecordTransactionSheetTest {
         compose.onNodeWithContentDescription("收起备注").performClick()
         noteDrawer.assertDoesNotExist()
         compose.onNodeWithContentDescription("备注").assertDoesNotExist()
-        compose.onNodeWithText("第一行", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("第一行 第二行").assertIsDisplayed()
+        compose.onNodeWithText("填写备注").assertDoesNotExist()
 
         compose.onNodeWithContentDescription("展开备注").performClick()
         compose.onNodeWithText("第一行\n第二行").assertIsDisplayed()
+        compose.onNodeWithContentDescription("备注").assertIsFocused().performTextInput("续写")
         noteDrawer.performTouchInput { swipeDown(startY = height * 0.04f) }
         noteDrawer.assertDoesNotExist()
+        compose.onNodeWithText("第一行 第二行续写").assertIsDisplayed().performClick()
+        val inlineNote = compose.onNodeWithContentDescription("备注").assertIsFocused()
+        inlineNote.performTextInput("。")
+        inlineNote.performImeAction()
         compose.onNodeWithContentDescription("选择账户").performClick()
         compose.onNodeWithText("测试账户").performClick()
         compose.onNodeWithText("1").performClick()
         compose.onNodeWithText("保存").performClick()
-        assertEquals("第一行\n第二行", saved?.note)
+        assertEquals("第一行\n第二行续写。", saved?.note)
     }
 
     @Test
