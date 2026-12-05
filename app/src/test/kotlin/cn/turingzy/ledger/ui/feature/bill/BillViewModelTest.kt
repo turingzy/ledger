@@ -206,7 +206,7 @@ class BillViewModelTest {
             currencySnapshots = listOf(CurrencySnapshot("CNY", 7100L, "7.1", "2023-11-14")),
         )
 
-        viewModel.copyTransaction(source)
+        viewModel.copyTransaction(source, transactionTime = source.transactionTime)
 
         coVerify(exactly = 1) {
             transactionRepository.createTransaction(source.copy(id = 0L, importKey = null))

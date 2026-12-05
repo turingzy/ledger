@@ -280,7 +280,7 @@ class BillViewModel @Inject constructor(
     }
 
     /** 复制金额及历史估值，按确认时选择的时间保存，并原子更新账户余额。 */
-    internal suspend fun copyTransaction(source: Transaction, transactionTime: Long = source.transactionTime) {
+    internal suspend fun copyTransaction(source: Transaction, transactionTime: Long) {
         transactionRepository.createTransaction(source.copy(id = 0L, importKey = null, transactionTime = transactionTime))
     }
 
