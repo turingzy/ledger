@@ -26,7 +26,7 @@ class AnalyticsDashboardDataTest {
             entry(3L, TransactionType.INCOME, 123L), entry(4L, TransactionType.TRANSFER, 9999L),
             entry(5L, TransactionType.EXPENSE, 8888L, deleted = true),
         ), zone)
-        assertEquals(AnalyticsDay(30L, 123L), days[date])
+        assertEquals(AnalyticsDay(30L, 123L, expenseCount = 2), days[date])
         assertEquals(1, days.size)
     }
 

@@ -2,15 +2,18 @@ package cn.turingzy.ledger.ui.feature.analytics.component
 
 import cn.turingzy.ledger.ui.feature.analytics.AnalyticsComparison
 import cn.turingzy.ledger.ui.feature.analytics.AnalyticsTimeScope
+import cn.turingzy.ledger.ui.feature.analytics.AnalyticsTransaction
 import cn.turingzy.ledger.ui.feature.analytics.AnalyticsUiState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import cn.turingzy.ledger.model.category.CategoryType
+import cn.turingzy.ledger.model.transaction.TransactionType
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -71,6 +74,33 @@ class AnalyticsStatisticsCardTest {
         assertNoTrend()
         compose.runOnIdle { value.value = state.copy(comparison = state.comparison?.copy(totalExpense = 0L)) }
         assertNoTrend()
+    }
+
+    @Test fun overviewMetricsOpenOnlyMatchingTransactionsInTheSelectedPeriod() {
+        val transactions = listOf(
+            AnalyticsTransaction(1, start, "本期支出账单", 100L),
+            AnalyticsTransaction(2, state.periodEnd, "本期收入账单", 200L, TransactionType.INCOME),
+            AnalyticsTransaction(3, start.minusDays(1), "上期账单", 50L),
+            AnalyticsTransaction(4, state.periodEnd.plusDays(1), "下期账单", 50L, TransactionType.INCOME),
+            AnalyticsTransaction(5, start, "本期转账", 50L, TransactionType.TRANSFER),
+        )
+        compose.setContent { LedgerTheme { AnalyticsStatisticsCard(state, emptyMap(), transactions = transactions) } }
+        compose.onNodeWithText("日均支出").assertHasNoClickAction()
+
+        compose.onNodeWithText("支出").performClick()
+        compose.onNodeWithText("本期支出账单").assertIsDisplayed()
+        compose.onNodeWithText("本期收入账单").assertDoesNotExist()
+        compose.onNodeWithContentDescription("关闭交易明细").performClick()
+
+        compose.onNodeWithText("收入").performClick()
+        compose.onNodeWithText("本期收入账单").assertIsDisplayed()
+        compose.onNodeWithText("本期支出账单").assertDoesNotExist()
+        compose.onNodeWithContentDescription("关闭交易明细").performClick()
+
+        compose.onNodeWithText("结余").performClick()
+        compose.onNodeWithText("本期支出账单").assertIsDisplayed()
+        compose.onNodeWithText("本期收入账单").assertIsDisplayed()
+        listOf("上期账单", "下期账单", "本期转账").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 
 }

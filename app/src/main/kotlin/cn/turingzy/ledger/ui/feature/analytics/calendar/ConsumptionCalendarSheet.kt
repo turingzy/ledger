@@ -382,7 +382,7 @@ private fun ConsumptionMonthGrid(
 /**
  * 根据消费热力等级获取对应的单元格背景色彩。
  *
- * @param level 消费等级（0~4，0 为无消费，4 为最高档）。
+ * @param level 支出笔数色阶索引（0~4，对应 0、1~2、3~4、5、6 笔及以上）。
  * @return 对应的背景 [Color]。
  */
 @Composable

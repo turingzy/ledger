@@ -46,7 +46,7 @@ class ConsumptionCalendarScreenTest {
         val day = today.minusDays(4)
         val category = CategoryWithIcon(Category(1L, "餐饮", CategoryType.EXPENSE, 1L), Icon(1L, "ic_food", "餐饮", "res://"))
         val dashboard = AnalyticsDashboardState(
-            days = mapOf(day to AnalyticsDay(12345L, 99900L)), loading = false,
+            days = mapOf(day to AnalyticsDay(12345L, 99900L, expenseCount = 1)), loading = false,
             transactions = listOf(
                 AnalyticsTransaction(1L, day, "午餐", 12345L, category = category, time = LocalTime.NOON),
                 AnalyticsTransaction(2L, day, "工资", 99900L, TransactionType.INCOME),
@@ -99,7 +99,7 @@ class ConsumptionCalendarScreenTest {
         val januaryDay = LocalDate.of(2026, 1, 14)
         val decemberDay = LocalDate.of(2025, 12, 1)
         val dashboard = AnalyticsDashboardState(
-            days = mapOf(decemberDay to AnalyticsDay(12345L, 0L)),
+            days = mapOf(decemberDay to AnalyticsDay(12345L, expenseCount = 1)),
             transactions = listOf(AnalyticsTransaction(1L, decemberDay, "午餐", 12345L)),
             loading = false,
         )

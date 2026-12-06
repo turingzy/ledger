@@ -16,8 +16,9 @@ import java.time.Instant
  *
  * @property expense 当日总支出（分）。
  * @property income 当日总收入（分）。
+ * @property expenseCount 当日支出账单笔数。
  */
-data class AnalyticsDay(val expense: Long = 0L, val income: Long = 0L)
+data class AnalyticsDay(val expense: Long = 0L, val income: Long = 0L, val expenseCount: Int = 0)
 
 /**
  * 月度汇总收支模型。
@@ -41,10 +42,15 @@ internal data class AnalyticsMonth(val month: YearMonth, val expense: Long, val 
 internal fun analyticsDays(entries: List<TransactionDetail>, zone: ZoneId): Map<LocalDate, AnalyticsDay> =
     entries.filter { !it.transaction.isDeleted && it.transaction.type != TransactionType.TRANSFER }
         .groupBy { Instant.ofEpochMilli(it.transaction.transactionTime).atZone(zone).toLocalDate() }
-        .mapValues { (_, daily) -> AnalyticsDay(
-            daily.filter { it.transaction.type == TransactionType.EXPENSE }.sumOf { it.transaction.baseAmount ?: it.transaction.amount },
-            daily.filter { it.transaction.type == TransactionType.INCOME }.sumOf { it.transaction.baseAmount ?: it.transaction.amount },
-        ) }
+        .mapValues { (_, daily) ->
+            val expenses = daily.filter { it.transaction.type == TransactionType.EXPENSE }
+            AnalyticsDay(
+                expense = expenses.sumOf { it.transaction.baseAmount ?: it.transaction.amount },
+                income = daily.filter { it.transaction.type == TransactionType.INCOME }
+                    .sumOf { it.transaction.baseAmount ?: it.transaction.amount },
+                expenseCount = expenses.size,
+            )
+        }
 
 /**
  * 根据每日统计数据汇总生成连续月份的月度收支数据列表（至少包含 6 个月）。

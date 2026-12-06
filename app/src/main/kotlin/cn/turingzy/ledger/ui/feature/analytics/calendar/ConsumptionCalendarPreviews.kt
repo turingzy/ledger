@@ -31,11 +31,11 @@ internal class ConsumptionCalendarPreviewProvider : PreviewParameterProvider<Ana
             Icon(id = 1L, keyName = "ic_food", displayName = "餐饮", iconUri = ""),
         )
         val entry = AnalyticsTransaction(1L, previewDay, "午餐", 12345L, category = category, time = LocalTime.NOON)
-        yield(AnalyticsDashboardState(days = mapOf(previewDay to AnalyticsDay(12345L, 0L)), transactions = listOf(entry), loading = false))
-        yield(AnalyticsDashboardState(days = mapOf(previewDay to AnalyticsDay(7200L, 0L)), transactions = listOf(
+        yield(AnalyticsDashboardState(days = mapOf(previewDay to AnalyticsDay(12345L, expenseCount = 1)), transactions = listOf(entry), loading = false))
+        yield(AnalyticsDashboardState(days = mapOf(previewDay to AnalyticsDay(7200L, expenseCount = 1)), transactions = listOf(
             entry.copy(currency = "USD", amount = 1000L, primaryAmount = 7200L),
         ), loading = false))
-        yield(AnalyticsDashboardState(days = mapOf(previewDay to AnalyticsDay(12345L, 0L)), transactions = listOf(
+        yield(AnalyticsDashboardState(days = mapOf(previewDay to AnalyticsDay(12345L, expenseCount = 1)), transactions = listOf(
             entry.copy(note = "较长的交易备注，用于核对交易金额和内容列的布局", category = null),
         ), loading = false))
     }

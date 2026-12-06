@@ -80,7 +80,11 @@ internal fun AnalyticsDashboardCards(
             key(chart) {
                 when (chart) {
                     AnalyticsChart.OVERVIEW -> if (state != null && (state.comparison != null || dashboardReady)) {
-                        AnalyticsStatisticsCard(state, if (dashboardReady) dashboard.days else emptyMap())
+                        AnalyticsStatisticsCard(
+                            state,
+                            if (dashboardReady) dashboard.days else emptyMap(),
+                            transactions = dashboard.transactions.takeIf { dashboardReady },
+                        )
                     } else if (showSkeleton) {
                         AnalyticsOverviewSkeleton()
                     }

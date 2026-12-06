@@ -103,7 +103,9 @@ internal fun AnalyticsTransactionSheet(
             }
             if (transactions.isEmpty()) {
                 CenteredEmptyStateBase(
-                    title = stringResource(R.string.ui_no_transactions),
+                    title = stringResource(
+                        if (summaryType == TransactionType.INCOME) R.string.ui_no_income else R.string.ui_no_transactions,
+                    ),
                     modifier = Modifier.weight(1f).padding(horizontal = LedgerStyle.spacing.pageHorizontal),
                 )
             } else Box(Modifier.fillMaxWidth().weight(1f)) {
