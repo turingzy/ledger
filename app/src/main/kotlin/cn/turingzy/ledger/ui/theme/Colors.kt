@@ -160,42 +160,7 @@ fun semanticColors(scheme: ColorScheme, swapIncomeExpense: Boolean = false): Sem
     )
 }
 
-/**
- * 装饰与品牌固定颜色集合。
- *
- * 包含银行卡卡面渐变色、品牌标识专属颜色等不受系统深浅色主题切换影响的常量色值。
- */
-object DecorationColors {
-    val centurion = listOf(Color(0xFF0D0E11), Color(0xFF141519), Color(0xFF08080A))
-    val classicBlue = listOf(Color(0xFF0F2027), Color(0xFF203A43), Color(0xFF2C5364))
-    val emerald = listOf(Color(0xFF075E37), Color(0xFF03361E))
-    val creditPurple = listOf(Color(0xFF2D143D), Color(0xFF1A0D26))
-    val walletBlue = listOf(Color(0xFF0A438C), Color(0xFF052148))
-    val obsidian = listOf(Color(0xFF1C1C1E), Color(0xFF121214))
-    val unionPayRed = Color(0xFFE60012)
-    val unionPayBlue = Color(0xFF003882)
-    val unionPayGreen = Color(0xFF008453)
-    val onBrand = Color.White
-    val chip = IosYellow
-    val colorPickerOutline = IosLabel
-    val colorPickerDefault = SurfaceLight
-
-    /**
-     * 获取颜色选择器可用的调色板列表。
-     *
-     * @param scheme 当前主题配色方案
-     * @return 预置颜色值列表
-     */
-    fun colorPickerPalette(scheme: ColorScheme): List<Color> = listOf(
-        colorPickerDefault, colorPickerOutline, scheme.primary, scheme.tertiary, scheme.error,
-        IosOrange, IosPurple, IosYellow, IosTeal,
-    )
-}
-
 /** [SemanticColors] 的别名 */
 typealias LedgerSemanticColors = SemanticColors
-/** [DecorationColors] 的别名 */
-typealias LedgerDecorationColors = DecorationColors
 /** [semanticColors] 的别名函数 */
 fun ledgerSemanticColors(scheme: ColorScheme): SemanticColors = semanticColors(scheme)
-

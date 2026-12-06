@@ -346,6 +346,22 @@ class RecordTransactionSheetTest {
     }
 
     @Test
+    fun walletTransferOpensWithTheSourceAccountPrefilled() {
+        var saved: Transaction? = null
+        showSheet(initialTransferSourceAccountId = 2L) { saved = it }
+        compose.onNodeWithContentDescription("选择转出账户").assertIsDisplayed()
+        compose.onNodeWithText("储蓄账户").assertIsDisplayed()
+        compose.onNodeWithContentDescription("选择转入账户").performClick()
+        compose.onNodeWithText("测试账户").performClick()
+        compose.onNodeWithTag("keypad_5").performClick()
+        compose.onNodeWithText("保存").performClick()
+
+        assertEquals(TransactionType.TRANSFER, saved?.type)
+        assertEquals(2L, saved?.accountId)
+        assertEquals(1L, saved?.toAccountId)
+    }
+
+    @Test
     fun fixedHeightDrawerExpandsAboveBottomInsteadOfAtScreenTop() {
         showSheet(sheetHeight = 400.dp) {}
         val bounds = compose.onNodeWithTag("recordDrawer").getUnclippedBoundsInRoot()
@@ -490,6 +506,7 @@ class RecordTransactionSheetTest {
         onClickFeedback: (() -> Unit)? = null,
         onDismiss: () -> Unit = {},
         walletPreferences: WalletAccountPreferences = WalletAccountPreferences(),
+        initialTransferSourceAccountId: Long? = null,
         onSave: (Transaction) -> Unit,
     ) {
         compose.setContent {
@@ -501,6 +518,7 @@ class RecordTransactionSheetTest {
                     RecordTransactionSheet(
                         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                         sheetHeight = sheetHeight, initialTransaction = initialTransaction, initialTransactionTime = initialTransactionTime,
+                        initialTransferSourceAccountId = initialTransferSourceAccountId,
                         categories = categories, accounts = accounts, onDismissRequest = onDismiss,
                         onConfirm = { type, amount, accountId, destinationId, categoryId, note, time, toAmount, _ ->
                             onSave(Transaction(

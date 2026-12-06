@@ -20,10 +20,8 @@ import cn.turingzy.ledger.di.LedgerDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -40,7 +38,7 @@ import timber.log.Timber
 /**
  * 钱包页面业务逻辑 ViewModel。
  *
- * 聚合账户、卡片模板、全量交易及币种汇率流，提供资产统计与账户增删改等管理能力。
+ * 聚合账户、卡片模板、交易及汇率流，并处理钱包汇总与账户新增。
  */
 @HiltViewModel
 class WalletViewModel @Inject constructor(
@@ -52,6 +50,7 @@ class WalletViewModel @Inject constructor(
     private val settingsDataRepository: SettingsDataRepository,
     private val rates: ExchangeRateRepository,
 ) : ViewModel() {
+    private val accountWrites = Mutex()
 
     init {
         viewModelScope.launch(defaultDispatcher) {
@@ -60,7 +59,7 @@ class WalletViewModel @Inject constructor(
     }
 
     /** 账户卡片就绪后即可显示，汇总另行等待交易数据。 */
-    internal val accountCards = accountRepository.getAccountsStream(includeCardDetails = true)
+    internal val accountCards = accountRepository.getAccountsStream()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     /** 账户表单直接使用卡面模板，不依赖汇总状态。 */
@@ -131,31 +130,4 @@ class WalletViewModel @Inject constructor(
         templates.filterNotNull().first { cards -> cards.any { it.id == id } }
         return id
     }
-
-    /** 更新账户属性和银行卡信息，保留当前余额。 */
-    fun updateAccountInfo(account: Account) = saveAccount { accountRepository.updateAccountInfo(account) }
-
-    private val _accountSaveErrors = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val accountSaveErrors = _accountSaveErrors.asSharedFlow()
-    private val accountWrites = Mutex()
-
-    /** 将保存失败交给钱包页面显示，避免记录敏感表单内容。 */
-    private fun saveAccount(action: suspend () -> Unit) {
-        viewModelScope.launch {
-            try {
-                accountWrites.withLock { action() }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                _accountSaveErrors.emit(Unit)
-            }
-        }
-    }
-
-    /**
-     * 删除指定账户。
-     *
-     * @param accountId 目标账户 ID
-     */
-    fun deleteAccount(accountId: Long) = saveAccount { accountRepository.deleteAccount(accountId) }
 }

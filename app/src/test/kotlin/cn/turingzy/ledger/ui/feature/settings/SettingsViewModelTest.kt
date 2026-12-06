@@ -60,7 +60,7 @@ class SettingsViewModelTest {
                 icon = Icon(id = 1L, keyName = "ic_food", displayName = "Food", iconUri = "res://"),
             ),
         )
-        val templates = listOf(CardTemplate(id = 2L, name = "商务黑金", coverUri = "res://drawable/card_black_gold", isSystem = true))
+        val templates = listOf(CardTemplate(id = 2L, name = "自定义卡面", coverUri = "file:///card.png"))
         coEvery { cardTemplateRepository.getTemplatesStream() } returns flowOf(templates)
         coEvery { categoryRepository.getCategoriesStream() } returns flowOf(testCategories)
 

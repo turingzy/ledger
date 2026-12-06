@@ -7,7 +7,6 @@ import cn.turingzy.ledger.model.account.CardTemplate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AccountFormInputTest {
@@ -23,13 +22,36 @@ class AccountFormInputTest {
     fun detailEditsRequireThirteenToNineteenDigitsAndCanKeepAnExistingTail() {
         val original = Account(name = "工资卡", type = AccountType.DEBIT, cardNumber = "1234")
         val input = AccountFormInput(name = original.name)
-        assertTrue(input.copy(cardNumber = "1234").cardNumberValidForDetails(original))
-        assertFalse(input.copy(cardNumber = "5678").cardNumberValidForDetails(original))
-        assertFalse(input.copy(cardNumber = "1".repeat(12)).cardNumberValidForDetails(original))
-        assertFalse(input.copy(cardNumber = "1".repeat(20)).cardNumberValidForDetails(original))
-        for (length in 13..19) {
-            assertTrue(input.copy(cardNumber = "1".repeat(length)).cardNumberValidForDetails(original))
+        assertEquals("1234", input.copy(cardNumber = "1234").toUpdatedAccountOrNull(original, emptyList())?.cardNumber)
+        for (number in listOf("5678", "1".repeat(12), "1".repeat(20))) {
+            val edited = input.copy(cardNumber = number)
+            assertNull(edited.toUpdatedAccountOrNull(original, emptyList()))
+            assertNull(edited.toAccountOrNull(emptyList()))
         }
+        for (length in 13..19) {
+            val digits = "1".repeat(length)
+            val edited = input.copy(cardNumber = digits)
+            assertEquals(digits, edited.toUpdatedAccountOrNull(original, emptyList())?.cardDetails?.number)
+            assertEquals(digits, edited.toAccountOrNull(emptyList())?.cardDetails?.number)
+        }
+    }
+
+    @Test
+    fun namesAreLimitedToTenUnicodeCharactersWhenCreatedOrEdited() {
+        val tenCharacters = "账".repeat(9) + "😀"
+        val tooLong = tenCharacters + "户"
+        val input = AccountFormInput(name = tenCharacters)
+        val original = Account(name = "账户", type = AccountType.DEBIT)
+
+        assertEquals(tenCharacters, tooLong.limitAccountName())
+        assertEquals(tenCharacters, input.toAccountOrNull(emptyList())?.name)
+        assertEquals(tenCharacters, input.toUpdatedAccountOrNull(original, emptyList())?.name)
+        assertNull(input.copy(name = tooLong).toAccountOrNull(emptyList()))
+        assertNull(input.copy(name = tooLong).toUpdatedAccountOrNull(original, emptyList()))
+        assertNull(input.copy(name = " ").toUpdatedAccountOrNull(original, emptyList()))
+
+        val legacy = original.copy(name = tooLong)
+        assertEquals(tooLong, input.copy(name = tooLong).toUpdatedAccountOrNull(legacy, emptyList())?.name)
     }
 
     @Test
@@ -44,7 +66,6 @@ class AccountFormInputTest {
                 currency = " usd ",
                 templateId = template.id,
                 includeInTotal = false,
-                cardExpiry = "08/29",
             ).toAccountOrNull(listOf(template)),
         )
         assertEquals("工资卡", account.name)
@@ -52,7 +73,6 @@ class AccountFormInputTest {
         assertEquals(account.initialBalance, account.currentBalance)
         assertEquals("1111", account.cardNumber)
         assertEquals("4111111111111111", account.cardDetails?.number)
-        assertEquals("08/29", account.cardDetails?.expiry)
         assertNull(account.cardDetails?.securityCode)
         assertEquals("USD", account.currency)
         assertEquals(42L, account.templateId)
@@ -90,7 +110,6 @@ class AccountFormInputTest {
             valid.copy(currency = "invalid"),
             valid.copy(cardNumber = "123x"),
             valid.copy(cardNumber = "12345678901234567890"),
-            valid.copy(cardExpiry = "13/29"),
             valid.copy(templateId = 42L),
         ).forEach { assertNull(it.toAccountOrNull(emptyList())) }
     }
@@ -137,7 +156,7 @@ class AccountFormInputTest {
                 type = AccountType.CREDIT,
                 balance = "999.99",
                 currency = "USD",
-                cardNumber = "1234",
+                cardNumber = "4111111111111234",
                 includeInTotal = false,
             ).toUpdatedAccountOrNull(original, emptyList()),
         )

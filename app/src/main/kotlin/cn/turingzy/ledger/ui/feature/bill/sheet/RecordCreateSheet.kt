@@ -27,6 +27,7 @@ import java.time.ZoneId
  * @param modifier 外部修饰符。
  * @param viewModel 账单 ViewModel，负责创建交易与维护保存状态。
  * @param transactionViewModel 交易详情 ViewModel，用于查询汇率。
+ * @param transferSourceAccountId 提供时直接进入转账，并预填转出账户。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,6 +37,7 @@ internal fun RecordCreateSheet(
     modifier: Modifier = Modifier,
     viewModel: BillViewModel = hiltViewModel(),
     transactionViewModel: TransactionDetailsViewModel = hiltViewModel(),
+    transferSourceAccountId: Long? = null,
 ) {
     val saveState by viewModel.saveState.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
@@ -51,6 +53,7 @@ internal fun RecordCreateSheet(
         accounts = accounts.orEmpty(),
         accountsLoading = accounts == null,
         initialTransactionTime = initialTime,
+        initialTransferSourceAccountId = transferSourceAccountId,
         onDismissRequest = {
             viewModel.resetSaveState()
             if (!saveState.saving) onDismiss()

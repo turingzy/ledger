@@ -11,9 +11,11 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -24,6 +26,7 @@ import cn.turingzy.ledger.ui.feature.bill.search.BillSearchScreen
 import cn.turingzy.ledger.ui.feature.bill.sheet.RecordCreateSheet
 import cn.turingzy.ledger.ui.feature.settings.SettingsScreen
 import cn.turingzy.ledger.ui.feature.wallet.WalletScreen
+import cn.turingzy.ledger.ui.feature.wallet.WalletViewModel
 import cn.turingzy.ledger.ui.feature.wallet.activity.AccountActivityScreen
 import java.time.LocalDate
 
@@ -36,6 +39,8 @@ import java.time.LocalDate
  * @param currentDestination 当前激活的顶级目的地。
  * @param showRecordSheet 是否显示快速记账半屏弹窗。
  * @param onRecordSheetDismiss 快速记账半屏弹窗关闭回调。
+ * @param transferSourceAccountId 从钱包发起转账时预填的转出账户。
+ * @param onOpenWalletTransfer 使用钱包当前账户打开记账弹窗。
  * @param modifier 宿主容器的 Modifier。
  * @param onBillSelectionVisibleChange 账单列表多选状态变更通知（用于调整主脚手架底部栏）。
  * @param onSubpageChange 某顶级目的地内部二级子页面状态变更通知。
@@ -50,9 +55,12 @@ fun LedgerNavHost(
     onBillSelectionVisibleChange: (Boolean) -> Unit = {},
     onSubpageChange: (TopLevelDestination, Boolean) -> Unit = { _, _ -> },
     onTaskTopChange: (TopLevelDestination, String, Int?) -> Unit = { _, _, _ -> },
+    transferSourceAccountId: Long? = null,
+    onOpenWalletTransfer: (Long) -> Unit = {},
 ) {
     // Keep opening the sheet from rebuilding the retained navigation graphs.
     val recordSheetVisible = rememberUpdatedState(showRecordSheet)
+    val openWalletTransfer = rememberUpdatedState(onOpenWalletTransfer)
     RetainedDestinationHost(currentDestination, modifier) { destination ->
         val navController = rememberNavController()
         if (destination == TopLevelDestination.BILL || destination == TopLevelDestination.WALLET) {
@@ -100,20 +108,28 @@ fun LedgerNavHost(
                 TopLevelDestination.ANALYTICS -> composable<Route.Analytics> { AnalyticsScreen() }
                 TopLevelDestination.WALLET -> {
                     composable<Route.Wallet> {
-                        WalletScreen(onOpenAccount = { id ->
-                            navController.navigate(Route.WalletAccount(id)) { launchSingleTop = true }
-                        })
+                        WalletScreen(
+                            onOpenAccount = { id ->
+                                navController.navigate(Route.WalletAccount(id)) { launchSingleTop = true }
+                            },
+                            onTransfer = { openWalletTransfer.value(it) },
+                        )
                     }
                     composable<Route.WalletAccount>(
                         enterTransition = { PageTransitions.taskEnter },
                         popExitTransition = { PageTransitions.taskPopExit },
                     ) { accountEntry ->
+                        val walletEntry = remember(accountEntry) { navController.getBackStackEntry(Route.Wallet) }
+                        val walletViewModel: WalletViewModel = hiltViewModel(walletEntry)
                         TemporaryTaskContent(accountEntry.id, { onTaskTopChange(destination, accountEntry.id, it) }) {
-                            AccountActivityScreen(onBack = {
-                                if (navController.currentBackStackEntry?.id == accountEntry.id) {
-                                    navController.popBackStack<Route.Wallet>(inclusive = false)
-                                }
-                            })
+                            AccountActivityScreen(
+                                walletViewModel = walletViewModel,
+                                onBack = {
+                                    if (navController.currentBackStackEntry?.id == accountEntry.id) {
+                                        navController.popBackStack<Route.Wallet>(inclusive = false)
+                                    }
+                                },
+                            )
                         }
                     }
                 }
@@ -124,7 +140,11 @@ fun LedgerNavHost(
         }
     }
     if (showRecordSheet) {
-        RecordCreateSheet(date = LocalDate.now(), onDismiss = onRecordSheetDismiss)
+        RecordCreateSheet(
+            date = LocalDate.now(),
+            onDismiss = onRecordSheetDismiss,
+            transferSourceAccountId = transferSourceAccountId,
+        )
     }
 }
 

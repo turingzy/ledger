@@ -10,7 +10,6 @@ package cn.turingzy.ledger.model.account
  * @property coverUri 预设封面资源的 URI
  * @property legacyName 旧版本中对应的预设名称（用于兼容迁移）
  * @property legacyUri 旧版本中对应的封面资源 URI
- * @property legacyInk 旧版本中使用的文字颜色十六进制代码
  */
 internal enum class BuiltInCardFace(
     val id: Long,
@@ -18,22 +17,11 @@ internal enum class BuiltInCardFace(
     private val coverUri: String,
     private val legacyName: String? = null,
     private val legacyUri: String? = null,
-    private val legacyInk: String = "#FFFFFF",
 ) {
     /**
      * 流光钛金预设（浅色金属质感）。
      */
     IridescentLight(-104L, "流光钛金", "res://card-face/iridescent"),
-
-    /**
-     * 暮光钛金预设（深色沉稳质感，兼容旧版“商务黑金”）。
-     */
-    IridescentDark(-103L, "暮光钛金", "res://card-face/twilight", "商务黑金", "res://drawable/card_black_gold", "#D4AF37"),
-
-    /**
-     * 静谧珠光预设（浅色珠光质感，兼容旧版“活力薄荷”）。
-     */
-    PearlLight(-102L, "静谧珠光", "res://card-face/pearl", "活力薄荷", "res://drawable/card_mint_green"),
 
     /**
      * 深海珠光预设（深邃质感，兼容旧版“经典深蓝”）。
@@ -71,16 +59,7 @@ internal enum class BuiltInCardFace(
      * @return true 表示为旧版默认模板
      */
     fun isLegacyDefault(template: CardTemplate): Boolean =
-        isLegacyCover(template) && template.name == legacyName && usesLegacyInk(template)
-
-    /**
-     * 检查给定的卡片模板是否使用了旧版预设的默认文字颜色。
-     *
-     * @param template 待检查的卡片模板
-     * @return true 表示使用的是旧版文字颜色
-     */
-    fun usesLegacyInk(template: CardTemplate): Boolean =
-        isLegacyCover(template) && template.textColor.equals(legacyInk, ignoreCase = true)
+        isLegacyCover(template) && template.name == legacyName && template.textColor.equals("#FFFFFF", ignoreCase = true)
 
     private fun isLegacyCover(template: CardTemplate): Boolean =
         template.isSystem && template.coverUri == legacyUri
@@ -122,7 +101,7 @@ internal fun List<CardTemplate>.selectableCardTemplates(): List<CardTemplate> =
 /**
  * 解析并映射卡片模板的内置外观。
  *
- * 若模板为 null 或属于旧版默认预设，则将其解析为最新的内置卡面预设；否则保留原模板。
+ * 未分配的模板使用默认外观，旧版默认模板使用对应的内置外观。
  *
  * @param templates 当前系统已加载的卡片模板列表
  * @return 解析后的卡片模板；若未匹配到内置模板则返回自身

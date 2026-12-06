@@ -1,20 +1,14 @@
 package cn.turingzy.ledger.ui.feature.wallet
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
-import cn.turingzy.ledger.model.account.BankCardDetails
 import cn.turingzy.ledger.model.account.AccountWithTemplate
 import cn.turingzy.ledger.model.settings.WalletAccountPreferences
 import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
-import cn.turingzy.ledger.ui.feature.wallet.component.WalletAccountInfo
 import cn.turingzy.ledger.ui.interaction.LocalUiInteractionClock
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import org.junit.Assert.assertEquals
@@ -29,35 +23,48 @@ class WalletMigrationTest {
         totals = WalletCurrencyTotals("CNY", assets = 12345L),
     )
 
-    @Test fun cardOpensActivityWhileNameRemainsDirectlyEditable() {
+    @Test fun cardOpensActivityWithoutInlineAccountInfo() {
         val selections = mutableListOf<Account>()
         compose.setContent {
             LedgerTheme { WalletContent(state, {}, { selections += it }) }
         }
         compose.onNodeWithContentDescription("测试账户").performClick()
-        compose.onNodeWithText("测试账户").assertIsDisplayed()
-        compose.onNodeWithText("账户详情").assertDoesNotExist()
-        compose.onNodeWithContentDescription("账户名称").assert(hasSetTextAction())
+        compose.onNodeWithContentDescription("账户名称").assertDoesNotExist()
         compose.runOnIdle { assertEquals(listOf(account), selections) }
     }
 
-    @Test fun swappingTwoAccountsShowsTheNewFirstCardAndItsDetails() {
+    @Test fun swappingTwoAccountsActivatesTheNewFirstCard() {
         val other = account.copy(id = 43L, name = "第二个账户")
         val wallet = state.copy(accounts = state.accounts + AccountWithTemplate(other))
         val preferences = mutableStateOf(WalletAccountPreferences(order = listOf(account.id, other.id)))
         val selections = mutableListOf<Account>()
+        val transfers = mutableListOf<Long>()
         compose.setContent {
             CompositionLocalProvider(LocalWalletAccountPreferences provides preferences.value) {
-                LedgerTheme { WalletContent(wallet, {}, { selections += it }) }
+                LedgerTheme { WalletContent(wallet, {}, { selections += it }, onTransfer = { transfers += it }) }
             }
         }
         compose.onNodeWithContentDescription(account.name).performClick()
+        compose.onNodeWithText("1 / 2").assertDoesNotExist()
 
         compose.runOnIdle { preferences.value = preferences.value.copy(order = listOf(other.id, account.id)) }
 
         compose.onNodeWithContentDescription(other.name).performClick()
-        compose.onNodeWithText(other.name).assertIsDisplayed()
-        compose.runOnIdle { assertEquals(listOf(account, other), selections) }
+        compose.onNodeWithText("转账").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(account, other), selections)
+            assertEquals(listOf(other.id), transfers)
+        }
+    }
+
+    @Test fun cardDisplaysFourDotsAndTheLastFourDigits() {
+        val entry = AccountWithTemplate(account.copy(cardNumber = "4111111111110123"))
+        compose.setContent {
+            LedgerTheme { WalletContent(state.copy(accounts = listOf(entry)), {}, {}) }
+        }
+        compose.onNodeWithText("•••• 0123", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("4111111111110123", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("显示卡号").assertDoesNotExist()
     }
 
     @Test fun emptyDeckShowsPlaceholderAndAddIsDebounced() {
@@ -79,48 +86,6 @@ class WalletMigrationTest {
     @Test fun missingRatesKeepAccountsAccessibleWithoutShowingAnAssetTotal() {
         compose.setContent { LedgerTheme { WalletContent(state.copy(amountsAvailable = false), {}, {}) } }
         compose.onNodeWithText("总资产").assertDoesNotExist()
-        compose.onNodeWithText("测试账户").assertIsDisplayed()
-    }
-
-    @Test fun cardNumberCanBeRevealedAndCopiedWithoutShowingSecurityCode() {
-        val entry = AccountWithTemplate(account.copy(cardDetails = BankCardDetails("1234567812345678", "09/28", "321")))
-        var now = 0L
-        compose.setContent {
-            CompositionLocalProvider(LocalUiInteractionClock provides { now }) {
-                LedgerTheme { WalletAccountInfo(entry, emptyList(), {}, {}) }
-            }
-        }
-        compose.onNodeWithText("**** **** **** 5678").assertIsDisplayed()
-        compose.onNodeWithContentDescription("复制卡号").assertDoesNotExist()
-        val expiryPosition = compose.onNodeWithText("有效期").fetchSemanticsNode().boundsInRoot.top
-        compose.onNodeWithContentDescription("显示卡号").performClick()
-        assertEquals(expiryPosition, compose.onNodeWithText("有效期").fetchSemanticsNode().boundsInRoot.top)
-        compose.onNodeWithContentDescription("复制卡号").assertIsDisplayed().performClick()
-        compose.onNodeWithContentDescription("已复制").assertIsDisplayed()
-        assertEquals(expiryPosition, compose.onNodeWithText("有效期").fetchSemanticsNode().boundsInRoot.top)
-        compose.onNodeWithText("1234 5678 1234 5678").assert(!hasSetTextAction())
-        compose.onNodeWithText("321").assertDoesNotExist()
-        compose.onNodeWithText("安全码").assertDoesNotExist()
-        compose.runOnIdle { now = 1000L }
-        compose.onNodeWithContentDescription("隐藏卡号").performClick()
-        compose.onNodeWithContentDescription("复制卡号").assertDoesNotExist()
-        compose.onNodeWithText("**** **** **** 5678").assertIsDisplayed()
-    }
-
-    @Test fun existingDigitalWalletCanStillUpdateTheTotalParticipation() {
-        val walletAccount = account.copy(type = AccountType.WALLET, includeInTotal = true)
-        var saved: Account? = null
-        compose.setContent {
-            LedgerTheme {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    WalletAccountInfo(AccountWithTemplate(walletAccount), emptyList(), onUpdate = { saved = it }, onDelete = {})
-                }
-            }
-        }
-        compose.onNodeWithText("数字钱包", substring = true).assertIsDisplayed()
-        compose.onNodeWithContentDescription("计入总资产").performScrollTo().performClick()
-        compose.onNodeWithText("否").performClick()
-        compose.onNodeWithText("否").assertIsDisplayed()
-        compose.runOnIdle { assertEquals(walletAccount.copy(includeInTotal = false), saved) }
+        compose.onNodeWithContentDescription(account.name).assertIsDisplayed()
     }
 }

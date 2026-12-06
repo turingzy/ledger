@@ -92,24 +92,6 @@ private fun WalletSettingsContent(
             verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium),
         ) {
             SectionHeaderBase(
-                stringResource(R.string.wallet_settings_account_order),
-                variant = SectionHeaderVariantBase.Supporting,
-            )
-            if (valid.isEmpty()) {
-                SettingsGroup {
-                    ListRowBase(headline = { Text(stringResource(R.string.ui_no_accounts)) })
-                }
-            } else {
-                SettingsReorderGroup(
-                    items = accountNames.keys.toList(),
-                    title = accountNames::getValue,
-                    onReorder = onReorder,
-                    saveFailed = saveFailed,
-                    scrollState = scrollState,
-                    viewportTop = viewportTop,
-                )
-            }
-            SectionHeaderBase(
                 stringResource(R.string.wallet_settings_preferred_accounts),
                 variant = SectionHeaderVariantBase.Supporting,
             )
@@ -130,6 +112,24 @@ private fun WalletSettingsContent(
                     enabled = valid.isNotEmpty(),
                     horizontalPadding = LedgerStyle.spacing.rowHorizontal,
                     onSelect = { onIncomeChange(it.toLongOrNull()) },
+                )
+            }
+            SectionHeaderBase(
+                stringResource(R.string.wallet_settings_account_order),
+                variant = SectionHeaderVariantBase.Supporting,
+            )
+            if (valid.isEmpty()) {
+                SettingsGroup {
+                    ListRowBase(headline = { Text(stringResource(R.string.ui_no_accounts)) })
+                }
+            } else {
+                SettingsReorderGroup(
+                    items = accountNames.keys.toList(),
+                    title = accountNames::getValue,
+                    onReorder = onReorder,
+                    saveFailed = saveFailed,
+                    scrollState = scrollState,
+                    viewportTop = viewportTop,
                 )
             }
         }

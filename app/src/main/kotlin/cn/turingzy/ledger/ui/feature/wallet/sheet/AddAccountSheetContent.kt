@@ -59,13 +59,12 @@ internal fun AddAccountSheetContent(
     var type by rememberSaveable { mutableStateOf(AccountType.DEBIT) }
     var balance by rememberSaveable { mutableStateOf("") }
     var cardNumber by remember { mutableStateOf("") }
-    var cardExpiry by remember { mutableStateOf("") }
     val primaryCurrency = LocalCurrencyBiz.current
     var currency by rememberSaveable { mutableStateOf(primaryCurrency) }
     var templateId by rememberSaveable { mutableStateOf<Long?>(null) }
     var includeInTotal by rememberSaveable { mutableStateOf(true) }
     var showCardFaceDialog by rememberSaveable { mutableStateOf(false) }
-    val input = AccountFormInput(name, type, balance, cardNumber, currency, templateId, includeInTotal, cardExpiry)
+    val input = AccountFormInput(name, type, balance, cardNumber, currency, templateId, includeInTotal)
     val result = input.toAccountOrNull(templates)
     val activeTemplates = remember(templates) { templates.filterNot { it.isDeleted } }
     val selectedTemplate = activeTemplates.firstOrNull { it.id == templateId }
@@ -95,7 +94,8 @@ internal fun AddAccountSheetContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FormTextField(
-                label = stringResource(R.string.ui_account_name), value = name, onValueChange = { name = it },
+                label = stringResource(R.string.ui_account_name), value = name, onValueChange = { name = it.limitAccountName() },
+                error = stringResource(R.string.wallet_invalid_account_name).takeIf { name.isNotEmpty() && !input.nameValid },
                 placeholder = stringResource(R.string.ui_salary_account),
             )
             // 窄屏或放大文字时，下拉字段独占一行。
@@ -146,11 +146,10 @@ internal fun AddAccountSheetContent(
                 FormTextField(
                     label = stringResource(R.string.wallet_card_number),
                     value = cardNumber,
-                    onValueChange = { cardNumber = it.filter { digit -> digit in '0'..'9' }.take(19) },
+                    onValueChange = { cardNumber = it.filter { digit -> digit in '0'..'9' }.take(AccountCardNumberMaxLength) },
                     error = stringResource(R.string.wallet_invalid_card_number).takeUnless { input.cardNumberValid },
                     keyboardType = KeyboardType.Number,
                 )
-                AccountExpiryField(value = cardExpiry, onChange = { cardExpiry = it }, isError = !input.expiryValid)
             }
         }
         if (saveFailed) Text(

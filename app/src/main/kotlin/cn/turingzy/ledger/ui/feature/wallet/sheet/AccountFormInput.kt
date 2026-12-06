@@ -23,6 +23,13 @@ internal val accountCurrencyCodes: Set<String> by lazy {
     accountCurrencyOptions.toSet()
 }
 
+private const val AccountNameMaxLength = 10
+internal const val AccountCardNumberMaxLength = 19
+
+/** 按 Unicode 字符限制账户名，避免截断代理对。 */
+internal fun String.limitAccountName(): String =
+    substring(0, offsetByCodePoints(0, minOf(codePointCount(0, length), AccountNameMaxLength)))
+
 /**
  * 账户编辑/新增表单输入状态数据类。
  *
@@ -44,8 +51,11 @@ internal data class AccountFormInput(
     val currency: String = "CNY",
     val templateId: Long? = null,
     val includeInTotal: Boolean = true,
-    val cardExpiry: String = "",
 ) {
+    /** 账户名去掉首尾空白后须包含 1 至 10 个字符。 */
+    val nameValid: Boolean
+        get() = name.trim().let { it.codePointCount(0, it.length) in 1..AccountNameMaxLength }
+
     /** 将输入的余额文本解析为分单位金额；为空时默认为 0，格式不合法时返回 null */
     val balanceCents: Long?
         get() = if (balance.isBlank()) 0L else AmountFormatter.parseToCents(balance)
@@ -62,23 +72,11 @@ internal data class AccountFormInput(
     val normalizedCardNumber: String?
         get() = if (isBankCard) cardNumber.filterNot { it.isWhitespace() || it == '-' }.ifBlank { null } else null
 
-    /** 完整卡号使用 12 至 19 位数字，也能保留旧账户的四位尾号。 */
+    /** 卡号可留空，填写时须为 13 至 19 位数字。 */
     val cardNumberValid: Boolean
         get() = normalizedCardNumber?.let { number ->
-            (number.length == 4 || number.length in 12..19) && number.all { it in '0'..'9' }
+            number.length in 13..AccountCardNumberMaxLength && number.all { it in '0'..'9' }
         } ?: true
-
-    /** 详情新填的卡号必须为 13 至 19 位，已保存的旧卡号或四位尾号可随原账户保留。 */
-    fun cardNumberValidForDetails(original: Account): Boolean {
-        val number = normalizedCardNumber ?: return true
-        val oldNumber = (original.cardDetails?.number ?: original.cardNumber).orEmpty()
-            .filterNot { it.isWhitespace() || it == '-' }
-        return cardNumberValid && (number.length in 13..19 || number == oldNumber)
-    }
-
-    /** 有效期采用 MM/YY，也可留空。 */
-    val expiryValid: Boolean
-        get() = !isBankCard || cardExpiry.isBlank() || cardExpiry.matches(Regex("(0[1-9]|1[0-2])/[0-9]{2}"))
 
     /**
      * 校验当前输入并构建新的 [Account] 对象；校验失败时返回 null。
@@ -87,14 +85,10 @@ internal data class AccountFormInput(
      * @return 构建成功的新账户对象，或 null
      */
     fun toAccountOrNull(templates: List<CardTemplate>): Account? {
-        if (name.isBlank() || currencyCode !in accountCurrencyCodes || !cardNumberValid || !expiryValid) return null
+        if (!nameValid || currencyCode !in accountCurrencyCodes || !cardNumberValid) return null
         if (templateId != null && templates.none { it.id == templateId && !it.isDeleted }) return null
         val initialBalance = balanceCents ?: return null
         val number = normalizedCardNumber
-        val details = BankCardDetails(
-            number = number?.takeIf { it.length > 4 },
-            expiry = cardExpiry.takeIf { isBankCard && it.isNotBlank() },
-        )
         return Account(
             name = name.trim(),
             type = type,
@@ -103,7 +97,7 @@ internal data class AccountFormInput(
             currency = currencyCode,
             templateId = templateId,
             cardNumber = number?.takeLast(4),
-            cardDetails = details.takeIf { it.number != null || it.expiry != null },
+            cardDetails = number?.let { BankCardDetails(number = it) },
             includeInTotal = includeInTotal,
         )
     }
@@ -117,19 +111,28 @@ internal data class AccountFormInput(
      */
     fun toUpdatedAccountOrNull(original: Account, templates: List<CardTemplate>): Account? {
         val newTemplateId = templateId.takeUnless { it == original.templateId }
-        val edited = copy(currency = original.currency, balance = "", templateId = newTemplateId)
-            .toAccountOrNull(templates) ?: return null
-        // 表单已移除安全码，修改其他字段时保留已存数据。
-        val securityCode = original.cardDetails?.securityCode?.takeIf { edited.type.isBankCard }
-        val cardDetails = if (securityCode == null) edited.cardDetails
-            else (edited.cardDetails ?: BankCardDetails()).copy(securityCode = securityCode)
+        if (newTemplateId != null && templates.none { it.id == newTemplateId && !it.isDeleted }) return null
+        val editedName = name.trim()
+        val nameChanged = editedName != original.name.trim()
+        if (nameChanged && !nameValid) return null
+        val number = normalizedCardNumber
+        val oldNumber = (original.cardDetails?.number ?: original.cardNumber).orEmpty()
+            .filter { it in '0'..'9' }.ifEmpty { null }
+        val numberChanged = number != oldNumber
+        if (numberChanged && !cardNumberValid) return null
+        val cardDetails = when {
+            !isBankCard -> null
+            !numberChanged -> original.cardDetails
+            else -> BankCardDetails(number, original.cardDetails?.securityCode)
+                .takeIf { it.number != null || it.securityCode != null }
+        }
         return original.copy(
-            name = edited.name,
-            type = edited.type,
+            name = if (nameChanged) editedName else original.name,
+            type = type,
             templateId = templateId,
-            cardNumber = edited.cardNumber,
+            cardNumber = if (isBankCard && !numberChanged) original.cardNumber else number?.takeLast(4),
             cardDetails = cardDetails,
-            includeInTotal = edited.includeInTotal,
+            includeInTotal = includeInTotal,
         )
     }
 }

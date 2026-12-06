@@ -18,7 +18,9 @@ private fun previewAccounts(): List<AccountWithTemplate> = listOf(
     Account(1L, "银行卡", AccountType.DEBIT, currentBalance = 1234500L, cardNumber = "6222000012345678"),
     Account(2L, "数字钱包", AccountType.WALLET, currentBalance = 56000L),
     Account(3L, "信用卡", AccountType.CREDIT, currentBalance = -230000L, cardNumber = "4392000012349012"),
-).zip(BuiltInCardFace.entries) { account, face -> AccountWithTemplate(account, face.asTemplate()) }
+).mapIndexed { index, account ->
+    AccountWithTemplate(account, BuiltInCardFace.entries.getOrNull(index)?.asTemplate())
+}
 
 @Preview(name = "Wallet Deck Light", showBackground = true, widthDp = 420, uiMode = Configuration.UI_MODE_NIGHT_NO)
 @Preview(name = "Wallet Deck Dark", showBackground = true, widthDp = 420, uiMode = Configuration.UI_MODE_NIGHT_YES)

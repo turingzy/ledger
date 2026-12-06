@@ -182,6 +182,7 @@ fun RecordTransactionSheet(
     dismissAfterSave: Boolean = false,
     onLoadExchangeRate: suspend (String, String, Long) -> String? = { _, _, _ -> null },
     accountsLoading: Boolean = false,
+    initialTransferSourceAccountId: Long? = null,
 ) {
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     val fixedHeight = remember { sheetHeight }
@@ -196,9 +197,12 @@ fun RecordTransactionSheet(
         mutableStateOf(TextFieldValue(text, selection = TextRange(text.length)))
     }
     var noteMode by rememberSaveable(initialTransaction?.id) { mutableStateOf(RecordNoteMode.INLINE) }
-    var type by rememberSaveable(initialTransaction?.id) { mutableStateOf(initialTransaction?.type ?: TransactionType.EXPENSE) }
-    var explicitAccountId by rememberSaveable(initialTransaction?.id) {
-        mutableStateOf(initialTransaction?.let { it.accountId ?: 0L })
+    var type by rememberSaveable(initialTransaction?.id, initialTransferSourceAccountId) {
+        val defaultType = if (initialTransferSourceAccountId != null) TransactionType.TRANSFER else TransactionType.EXPENSE
+        mutableStateOf(initialTransaction?.type ?: defaultType)
+    }
+    var explicitAccountId by rememberSaveable(initialTransaction?.id, initialTransferSourceAccountId) {
+        mutableStateOf(initialTransaction?.let { it.accountId ?: 0L } ?: initialTransferSourceAccountId)
     }
     val accountPreferences = LocalWalletAccountPreferences.current
     val accountId = explicitAccountId ?: accountPreferences.preferredAccount(type, accounts) ?: 0L

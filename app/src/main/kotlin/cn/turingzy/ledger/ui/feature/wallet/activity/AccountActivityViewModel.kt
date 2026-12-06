@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.stateIn
 @HiltViewModel
 internal class AccountActivityViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
-    accounts: AccountRepository,
+    private val accounts: AccountRepository,
     transactions: TransactionRepository,
     @Dispatcher(LedgerDispatchers.Default) dispatcher: CoroutineDispatcher,
 ) : ViewModel() {
@@ -35,7 +35,7 @@ internal class AccountActivityViewModel @Inject constructor(
 
     /** 结果携带对应的周期，确保切换期间日期、图表与交易列表来自同一次计算。 */
     val state = combine(
-        accounts.getAccount(id), transactions.getTransactionsByAccount(id), period, anchor,
+        accounts.getAccountDetails(id), transactions.getTransactionsByAccount(id), period, anchor,
     ) { account, rows, type, epochDay ->
         val rowAccount = rows.firstOrNull()?.let { if (it.transaction.accountId == id) it.account else it.toAccount }
         // 同一次 Room 查询中的账户余额和流水属于同一个数据库快照。
@@ -43,8 +43,18 @@ internal class AccountActivityViewModel @Inject constructor(
         val zone = ZoneId.systemDefault()
         val date = LocalDate.ofEpochDay(epochDay)
         val activity = snapshot?.let { accountPeriodActivity(it, rows, type, date, LocalDate.now(zone), zone) }
-        AccountActivityState(snapshot, type, date, activity)
+        AccountActivityState(account?.account, type, date, activity)
     }.flowOn(dispatcher).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** 等待详情保存完成，让页面在失败时保留草稿。 */
+    suspend fun saveDetails(account: Account, cardNumberChanged: Boolean) =
+        accounts.updateAccountDetails(account, cardNumberChanged)
+
+    /** 即时保存计入总资产的设置。 */
+    suspend fun setIncludedInTotal(included: Boolean) = accounts.setAccountIncludedInTotal(id, included)
+
+    /** 软删除当前账户，保留与该账户关联的历史流水。 */
+    suspend fun deleteAccount() = accounts.deleteAccount(id)
 
     /** 切换月视图或年视图，保留日期锚点。 */
     fun selectPeriod(type: DateFilterType) {

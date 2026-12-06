@@ -28,9 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -344,25 +343,17 @@ class SettingsInteractionTest {
         val titleTop = compose.onNodeWithText("新增卡面").fetchSemanticsNode().boundsInRoot.top
         compose.onNodeWithContentDescription("卡面名称").performClick().performTextInput("新卡面")
         compose.onNodeWithContentDescription("卡面名称").assertTextEquals("新卡面")
-        compose.onAllNodesWithText("新卡面").assertCountEquals(2)
         assertEquals(titleTop, compose.onNodeWithText("新增卡面").fetchSemanticsNode().boundsInRoot.top, 0.5f)
-        compose.onNodeWithContentDescription("更多颜色").performScrollTo().performClick()
-        compose.onNodeWithText("自定义颜色").assertIsDisplayed()
-        compose.onNodeWithContentDescription("方形色板").assertIsDisplayed()
-        compose.onNodeWithContentDescription("HEX 颜色值").assertIsDisplayed()
-        compose.onNodeWithText("取消").performClick()
-        compose.onNodeWithContentDescription("确认新增卡面").assertIsDisplayed()
-        compose.onNodeWithText("文字颜色").assertIsDisplayed()
+        compose.onNodeWithContentDescription("确认新增卡面").assertIsNotEnabled()
         compose.onNodeWithContentDescription("取消").performClick()
         compose.onNodeWithContentDescription("卡面名称").assertTextEquals("原有卡面")
         compose.onNodeWithText("更换卡面").performScrollTo().assertIsDisplayed()
-        compose.onAllNodesWithText("新卡面").assertCountEquals(0)
+        compose.onNodeWithText("新卡面").assertDoesNotExist()
         compose.onNodeWithText("删除卡面").performScrollTo().performClick()
         compose.onNodeWithContentDescription("卡面名称").assertTextEquals("原有卡面")
         compose.onNodeWithContentDescription("确认").performClick()
         compose.onNodeWithText("新增卡面").assertIsDisplayed()
         compose.onNodeWithText("上传卡面图片").assertIsDisplayed()
-        compose.onNodeWithText("自动").assertDoesNotExist()
     }
 
     @Test

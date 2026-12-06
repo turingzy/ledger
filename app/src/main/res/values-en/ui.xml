@@ -1,6 +1,5 @@
 <resources>
   <string name="ui_source_code_on_github">Source code on GitHub</string>
-  <string name="ui_hex_color">HEX color</string>
   <string name="ui_ledger_app_icon">Ledger app icon</string>
   <string name="ui_about_tagline">Clear records, down to the essentials</string>
   <string name="ui_about_version_updates">Version updates</string>
@@ -39,10 +38,10 @@
   <string name="ui_minute">Minute</string>
   <string name="ui_opening_balance">Opening balance</string>
   <string name="ui_delete_card_design">Delete card design</string>
+  <string name="ui_delete_account">Delete account</string>
   <string name="ui_delete_last_digit">Delete last digit</string>
   <string name="ui_delete_rule">Delete rule</string>
   <string name="bill_rule_delete_confirmation">Delete the import rule “%1$s”?</string>
-  <string name="ui_delete_account">Delete account</string>
   <string name="ui_card_design">Card design</string>
   <string name="ui_design_name">Design name</string>
   <string name="ui_card_designs">Card designs</string>
@@ -83,17 +82,15 @@
   <string name="ui_hour">Hour</string>
   <string name="ui_less">Less</string>
   <string name="wallet_card_number">Card number</string>
-  <string name="wallet_card_expiry">Expiry date</string>
-  <string name="wallet_account_balance">Account balance</string>
-  <string name="wallet_invalid_detail_card_number">Enter a card number with 13 to 19 digits</string>
-  <string name="wallet_invalid_card_number">Enter a valid card number</string>
-  <string name="wallet_copy_card_field">Copy %1$s</string>
-  <string name="wallet_field_copied">Copied</string>
+  <string name="wallet_account_balance">Balance</string>
+  <string name="wallet_account_details">Account details</string>
   <string name="wallet_delete_account_confirmation">Delete “%1$s”? Its transaction history will be kept.</string>
+  <string name="wallet_account_excluded_from_total">This account is excluded from total assets</string>
+  <string name="wallet_invalid_card_number">Enter a 13–19 digit card number</string>
+  <string name="wallet_invalid_account_name">Use 1–10 characters for the account name</string>
   <string name="wallet_account_unavailable">Account unavailable</string>
   <string name="wallet_balance_chart">Balance trend</string>
   <string name="wallet_no_balance_points">No balance data</string>
-  <string name="wallet_account_position">%1$d / %2$d</string>
   <string name="wallet_account_transactions">Transactions</string>
   <string name="wallet_account_save_failed">Could not save the account. Try again.</string>
   <string name="ui_salary_account">Salary account</string>
@@ -127,13 +124,10 @@
   <string name="ui_monthly_cash_flow">Monthly cash flow</string>
   <string name="ui_transaction_type">Transaction type</string>
   <string name="ui_income_and_expenses">Income and expenses</string>
-  <string name="ui_text_color">Text color</string>
   <string name="ui_new_card_design">New card design</string>
   <string name="ui_new_rule">New rule</string>
   <string name="ui_new_import_rule">New import rule</string>
-  <string name="ui_color_palette">Color palette</string>
   <string name="ui_sun_2">Sun</string>
-  <string name="ui_brightness">Brightness</string>
   <string name="ui_show_amounts">Show amounts</string>
   <string name="ui_no_transactions">No transactions</string>
   <string name="ui_no_cards">No cards</string>
@@ -143,7 +137,6 @@
   <string name="ui_no_income">No income</string>
   <string name="ui_no_accounts">No accounts</string>
   <string name="ui_card_settings">Open card settings</string>
-  <string name="ui_more_colors">More colors</string>
   <string name="ui_change_card_image">Change image</string>
   <string name="ui_change_card_design">Change card design</string>
   <string name="ui_month">Month</string>
@@ -198,7 +191,6 @@
   <string name="ui_missing_exchange_rate_summary">Missing exchange rates. Totals are temporarily unavailable.</string>
   <string name="ui_checking_exchange_rates">Checking exchange rates</string>
   <string name="ui_retry">Retry</string>
-  <string name="ui_custom_color">Custom color</string>
   <string name="ui_rule_name">Rule name</string>
   <string name="ui_rule_details">Rule details</string>
   <string name="ui_import_rule">Import rule</string>
@@ -217,7 +209,6 @@
   <string name="ui_transaction_unavailable_or_deleted">Transaction unavailable or deleted</string>
   <string name="ui_enter_an_exchange_rate">Enter an exchange rate</string>
   <string name="ui_enter_a_valid_exchange_rate">Enter a valid exchange rate greater than zero.</string>
-  <string name="ui_enter_a_valid_hex_color">Enter a valid hexadecimal color.</string>
   <string name="ui_read_only">Read only</string>
   <string name="ui_enter_a_design_name">Enter a design name</string>
   <string name="ui_enter_a_name">Enter a name</string>
@@ -259,8 +250,6 @@
   <string name="ui_hide_amounts">Hide amounts</string>
   <string name="ui_default_category">Default category</string>
   <string name="ui_card_iridescent">Iridescent Titanium</string>
-  <string name="ui_card_iridescent_dark">Twilight Titanium</string>
-  <string name="ui_card_pearl_light">Quiet Pearl</string>
   <string name="ui_card_pearl_dark">Deep Sea Pearl</string>
   <string name="ui_this_week">(this week)</string>
   <string name="ui_debit_card">Debit card</string>

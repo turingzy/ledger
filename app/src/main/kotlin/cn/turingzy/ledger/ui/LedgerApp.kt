@@ -63,7 +63,8 @@ fun LedgerApp(
     var chromeTop by remember { mutableIntStateOf(0) }
     val isSubpage = subpages[currentTopLevelDestination] == true
     val billSelectionActive = isBillTab && billSelectionVisible
-    var showGlobalRecordSheet by remember { mutableStateOf(false) }
+    var showGlobalRecordSheet by rememberSaveable { mutableStateOf(false) }
+    var recordTransferSourceAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
     val bottomContentPadding = BottomBarContentPadding +
         if (bottomNavigationLayout == BottomNavigationLayout.Tabs) LedgerStyle.dimensions.touchTarget else 0.dp
 
@@ -81,7 +82,15 @@ fun LedgerApp(
             LedgerNavHost(
                 currentDestination = currentTopLevelDestination,
                 showRecordSheet = showGlobalRecordSheet,
-                onRecordSheetDismiss = { showGlobalRecordSheet = false },
+                onRecordSheetDismiss = {
+                    showGlobalRecordSheet = false
+                    recordTransferSourceAccountId = null
+                },
+                transferSourceAccountId = recordTransferSourceAccountId,
+                onOpenWalletTransfer = { accountId ->
+                    recordTransferSourceAccountId = accountId
+                    showGlobalRecordSheet = true
+                },
                 onBillSelectionVisibleChange = { billSelectionVisible = it },
                 onSubpageChange = { destination, visible -> subpages[destination] = visible },
                 onTaskTopChange = { destination, entryId, top ->
@@ -113,7 +122,10 @@ fun LedgerApp(
                         destinations = destinations,
                         currentDestination = currentTopLevelDestination,
                         onNavigateToDestination = { currentTopLevelDestination = it },
-                        onRecord = { showGlobalRecordSheet = true },
+                        onRecord = {
+                            recordTransferSourceAccountId = null
+                            showGlobalRecordSheet = true
+                        },
                         modifier = Modifier.matchParentSize(),
                     )
                 }

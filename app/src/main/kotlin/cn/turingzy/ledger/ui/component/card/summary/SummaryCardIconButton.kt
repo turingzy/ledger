@@ -77,23 +77,19 @@ internal fun SummaryCardIconButton(
     }
 }
 
-/** 汇总卡标题旁的显隐按钮，也用于需要同款尺寸与反馈的账户卡号。 */
+/** 汇总卡标题旁的金额显隐按钮。 */
 @Composable
 internal fun SummaryCardVisibilityButton(
     hidden: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
-    enabled: Boolean = true,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     SummaryCardIconButton(
         imageVector = if (hidden) MaterialSymbols.VisibilityOff else MaterialSymbols.Visibility,
         contentDescription = contentDescription,
         onClick = onClick,
         modifier = Modifier.size(LedgerStyle.icons.default),
-        enabled = enabled,
         containerColor = Color.Transparent,
-        contentColor = contentColor,
         iconSize = LedgerStyle.icons.small,
     )
 }
@@ -110,6 +106,7 @@ internal fun SummaryCardVisibilityButton(
  * @param showPressFeedback 是否启用按下淡入淡出反馈。
  * @param iconSize 图标显示尺寸。
  * @param contentColor 图标颜色，按压背景仍使用顶栏样式。
+ * @param enabled 是否允许点击并显示按压高亮。
  */
 @Composable
 internal fun TopBarIconButton(
@@ -120,20 +117,23 @@ internal fun TopBarIconButton(
     showPressFeedback: Boolean = true,
     iconSize: Dp = LedgerStyle.icons.default,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    enabled: Boolean = true,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier.size(LedgerStyle.dimensions.compactIconButton).clip(CircleShape)
-            .topBarPressFeedback(interactionSource, enabled = showPressFeedback)
+            .topBarPressFeedback(interactionSource, enabled = showPressFeedback && enabled)
             .clickable(
                 interactionSource = null,
                 indication = null,
+                enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(imageVector, contentDescription, Modifier.size(iconSize), tint = contentColor)
+        val tint = if (enabled) contentColor else contentColor.copy(alpha = contentColor.alpha * LedgerStyle.opacity.disabled)
+        Icon(imageVector, contentDescription, Modifier.size(iconSize), tint = tint)
     }
 }
 

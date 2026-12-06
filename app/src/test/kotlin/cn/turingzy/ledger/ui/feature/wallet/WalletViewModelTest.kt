@@ -67,7 +67,7 @@ class WalletViewModelTest {
         val templates = MutableStateFlow(emptyList<CardTemplate>())
         val draft = CardTemplate(name = "新卡面", coverUri = "content://photos/card")
         coEvery { templateRepository.getTemplatesStream() } returns templates
-        coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(emptyList())
+        coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
         coEvery { transactionRepository.getTransactionsBetween(any(), any()) } returns emptyFlow()
         coEvery { settingsDataRepository.saveTemplate(draft) } returns 42L
         viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
@@ -85,7 +85,7 @@ class WalletViewModelTest {
     @Test
     fun accountCardsAreAvailableWhileSummaryIsWaitingForTransactions() = runTest {
         val account = AccountWithTemplate(Account(id = 1L, name = "Cash", type = AccountType.WALLET))
-        coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(listOf(account))
+        coEvery { accountRepository.getAccountsStream() } returns flowOf(listOf(account))
         coEvery { transactionRepository.getTransactionsBetween(any(), any()) } returns emptyFlow()
         viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
 
@@ -129,7 +129,7 @@ class WalletViewModelTest {
 
         val templates = listOf(CardTemplate(id = 42L, name = "自定义卡面", coverUri = "file:///card.png"))
         coEvery { templateRepository.getTemplatesStream() } returns flowOf(templates)
-        coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(testAccounts)
+        coEvery { accountRepository.getAccountsStream() } returns flowOf(testAccounts)
 
         viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
 
@@ -153,7 +153,7 @@ class WalletViewModelTest {
 
     @Test
     fun createAccount_delegatesToRepository() = runTest {
-        coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(emptyList())
+        coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
 
         viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -188,33 +188,4 @@ class WalletViewModelTest {
             )
         }
     }
-
-    @Test
-    fun deleteAccount_delegatesToRepository() = runTest {
-        coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(emptyList())
-
-        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        viewModel.deleteAccount(accountId = 10L)
-
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        coVerify {
-            accountRepository.deleteAccount(10L)
-        }
-    }
-    @Test
-    fun updateAccountInfoUsesMetadataSaveInsteadOfBalanceAdjustment() = runTest {
-        coEvery { accountRepository.getAccountsStream(includeCardDetails = true) } returns flowOf(emptyList())
-        viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
-        val edited = Account(id = 10L, name = "新名称", type = AccountType.DEBIT, currentBalance = 500L)
-
-        viewModel.updateAccountInfo(edited)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        coVerify(exactly = 1) { accountRepository.updateAccountInfo(edited) }
-        coVerify(exactly = 0) { accountRepository.adjustBalance(any(), any()) }
-    }
-
 }

@@ -1,6 +1,5 @@
 <resources>
   <string name="ui_source_code_on_github">Github 上的源代码</string>
-  <string name="ui_hex_color">HEX 颜色值</string>
   <string name="ui_ledger_app_icon">Ledger 应用图标</string>
   <string name="ui_about_tagline">清晰记录，回归本质</string>
   <string name="ui_about_version_updates">版本更新</string>
@@ -42,10 +41,10 @@
   <string name="ui_minute">分钟</string>
   <string name="ui_opening_balance">初始余额</string>
   <string name="ui_delete_card_design">删除卡面</string>
+  <string name="ui_delete_account">删除账户</string>
   <string name="ui_delete_last_digit">删除最后一位</string>
   <string name="ui_delete_rule">删除规则</string>
   <string name="bill_rule_delete_confirmation">确定删除导入规则「%1$s」吗？</string>
-  <string name="ui_delete_account">删除账户</string>
   <string name="ui_card_design">卡面</string>
   <string name="ui_design_name">卡面名称</string>
   <string name="ui_card_designs">卡面管理</string>
@@ -86,17 +85,15 @@
   <string name="ui_hour">小时</string>
   <string name="ui_less">少</string>
   <string name="wallet_card_number">卡号</string>
-  <string name="wallet_card_expiry">有效期</string>
-  <string name="wallet_account_balance">账户余额</string>
-  <string name="wallet_invalid_detail_card_number">请输入 13 至 19 位卡号</string>
-  <string name="wallet_invalid_card_number">请输入有效的卡号</string>
-  <string name="wallet_copy_card_field">复制%1$s</string>
-  <string name="wallet_field_copied">已复制</string>
-  <string name="wallet_delete_account_confirmation">删除“%1$s”后，历史交易仍会保留。</string>
+  <string name="wallet_account_balance">余额</string>
+  <string name="wallet_account_details">账户详情</string>
+  <string name="wallet_delete_account_confirmation">删除“%1$s”？历史交易仍会保留。</string>
+  <string name="wallet_account_excluded_from_total">此账户不计入总资产</string>
+  <string name="wallet_invalid_card_number">请输入 13 至 19 位卡号</string>
+  <string name="wallet_invalid_account_name">账户名称须为 1 至 10 个字符</string>
   <string name="wallet_account_unavailable">账户已不可用</string>
   <string name="wallet_balance_chart">余额走势</string>
   <string name="wallet_no_balance_points">暂无余额数据</string>
-  <string name="wallet_account_position">%1$d / %2$d</string>
   <string name="wallet_account_transactions">交易流水</string>
   <string name="wallet_account_save_failed">账户保存失败，请重试</string>
   <string name="ui_salary_account">工资卡</string>
@@ -130,13 +127,10 @@
   <string name="ui_monthly_cash_flow">收支与结余</string>
   <string name="ui_transaction_type">交易类型</string>
   <string name="ui_income_and_expenses">收支统计</string>
-  <string name="ui_text_color">文字颜色</string>
   <string name="ui_new_card_design">新增卡面</string>
   <string name="ui_new_rule">新增规则</string>
   <string name="ui_new_import_rule">新增解析规则</string>
-  <string name="ui_color_palette">方形色板</string>
   <string name="ui_sun_2">日</string>
-  <string name="ui_brightness">明暗</string>
   <string name="ui_show_amounts">显示卡片金额</string>
   <string name="ui_no_transactions">暂无交易记录</string>
   <string name="ui_no_cards">暂无卡片</string>
@@ -146,7 +140,6 @@
   <string name="ui_no_income">暂无收入记录</string>
   <string name="ui_no_accounts">暂无账户</string>
   <string name="ui_card_settings">打开卡片设置</string>
-  <string name="ui_more_colors">更多颜色</string>
   <string name="ui_change_card_image">更换图片</string>
   <string name="ui_change_card_design">更换卡面</string>
   <string name="ui_month">月</string>
@@ -201,7 +194,6 @@
   <string name="ui_missing_exchange_rate_summary">缺少汇率，暂时无法汇总金额。</string>
   <string name="ui_checking_exchange_rates">正在查询汇率</string>
   <string name="ui_retry">重试</string>
-  <string name="ui_custom_color">自定义颜色</string>
   <string name="ui_rule_name">规则名称</string>
   <string name="ui_rule_details">规则详情</string>
   <string name="ui_import_rule">解析规则</string>
@@ -220,7 +212,6 @@
   <string name="ui_transaction_unavailable_or_deleted">该交易不存在或已删除</string>
   <string name="ui_enter_an_exchange_rate">请填写汇率</string>
   <string name="ui_enter_a_valid_exchange_rate">请输入有效汇率，汇率须大于零。</string>
-  <string name="ui_enter_a_valid_hex_color">请输入有效的十六进制颜色。</string>
   <string name="ui_read_only">只读</string>
   <string name="ui_enter_a_design_name">请输入卡面名称</string>
   <string name="ui_enter_a_name">请输入名称</string>
@@ -262,8 +253,6 @@
   <string name="ui_hide_amounts">隐藏卡片金额</string>
   <string name="ui_default_category">默认分类</string>
   <string name="ui_card_iridescent">流光钛金</string>
-  <string name="ui_card_iridescent_dark">暮光钛金</string>
-  <string name="ui_card_pearl_light">静谧珠光</string>
   <string name="ui_card_pearl_dark">深海珠光</string>
   <string name="ui_this_week">（本周）</string>
   <string name="ui_debit_card">储蓄卡</string>

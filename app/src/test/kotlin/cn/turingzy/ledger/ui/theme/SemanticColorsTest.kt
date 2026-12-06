@@ -14,7 +14,7 @@ class SemanticColorsTest {
     fun transactionColorsFollowTheSuppliedThemeWithoutLosingTheirMeaning() {
         val schemes = listOf(
             lightColorScheme(primary = IosBlue, error = IosRed, tertiary = IosGreen),
-            darkColorScheme(primary = IosTeal, error = IosOrange, tertiary = IosPurple),
+            darkColorScheme(primary = Color(0xFF30B0C7), error = Color(0xFFFF9500), tertiary = IosPurple),
         )
         schemes.forEach { scheme ->
             val colors = semanticColors(scheme)

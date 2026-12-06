@@ -14,6 +14,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performTouchInput
@@ -27,6 +28,7 @@ import cn.turingzy.ledger.ui.component.card.bank.BankCardAspectRatio
 import cn.turingzy.ledger.ui.component.card.bank.TitaniumBankCard
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -88,5 +90,16 @@ class WalletCardDeckTest {
         cashCard.assertIsDisplayed()
         deck.performTouchInput { swipeRight() }
         bankCard.assertIsDisplayed()
+    }
+
+    @Test fun transferButtonFitsWithinTheAmountLine() {
+        compose.setContent {
+            LedgerTheme {
+                WalletAccountBalance(cash.account.copy(currentBalance = 12345L), onTransfer = {})
+            }
+        }
+        val amount = compose.onNodeWithText("123.45 CNY").getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithText("转账").assert(hasClickAction()).getUnclippedBoundsInRoot()
+        assertTrue(button.bottom - button.top <= amount.bottom - amount.top)
     }
 }

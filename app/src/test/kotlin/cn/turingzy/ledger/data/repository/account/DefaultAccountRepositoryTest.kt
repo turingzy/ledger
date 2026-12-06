@@ -1,17 +1,18 @@
 package cn.turingzy.ledger.data.repository.account
 
 import cn.turingzy.ledger.data.database.dao.AccountDao
-import cn.turingzy.ledger.data.database.entity.AccountEntity
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.account.BankCardDetails
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.verify
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -56,25 +57,6 @@ class DefaultAccountRepositoryTest {
     }
 
     @Test
-    fun adjustBalance_computesCorrectDeltaAndUpdates() = runTest(testDispatcher) {
-        val existingEntity = AccountEntity(
-            accountId = 10L,
-            name = "Wallet",
-            type = AccountType.WALLET,
-            currentBalance = 5000L,
-        )
-        coEvery { accountDao.getAccountByIdOnce(10L) } returns existingEntity
-        coEvery { accountDao.updateBalance(10L, any()) } returns 1
-
-        repository.adjustBalance(10L, 8000L)
-
-        // Delta should be 8000 - 5000 = 3000
-        coVerify {
-            accountDao.updateBalance(10L, 3000L)
-        }
-    }
-
-    @Test
     fun deleteAccount_softDeletesInDao() = runTest(testDispatcher) {
         coEvery { accountDao.softDeleteAccount(5L) } returns 1
 
@@ -85,34 +67,51 @@ class DefaultAccountRepositoryTest {
         }
     }
     @Test
-    fun updateAccountInfoOnlyUsesTheMetadataQuery() = runTest(testDispatcher) {
-        val edited = Account(
-            id = 10L,
-            name = "工资卡",
-            type = AccountType.DEBIT,
-            initialBalance = 12000L,
-            currentBalance = 99999L,
-            currency = "USD",
-            templateId = 42L,
-            cardNumber = "1234",
-            includeInTotal = false,
+    fun detailEditsAndTotalSwitchUseIndependentWrites() = runTest(testDispatcher) {
+        val account = Account(
+            id = 10L, name = "工资卡", type = AccountType.DEBIT, templateId = 42L,
+            cardNumber = "1111", cardDetails = BankCardDetails(number = "4111111111111111"),
         )
-        repository.updateAccountInfo(edited)
+        coEvery { accountDao.updateAccountDetails(10L, "工资卡", 42L, false, "1111", null) } returns 1
+        coEvery { accountDao.setAccountIncludedInTotal(10L, false) } returns 1
 
-        coVerify(exactly = 1) {
-            accountDao.updateAccountInfo(10L, "工资卡", AccountType.DEBIT, 12000L, 42L, "1234", false, null)
-        }
+        repository.updateAccountDetails(account, cardNumberChanged = false)
+        repository.setAccountIncludedInTotal(10L, false)
+
+        coVerify(exactly = 1) { accountDao.updateAccountDetails(10L, "工资卡", 42L, false, "1111", null) }
+        coVerify(exactly = 1) { accountDao.setAccountIncludedInTotal(10L, false) }
         coVerify(exactly = 0) { accountDao.updateAccount(any()) }
-        coVerify(exactly = 0) { accountDao.updateBalance(any(), any()) }
+        verify(exactly = 0) { cardCipher.encrypt(any()) }
+    }
+
+    @Test
+    fun detailCardNumberEditsSaveEncryptedNumberAndTail() = runTest(testDispatcher) {
+        val details = BankCardDetails(number = "4111111111111111")
+        val account = Account(id = 10L, name = "工资卡", type = AccountType.DEBIT, cardNumber = "1111", cardDetails = details)
+        every { cardCipher.encrypt(details) } returns "ciphertext"
+        coEvery { accountDao.updateAccountDetails(10L, "工资卡", null, true, "1111", "ciphertext") } returns 1
+
+        repository.updateAccountDetails(account, cardNumberChanged = true)
+
+        coVerify(exactly = 1) { accountDao.updateAccountDetails(10L, "工资卡", null, true, "1111", "ciphertext") }
     }
 
     @Test
     fun createAccountWritesCardDetailsAsEncryptedData() = runTest(testDispatcher) {
-        val details = BankCardDetails("4111111111111111", "08/29", "123")
+        val details = BankCardDetails(number = "4111111111111111", securityCode = "123")
         every { cardCipher.encrypt(details) } returns "ciphertext"
         repository.createAccount(Account(name = "银行卡", type = AccountType.DEBIT, cardNumber = "1111", cardDetails = details))
         coVerify { accountDao.insertAccount(match { it.cardNumber == "1111" && it.encryptedCardDetails == "ciphertext" }) }
     }
 
+    @Test
+    fun oldCardDetailsKeepTheCardNumberWhenExpiryIsPresent() {
+        val stored = """{"number":"4111111111111111","expiry":"08/29","securityCode":"123"}"""
+        val details = Json.decodeFromString<BankCardDetails>(stored)
+
+        assertEquals("4111111111111111", details.number)
+        assertEquals("123", details.securityCode)
+        assertEquals("""{"number":"4111111111111111","securityCode":"123"}""", Json.encodeToString(details))
+    }
 }
 

@@ -17,6 +17,12 @@ import cn.turingzy.ledger.util.AmountFormatter
 
 class DisplayRulesBizTest {
     @Test
+    fun currencyCodeCanBeShownAfterAmountsInThePrimaryCurrency() {
+        assertEquals("12.34 CNY", amountTextBiz(1234L, "CNY", "CNY", showCurrencyCode = true))
+        assertEquals("−12.34 USD", amountTextBiz(-1234L, "USD", "USD", showCurrencyCode = true))
+    }
+
+    @Test
     fun primaryCurrencyUsesItsOwnSymbolAndForeignCurrencyUsesAnExplicitCode() {
         mapOf("CNY" to "¥", "USD" to "$", "EUR" to "€", "GBP" to "£", "JPY" to "¥").forEach { (code, symbol) ->
             assertEquals("${symbol}12.34", amountTextBiz(1234L, code, code))

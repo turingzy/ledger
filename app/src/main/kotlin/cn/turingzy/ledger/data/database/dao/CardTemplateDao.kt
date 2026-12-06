@@ -52,6 +52,10 @@ interface CardTemplateDao {
     @Update
     suspend fun updateTemplate(template: CardTemplateEntity)
 
+    /** 内置卡面允许编辑名称等属性，封面和删除状态由系统管理。 */
+    @Query("UPDATE tb_card_template SET name = :name, text_color = :textColor WHERE template_id = :id AND is_deleted = 0")
+    suspend fun updateBuiltInTemplateProperties(id: Long, name: String, textColor: String): Int
+
     /**
      * 查询所有未被软删除的卡片模板列表流。
      *
@@ -59,24 +63,6 @@ interface CardTemplateDao {
      */
     @Query("SELECT * FROM tb_card_template WHERE is_deleted = 0 ORDER BY template_id ASC")
     fun getAllTemplates(): Flow<List<CardTemplateEntity>>
-
-    /**
-     * 观察指定 ID 的卡片模板。
-     *
-     * @param id 模板 ID
-     * @return 卡片模板数据流，若已被软删除或不存在则为 null
-     */
-    @Query("SELECT * FROM tb_card_template WHERE template_id = :id AND is_deleted = 0")
-    fun getTemplateById(id: Long): Flow<CardTemplateEntity?>
-
-    /**
-     * 一次性查询指定 ID 的未删除卡片模板。
-     *
-     * @param id 模板 ID
-     * @return 卡片模板实体，不存在或已软删除则返回 null
-     */
-    @Query("SELECT * FROM tb_card_template WHERE template_id = :id AND is_deleted = 0")
-    suspend fun getTemplateByIdOnce(id: Long): CardTemplateEntity?
 
     /**
      * 软删除指定卡片模板。
@@ -87,4 +73,3 @@ interface CardTemplateDao {
     @Query("UPDATE tb_card_template SET is_deleted = 1 WHERE template_id = :id")
     suspend fun softDeleteTemplate(id: Long): Int
 }
-

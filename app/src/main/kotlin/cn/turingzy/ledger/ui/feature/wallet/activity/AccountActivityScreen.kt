@@ -18,8 +18,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,15 +32,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.turingzy.ledger.R
+import cn.turingzy.ledger.model.account.resolveBuiltInAppearance
 import cn.turingzy.ledger.model.transaction.DateFilterType
 import cn.turingzy.ledger.model.transaction.TransactionDetail
 import cn.turingzy.ledger.model.transaction.TransactionType
 import cn.turingzy.ledger.ui.component.MaterialSymbols
+import cn.turingzy.ledger.ui.component.base.BaseAlertDialog
 import cn.turingzy.ledger.ui.component.base.CenteredEmptyStateBase
 import cn.turingzy.ledger.ui.component.base.PageScaffoldBase
 import cn.turingzy.ledger.ui.component.biz.LocalCurrencyBiz
@@ -45,6 +51,7 @@ import cn.turingzy.ledger.ui.component.biz.TransactionGroupHeaderBiz
 import cn.turingzy.ledger.ui.component.biz.TransactionGroupRowBiz
 import cn.turingzy.ledger.ui.component.biz.TransactionRowBiz
 import cn.turingzy.ledger.ui.component.biz.categoryGlyphBiz
+import cn.turingzy.ledger.ui.component.card.summary.TopBarIconButton
 import cn.turingzy.ledger.ui.component.input.SegmentedControl
 import cn.turingzy.ledger.ui.component.navigation.LocalBottomBarContentPadding
 import cn.turingzy.ledger.ui.component.picker.PeriodPickerPill
@@ -58,18 +65,24 @@ import cn.turingzy.ledger.ui.feature.bill.BillViewModel
 import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsScreen
 import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsViewModel
 import cn.turingzy.ledger.ui.feature.wallet.WalletSectionHeading
+import cn.turingzy.ledger.ui.feature.wallet.WalletViewModel
+import cn.turingzy.ledger.ui.feature.wallet.sheet.AccountCardFaceDialog
+import cn.turingzy.ledger.ui.feature.wallet.sheet.AccountFormInput
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** 钱包的全屏账户子页，统一按所选月或年组织余额和原币交易。 */
 @Composable
 internal fun AccountActivityScreen(
     onBack: () -> Unit,
+    walletViewModel: WalletViewModel,
     viewModel: AccountActivityViewModel = hiltViewModel(),
     detailViewModel: TransactionDetailsViewModel = hiltViewModel(),
     billViewModel: BillViewModel = hiltViewModel(),
@@ -78,6 +91,51 @@ internal fun AccountActivityScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val account = state?.account
+    val walletTemplates by walletViewModel.templates.collectAsStateWithLifecycle()
+    val templates = walletTemplates.orEmpty()
+    val focusManager = LocalFocusManager.current
+    val persistedNumber = (account?.cardDetails?.number ?: account?.cardNumber).orEmpty().filter { it in '0'..'9' }
+    var draft by remember(account?.id, account?.name, account?.templateId, persistedNumber) {
+        mutableStateOf(account?.let {
+            AccountFormInput(name = it.name, type = it.type, cardNumber = persistedNumber, templateId = it.templateId)
+        })
+    }
+    val input = draft
+    val numberChanged = input != null && input.cardNumber != persistedNumber
+    val nameChanged = input != null && account != null && input.name.trim() != account.name.trim()
+    val faceChanged = input != null && account != null && input.templateId != account.templateId
+    var lastEditedField by remember(account?.id) { mutableStateOf<AccountDetailField?>(null) }
+    val changedFields = listOfNotNull(
+        AccountDetailField.CardFace.takeIf { faceChanged },
+        AccountDetailField.Name.takeIf { nameChanged },
+        AccountDetailField.CardNumber.takeIf { numberChanged },
+    )
+    val saveField = lastEditedField?.takeIf { it in changedFields } ?: changedFields.firstOrNull()
+    val invalidName = nameChanged && !input.nameValid
+    val invalidNumber = numberChanged && !input.cardNumberValid
+    val update = if (saveField != null && input != null && account != null) {
+        input.toUpdatedAccountOrNull(account, templates)
+    } else null
+    var savingDetails by remember(account?.id, account?.name, account?.templateId, persistedNumber) {
+        mutableStateOf(false)
+    }
+    var selectingCardFace by rememberSaveable { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    var deletingAccount by remember { mutableStateOf(false) }
+    var pendingIncluded by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(account?.includeInTotal, pendingIncluded) {
+        if (account?.includeInTotal == pendingIncluded) pendingIncluded = null
+    }
+    val saveError = stringResource(R.string.wallet_account_save_failed)
+    val deleteError = stringResource(R.string.ui_operation_failed_please_try_again)
+    val excludedNotice = stringResource(R.string.wallet_account_excluded_from_total)
+    val excludedSnackbar = snackbar.currentSnackbarData?.takeIf { it.visuals.message == excludedNotice }
+    LaunchedEffect(excludedSnackbar) {
+        if (excludedSnackbar != null) {
+            delay(3_000)
+            excludedSnackbar.dismiss()
+        }
+    }
     val list = rememberLazyListState()
     val scrolled by remember(list) {
         derivedStateOf { list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0 }
@@ -87,6 +145,23 @@ internal fun AccountActivityScreen(
     val period = state?.period ?: DateFilterType.MONTH
     val yearly = period == DateFilterType.YEAR
     val activity = state?.activity
+
+    fun saveDraft() {
+        if (update == null || savingDetails) return
+        focusManager.clearFocus()
+        savingDetails = true
+        scope.launch {
+            try {
+                viewModel.saveDetails(update, numberChanged)
+            } catch (error: CancellationException) {
+                savingDetails = false
+                throw error
+            } catch (_: Exception) {
+                savingDetails = false
+                snackbar.showSnackbar(saveError)
+            }
+        }
+    }
 
     CompositionLocalProvider(LocalBottomBarContentPadding provides 0.dp) {
         BillTransactionActions(
@@ -102,10 +177,25 @@ internal fun AccountActivityScreen(
         ) { transactionRow ->
             Box(Modifier.fillMaxSize()) {
                 PageScaffoldBase(
-                    title = account?.name ?: stringResource(R.string.ui_account),
+                    title = stringResource(R.string.wallet_account_details),
                     onBack = onBack,
                     closeInsteadOfBack = true,
                     scrolled = scrolled,
+                    actions = {
+                        if (account != null) {
+                            TopBarIconButton(
+                                MaterialSymbols.Delete,
+                                stringResource(R.string.ui_delete_account),
+                                modifier = Modifier.minimumInteractiveComponentSize(),
+                                contentColor = LedgerStyle.colors.destructive,
+                                enabled = !savingDetails && !deletingAccount,
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    confirmingDelete = true
+                                },
+                            )
+                        }
+                    },
                 ) { pagePadding ->
                     val spacing = LedgerStyle.spacing
                     LazyColumn(
@@ -124,7 +214,53 @@ internal fun AccountActivityScreen(
                             return@LazyColumn
                         }
                         item(key = "account_sections") {
-                            Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)) {
+                            Column(
+                                modifier = Modifier.padding(top = spacing.medium),
+                                verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
+                            ) {
+                                if (input != null) {
+                                    val template = templates.firstOrNull { it.id == input.templateId }
+                                    AccountDetailsRow(
+                                        input = input,
+                                        template = template.resolveBuiltInAppearance(templates),
+                                        editable = !savingDetails,
+                                        nameError = invalidName,
+                                        cardNumberError = invalidNumber,
+                                        includedInTotal = pendingIncluded ?: account.includeInTotal,
+                                        saveAfter = saveField,
+                                        saveEnabled = update != null && !savingDetails,
+                                        onSave = ::saveDraft,
+                                        onNameChange = {
+                                            draft = draft?.copy(name = it)
+                                            lastEditedField = AccountDetailField.Name
+                                        },
+                                        onCardNumberChange = {
+                                            draft = draft?.copy(cardNumber = it)
+                                            lastEditedField = AccountDetailField.CardNumber
+                                        },
+                                        onChooseCardFace = {
+                                            focusManager.clearFocus()
+                                            selectingCardFace = true
+                                        },
+                                        onIncludedInTotalChange = { included ->
+                                            if (pendingIncluded == null) {
+                                                pendingIncluded = included
+                                                scope.launch {
+                                                    try {
+                                                        viewModel.setIncludedInTotal(included)
+                                                        if (!included) snackbar.showSnackbar(excludedNotice, duration = SnackbarDuration.Indefinite)
+                                                    } catch (error: CancellationException) {
+                                                        pendingIncluded = null
+                                                        throw error
+                                                    } catch (_: Exception) {
+                                                        pendingIncluded = null
+                                                        snackbar.showSnackbar(saveError)
+                                                    }
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
                                 AccountPeriodControls(
                                     period, state.date, onPeriodChange = viewModel::selectPeriod,
                                     onDateClick = { selectingDate = true }, onStep = viewModel::stepPeriod,
@@ -161,6 +297,48 @@ internal fun AccountActivityScreen(
                 )
             }
         }
+    }
+    if (confirmingDelete && account != null) {
+        BaseAlertDialog(
+            onDismissRequest = { if (!deletingAccount) confirmingDelete = false },
+            onConfirm = {
+                if (!deletingAccount) {
+                    deletingAccount = true
+                    scope.launch {
+                        try {
+                            viewModel.deleteAccount()
+                            confirmingDelete = false
+                            onBack()
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            confirmingDelete = false
+                            snackbar.showSnackbar(deleteError)
+                        } finally {
+                            deletingAccount = false
+                        }
+                    }
+                }
+            },
+            confirmLabel = stringResource(R.string.bill_delete_action),
+            confirmEnabled = !deletingAccount,
+            destructive = true,
+            title = { Text(stringResource(R.string.ui_delete_account)) },
+            text = { Text(stringResource(R.string.wallet_delete_account_confirmation, account.name)) },
+        )
+    }
+    if (selectingCardFace && input != null) {
+        AccountCardFaceDialog(
+            templates = templates,
+            selectedId = input.templateId,
+            onDismiss = { selectingCardFace = false },
+            onConfirm = {
+                draft = draft?.copy(templateId = it)
+                lastEditedField = AccountDetailField.CardFace
+                selectingCardFace = false
+            },
+            onCreate = walletViewModel::createCardFace,
+        )
     }
     if (selectingDate && state != null && account != null) {
         PeriodPickerSheet(

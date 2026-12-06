@@ -36,7 +36,7 @@ class LedgerBackupValidatorTest {
         val card = bills.accounts.single().copy(
             type = AccountType.DEBIT,
             cardNumber = "1111",
-            cardDetails = BankCardDetails("4111111111111111", "08/29", "123"),
+            cardDetails = BankCardDetails(number = "4111111111111111", securityCode = "123"),
         )
         val encoded = Json.encodeToString(LedgerBackup(bills = bills.copy(accounts = listOf(card))))
         val reopened = Json.decodeFromString<LedgerBackup>(encoded).bills?.accounts?.single()

@@ -97,18 +97,22 @@ class DefaultSettingsDataRepository @Inject constructor(
     /**
      * 保存卡面模板。
      *
-     * 如果模板图片尚未本地化，则会先将其拷贝并压缩至应用私有目录，随后持久化到数据库。
+     * 内置卡面只更新可编辑属性。自定义图片在保存前拷贝并压缩至应用私有目录。
      *
      * @param template 待保存的卡面模板
      * @return 模板 ID
      */
     override suspend fun saveTemplate(template: CardTemplate): Long = withContext(ioDispatcher) {
         require(template.name.isNotBlank() && template.coverUri.isNotBlank()) { "请填写卡面名称并选择图片" }
-        val normalized = BuiltInCardFace.byId(template.id)?.asTemplate(template)
-            ?: template.copy(id = template.id.coerceAtLeast(0))
+        val templateDao = database.cardTemplateDao()
+        if (BuiltInCardFace.byId(template.id) != null) {
+            templateDao.updateBuiltInTemplateProperties(template.id, template.name, template.textColor)
+            return@withContext template.id
+        }
+        val normalized = template.copy(id = template.id.coerceAtLeast(0))
         val stable = normalized.copy(coverUri = storeImage(normalized.coverUri))
-        if (stable.id == 0L) database.cardTemplateDao().insertTemplate(stable.asEntity())
-        else { database.cardTemplateDao().updateTemplate(stable.asEntity()); stable.id }
+        if (stable.id == 0L) templateDao.insertTemplate(stable.asEntity())
+        else { templateDao.updateTemplate(stable.asEntity()); stable.id }
     }
 
     /**

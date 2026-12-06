@@ -9,29 +9,27 @@ class BuiltInCardFaceTest {
     @Test
     fun oldTemplatesDoNotChangeWhichBuiltInFacesAreAvailable() {
         val legacy = CardTemplate(
-            id = 2L,
-            name = "商务黑金",
-            coverUri = "res://drawable/card_black_gold",
-            textColor = "#D4AF37",
+            id = 1L,
+            name = "经典深蓝",
+            coverUri = "res://drawable/card_classic_blue",
             isSystem = true,
         )
         val builtIns = BuiltInCardFace.entries.map { it.asTemplate() }
         val deleted = legacy.copy(isDeleted = true)
 
-        assertEquals(4, builtIns.map { it.id }.distinct().size)
+        assertEquals(listOf(-104L, -101L), builtIns.map { it.id })
         assertEquals(builtIns, (builtIns + legacy).selectableCardTemplates())
         assertEquals(builtIns, (builtIns + deleted).selectableCardTemplates())
         assertEquals(BuiltInCardFace.entries, builtIns.map(BuiltInCardFace::forTemplate))
-        assertEquals(BuiltInCardFace.IridescentDark, BuiltInCardFace.forTemplate(legacy))
+        assertEquals(BuiltInCardFace.PearlDark, BuiltInCardFace.forTemplate(legacy))
     }
 
     @Test
     fun customisedLegacyTemplatesRemainSelectable() {
         val legacy = CardTemplate(
-            id = 2L,
-            name = "商务黑金",
-            coverUri = "res://drawable/card_black_gold",
-            textColor = "#D4AF37",
+            id = 1L,
+            name = "经典深蓝",
+            coverUri = "res://drawable/card_classic_blue",
             isSystem = true,
         )
         val modifications = listOf(
@@ -40,16 +38,16 @@ class BuiltInCardFaceTest {
             legacy.copy(textColor = "#FF220044"),
         )
 
-        assertTrue(BuiltInCardFace.IridescentDark.isLegacyDefault(legacy))
+        assertTrue(BuiltInCardFace.PearlDark.isLegacyDefault(legacy))
         for (template in modifications) {
-            assertFalse(BuiltInCardFace.IridescentDark.isLegacyDefault(template))
+            assertFalse(BuiltInCardFace.PearlDark.isLegacyDefault(template))
             assertEquals(listOf(template), listOf(template).selectableCardTemplates())
         }
     }
 
     @Test
     fun savingAppearanceKeepsCardIdentityAndReplacementImage() {
-        val face = BuiltInCardFace.PearlLight
+        val face = BuiltInCardFace.PearlDark
         val default = face.asTemplate()
         val appearance = default.copy(
             name = "我的珠光",
@@ -69,18 +67,17 @@ class BuiltInCardFaceTest {
     @Test
     fun unassignedAccountsAndPristineLegacyFacesUseTheEditedBuiltInAppearance() {
         val default = BuiltInCardFace.IridescentLight.asTemplate().copy(textColor = "#FF665544")
-        val twilight = BuiltInCardFace.IridescentDark.asTemplate().copy(name = "我的钛金")
+        val deepSea = BuiltInCardFace.PearlDark.asTemplate().copy(name = "我的珠光")
         val legacy = CardTemplate(
-            id = 2L,
-            name = "商务黑金",
-            coverUri = "res://drawable/card_black_gold",
-            textColor = "#D4AF37",
+            id = 1L,
+            name = "经典深蓝",
+            coverUri = "res://drawable/card_classic_blue",
             isSystem = true,
         )
-        val templates = listOf(default, twilight)
+        val templates = listOf(default, deepSea)
 
         assertEquals(default, null.resolveBuiltInAppearance(templates))
-        assertEquals(twilight, legacy.resolveBuiltInAppearance(templates))
+        assertEquals(deepSea, legacy.resolveBuiltInAppearance(templates))
         val custom = legacy.copy(textColor = "#FF665544")
         assertEquals(custom, custom.resolveBuiltInAppearance(templates))
     }

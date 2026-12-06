@@ -46,6 +46,7 @@ enum class AmountSizeBiz {
  * @param size 金额尺寸样式变体，参见 [AmountSizeBiz]。
  * @param textStyle 可选的自定义文本样式；为 null 时按 [size] 自动匹配全局规范。
  * @param contentColor 可选的自定义文本颜色；为 null 时按 [type] 和状态自动计算。
+ * @param showCurrencyCode 即使是主币种，也统一在金额后显示币种代码。
  */
 @Composable
 fun AmountTextBiz(
@@ -59,6 +60,7 @@ fun AmountTextBiz(
     size: AmountSizeBiz = AmountSizeBiz.Regular,
     textStyle: TextStyle? = null,
     contentColor: Color? = null,
+    showCurrencyCode: Boolean = false,
 ) {
     val colors = LedgerStyle.colors
     val color = contentColor ?: when {
@@ -73,10 +75,10 @@ fun AmountTextBiz(
         AmountSizeBiz.Hero -> LedgerStyle.typography.heroAmount
         AmountSizeBiz.Transaction -> LedgerStyle.typography.transactionAmount
     }
-    val text = amountTextBiz(amount, currency, primaryCurrency, type, hidden, useGrouping)
+    val text = amountTextBiz(amount, currency, primaryCurrency, type, hidden, useGrouping, showCurrencyCode)
     val label = buildAnnotatedString {
         append(text)
-        if (amount != null && !hidden && currency != primaryCurrency) {
+        if (amount != null && !hidden && (showCurrencyCode || currency != primaryCurrency)) {
             addStyle(
                 SpanStyle(
                     color = colors.currencyUnit,
@@ -111,6 +113,7 @@ internal fun amountTextBiz(
     type: TransactionType? = null,
     hidden: Boolean = false,
     useGrouping: Boolean = false,
+    showCurrencyCode: Boolean = false,
 ): String {
     if (hidden) return "****"
     if (amount == null) return "—"
@@ -127,6 +130,6 @@ internal fun amountTextBiz(
         type == TransactionType.INCOME -> "+"
         else -> ""
     }
-    val value = if (currency == primaryCurrency) "${currencySymbolBiz(currency)}$number" else "$number $currency"
+    val value = if (!showCurrencyCode && currency == primaryCurrency) "${currencySymbolBiz(currency)}$number" else "$number $currency"
     return "$signedPrefix$value"
 }

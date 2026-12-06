@@ -35,8 +35,6 @@ object AppStyle {
     val opacity = AppOpacity
     /** 应用图标规格规范 */
     val icons = AppIconStyle
-    /** 装饰与品牌固定颜色规范 */
-    val decorationColors = DecorationColors
 }
 
 /** [AppStyle] 的别名 */

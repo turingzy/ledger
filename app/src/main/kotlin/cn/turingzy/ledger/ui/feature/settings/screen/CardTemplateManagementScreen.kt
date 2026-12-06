@@ -62,6 +62,7 @@ import cn.turingzy.ledger.navigation.SettingsEditorList
 import cn.turingzy.ledger.navigation.SettingsEditorNavHost
 import cn.turingzy.ledger.navigation.openSettingsCreatePage
 import cn.turingzy.ledger.navigation.settingsCreatePage
+import cn.turingzy.ledger.model.account.BuiltInCardFace
 import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.model.account.selectableCardTemplates
 import cn.turingzy.ledger.ui.component.card.bank.BankCardAspectRatio
@@ -197,23 +198,25 @@ internal fun CardTemplateManagementScreen(
                                 }
                             },
                         )
-                        CardFaceActions(
-                            selected.id,
-                            enabled = !pagerState.isScrollInProgress,
-                            onChooseImage = { replaceImage(selected) },
-                            onDelete = {
-                                val index = drafts.indexOfFirst { it.id == selected.id }
-                                if (index >= 0) {
-                                    delete(selected.id)
-                                    drafts.removeAt(index)
-                                    if (drafts.isEmpty()) {
-                                        newFace = CardTemplate(id = -1L, name = "", coverUri = "")
-                                        controller.openSettingsCreatePage()
+                        if (BuiltInCardFace.byId(selected.id) == null) {
+                            CardFaceActions(
+                                selected.id,
+                                enabled = !pagerState.isScrollInProgress,
+                                onChooseImage = { replaceImage(selected) },
+                                onDelete = {
+                                    val index = drafts.indexOfFirst { it.id == selected.id }
+                                    if (index >= 0) {
+                                        delete(selected.id)
+                                        drafts.removeAt(index)
+                                        if (drafts.isEmpty()) {
+                                            newFace = CardTemplate(id = -1L, name = "", coverUri = "")
+                                            controller.openSettingsCreatePage()
+                                        }
+                                        selectedId = drafts.getOrNull(index.coerceAtMost(drafts.lastIndex))?.id
                                     }
-                                    selectedId = drafts.getOrNull(index.coerceAtMost(drafts.lastIndex))?.id
-                                }
-                            },
-                        )
+                                },
+                            )
+                        }
                     }
                 }
             }

@@ -6,7 +6,6 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
-import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.data.database.entity.AccountEntity
 import cn.turingzy.ledger.data.database.entity.PopulatedAccount
 import kotlinx.coroutines.flow.Flow
@@ -79,37 +78,27 @@ interface AccountDao {
     @Update
     suspend fun updateAccount(account: AccountEntity)
 
-    /**
-     * 更新未删除账户的基本属性信息。
-     *
-     * @param accountId 账户 ID
-     * @param name 账户名称
-     * @param type 账户类型
-     * @param initialBalance 初始余额（分）
-     * @param templateId 关联的卡片模板 ID
-     * @param cardNumber 卡号后四位或标识
-     * @param includeInTotal 是否计入净资产统计
-     * @return 影响的行数
-     */
+    /** 详情保存只修改名称和卡面，明确编辑卡号时才改写加密字段。 */
     @Query(
         """
-        UPDATE tb_account
-        SET name = :name, type = :type, initial_balance = :initialBalance,
-            template_id = :templateId, card_number = :cardNumber, encrypted_card_details = :encryptedCardDetails,
-            include_in_total = :includeInTotal
+        UPDATE tb_account SET name = :name, template_id = :templateId,
+            card_number = CASE WHEN :cardNumberChanged THEN :cardNumber ELSE card_number END,
+            encrypted_card_details = CASE WHEN :cardNumberChanged THEN :encryptedDetails ELSE encrypted_card_details END
         WHERE account_id = :accountId AND is_deleted = 0
         """,
     )
-    suspend fun updateAccountInfo(
+    suspend fun updateAccountDetails(
         accountId: Long,
         name: String,
-        type: AccountType,
-        initialBalance: Long,
         templateId: Long?,
+        cardNumberChanged: Boolean,
         cardNumber: String?,
-        includeInTotal: Boolean,
-        encryptedCardDetails: String?,
+        encryptedDetails: String?,
     ): Int
+
+    /** 设置有效账户是否计入总资产，其余字段保持原值。 */
+    @Query("UPDATE tb_account SET include_in_total = :included WHERE account_id = :accountId AND is_deleted = 0")
+    suspend fun setAccountIncludedInTotal(accountId: Long, included: Boolean): Int
 
     /**
      * 软删除指定账户（将 [AccountEntity.isDeleted] 置为 1）。
@@ -137,31 +126,4 @@ interface AccountDao {
      */
     @Query("SELECT * FROM tb_account WHERE account_id = :id AND is_deleted = 0")
     suspend fun getAccountByIdOnce(id: Long): AccountEntity?
-
-    /**
-     * 增量更新账户余额，并重置基准货币估值缓存为 NULL。
-     *
-     * @param accountId 账户 ID
-     * @param deltaAmount 变动金额（分，正数增加，负数减少）
-     * @return 影响的行数
-     */
-    @Query("UPDATE tb_account SET current_balance = current_balance + :deltaAmount, base_balance = NULL WHERE account_id = :accountId")
-    suspend fun updateBalance(accountId: Long, deltaAmount: Long): Int
-
-    /**
-     * 统计所有计入总资产且未删除账户的当前余额总和。
-     *
-     * @return 资产总额（分）的数据流
-     */
-    @Query("SELECT COALESCE(SUM(current_balance), 0) FROM tb_account WHERE include_in_total = 1 AND is_deleted = 0")
-    fun getTotalAsset(): Flow<Long>
-
-    /**
-     * 统计所有未删除信用账户的当前欠款/余额总和。
-     *
-     * @return 信用卡总负债（分）的数据流
-     */
-    @Query("SELECT COALESCE(SUM(current_balance), 0) FROM tb_account WHERE type = 'CREDIT' AND is_deleted = 0")
-    fun getTotalCreditDebt(): Flow<Long>
 }
-

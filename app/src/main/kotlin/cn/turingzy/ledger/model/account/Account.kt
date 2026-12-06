@@ -1,7 +1,9 @@
 package cn.turingzy.ledger.model.account
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
 /**
  * 账户业务模型。
@@ -43,11 +45,12 @@ data class Account(
     @Transient val cardDetails: BankCardDetails? = null,
 )
 
-/** 仅在钱包编辑与展示时解密的银行卡信息。 */
+/** 仅在钱包编辑与展示时解密的银行卡信息，读取时忽略已移除的字段。 */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
+@JsonIgnoreUnknownKeys
 data class BankCardDetails(
     val number: String? = null,
-    val expiry: String? = null,
     val securityCode: String? = null,
 ) {
     /** 让账户调试输出只显示此类型，避免附带卡号或安全码。 */

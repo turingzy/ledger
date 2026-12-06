@@ -30,12 +30,6 @@ internal enum class TitaniumPreset(val dark: Boolean, val base: Color) {
     /** 浅色彩虹钛：明亮钛金底色，伴随柔和的彩虹色泽衍射。 */
     IridescentLight(false, Color(0xFFF2EDE5)),
 
-    /** 深色彩虹钛：深灰黑钛金底色，伴随多色暗调光斑。 */
-    IridescentDark(true, Color(0xFF1A1B1E)),
-
-    /** 浅色珍珠钛：柔和珍珠米白钛质感，带有微细拉丝光泽。 */
-    PearlLight(false, Color(0xFFD1CEC6)),
-
     /** 深色珍珠钛：深海蓝黑珍珠钛质感，带有同心各向异性径向拉丝光芒。 */
     PearlDark(true, Color(0xFF0C1417)),
 }
@@ -60,20 +54,6 @@ private val titaniumGlows = mapOf(
         Glow(Color(0xFFAD86E4), .25f, .81f, .35f),
         Glow(Color(0xFFF4AE79), .88f, .76f, .41f),
         Glow(Color(0xFFA7D9B9), .65f, 1.02f, .29f),
-    ),
-    TitaniumPreset.IridescentDark to listOf(
-        Glow(Color(0xFF373943), .33f, .07f, .42f),
-        Glow(Color(0xFF534147), .31f, .36f, .24f),
-        Glow(Color(0xFF574B33), .84f, .25f, .34f),
-        Glow(Color(0xFF644629), .64f, .55f, .30f),
-        Glow(Color(0xFF172B47), .25f, .83f, .33f),
-        Glow(Color(0xFF171A2A), .70f, .93f, .29f),
-    ),
-    TitaniumPreset.PearlLight to listOf(
-        Glow(Color(0xFFEBE9DE), .83f, .11f, .42f),
-        Glow(Color(0xFFDDCDBA), .55f, .48f, .43f),
-        Glow(Color(0xFFF0EEE3), .20f, .83f, .42f),
-        Glow(Color(0xFFC5C0B6), .83f, 1.02f, .33f),
     ),
     TitaniumPreset.PearlDark to listOf(
         Glow(Color(0xFF193540), .28f, .51f, .34f),
@@ -156,7 +136,7 @@ private fun TitaniumShaderSurface(
                 setColorUniform("glowColor$i", glow.color.toAndroidColor())
                 setFloatUniform("glowPosition$i", glow.x, glow.y, glow.radius)
             }
-            setFloatUniform("finish", preset.ordinal.toFloat())
+            setFloatUniform("radialBrushing", if (preset == TitaniumPreset.PearlDark) 1f else 0f)
         }
     }
     val brush = remember(shader) { ShaderBrush(shader) }
@@ -253,7 +233,7 @@ float reflection(float2 uv) {
 
 private const val materialShader = """
 layout(color) uniform half4 baseColor;
-uniform float finish;
+uniform float radialBrushing;
 
 float hash(float2 p) {
     float3 q = fract(float3(p.xyx) * .1031);
@@ -275,11 +255,7 @@ half4 main(float2 position) {
 
     float grain = hash(floor(position)) - .5;
     float sand = grain * .036 + (hash(floor(position * .53)) - .5) * .016;
-    if (finish == 2.) {
-        float silk = (uv.x + uv.y * .74) - .83;
-        color += float3(.045, .043, .039) * exp(-silk * silk * 18.);
-        sand = grain * .026 + (hash(floor(position * float2(.24, .83))) - .5) * .017;
-    } else if (finish == 3.) {
+    if (radialBrushing > .5) {
         float2 center = (uv - float2(.50, .49)) * float2(1., resolution.y / resolution.x);
         float radius = length(center);
         float2 direction = center / max(radius, .001);

@@ -24,14 +24,10 @@ val IosBlue = Color(0xFF007AFF)
 val IosGreen = Color(0xFF34C759)
 /** iOS 系统红色 (#FF3B30) */
 val IosRed = Color(0xFFFF3B30)
-/** iOS 系统橙色 (#FF9500) */
-val IosOrange = Color(0xFFFF9500)
 /** iOS 系统紫色 (#AF52DE) */
 val IosPurple = Color(0xFFAF52DE)
 /** iOS 系统靛青色 (#5856D6) */
 val IosIndigo = Color(0xFF5856D6)
-/** iOS 系统青蓝色 (#30B0C7) */
-val IosTeal = Color(0xFF30B0C7)
 /** iOS 系统黄色 (#FFCC00) */
 val IosYellow = Color(0xFFFFCC00)
 

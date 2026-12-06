@@ -15,7 +15,7 @@ symbols = {
 'Delete':'delete', 'DirectionsBus':'directions_bus', 'EditSquare':'edit_square', 'FileCopy':'file_copy',
 'ArrowDropDown':'arrow_drop_down', 'ArrowDropUp':'arrow_drop_up', 'ExpandMore':'expand_more', 'Home':'home', 'ImportExport':'swap_vert', 'Info':'info',
 'ExpandAll':'expand_all',
-'LocalHospital':'local_hospital', 'Menu':'menu', 'Merge':'merge', 'MoreHoriz':'more_horiz', 'NorthEast':'north_east', 'Palette':'palette', 'Payments':'payments',
+'LocalHospital':'local_hospital', 'Menu':'menu', 'Merge':'merge', 'MoreHoriz':'more_horiz', 'NorthEast':'north_east', 'Payments':'payments',
 'Schedule':'schedule', 'Restaurant':'restaurant', 'Search':'search', 'ShoppingBag':'shopping_bag', 'SportsEsports':'sports_esports',
 'SwapHoriz':'swap_horiz', 'AccountBalance':'account_balance',
 'Undo':'undo', 'Reorder':'reorder',
