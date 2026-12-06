@@ -15,7 +15,7 @@ symbols = {
 'Delete':'delete', 'DirectionsBus':'directions_bus', 'EditSquare':'edit_square', 'FileCopy':'file_copy',
 'ArrowDropDown':'arrow_drop_down', 'ArrowDropUp':'arrow_drop_up', 'ExpandMore':'expand_more', 'Home':'home', 'ImportExport':'swap_vert', 'Info':'info',
 'ExpandAll':'expand_all',
-'LocalHospital':'local_hospital', 'Menu':'menu', 'MoreHoriz':'more_horiz', 'NorthEast':'north_east', 'Palette':'palette', 'Payments':'payments',
+'LocalHospital':'local_hospital', 'Menu':'menu', 'Merge':'merge', 'MoreHoriz':'more_horiz', 'NorthEast':'north_east', 'Palette':'palette', 'Payments':'payments',
 'Schedule':'schedule', 'Restaurant':'restaurant', 'Search':'search', 'ShoppingBag':'shopping_bag', 'SportsEsports':'sports_esports',
 'SwapHoriz':'swap_horiz', 'AccountBalance':'account_balance',
 'Undo':'undo', 'Reorder':'reorder',
@@ -43,7 +43,7 @@ cache.mkdir(exist_ok=True)
 
 
 def reorder_thin_path():
-    """Instantiate the official Reorder glyph at weight 100 on the same 960-unit SVG grid."""
+    """Instantiate the official Reorder glyph at weight 200 on the same 960-unit SVG grid."""
     from fontTools.pens.svgPathPen import SVGPathPen
     from fontTools.pens.transformPen import TransformPen
     from fontTools.ttLib import TTFont
@@ -56,7 +56,7 @@ def reorder_thin_path():
             target.write_bytes(response.read())
     with TTFont(target) as font:
         assert font['head'].unitsPerEm == 960
-        glyphs = font.getGlyphSet(location={'FILL': 0, 'GRAD': 0, 'opsz': 24, 'wght': 100})
+        glyphs = font.getGlyphSet(location={'FILL': 0, 'GRAD': 0, 'opsz': 24, 'wght': 200})
         pen = SVGPathPen(glyphs, ntos=lambda value: f'{value:.3f}'.rstrip('0').rstrip('.'))
         glyphs[font.getBestCmap()[0xE8FE]].draw(TransformPen(pen, (1, 0, 0, -1, 0, 0)))
     return url, pen.getCommands()
@@ -102,7 +102,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
 // Generated from Google Material Symbols Rounded by scripts/sync_material_symbols.py.
-// Weight 400 (Reorder: 100), grade 0, optical size 24. Apache-2.0; see assets/licenses/material-symbols.txt.
+// Weight 400 (Reorder: 200), grade 0, optical size 24. Apache-2.0; see assets/licenses/material-symbols.txt.
 /**
  * 共享的 Material Symbols Rounded 矢量图标集合。
  *

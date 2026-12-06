@@ -1,6 +1,11 @@
 package cn.turingzy.ledger.ui.interaction
 
-import android.view.HapticFeedbackConstants
+import android.media.AudioAttributes
+import android.os.Build
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.SoundEffectConstants
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,7 +28,7 @@ internal object DisabledHapticFeedback : HapticFeedback {
 /**
  * 记住并返回一个触发系统标准点击反馈的函数。
  *
- * 优先使用 [LocalSystemClickFeedback]；若未提供则通过当前宿主 View 触发按键振动反馈（VIRTUAL_KEY）与点击音效（CLICK）。
+ * 对话框与导航可共用宿主回调。短震动走系统振动服务，点击音效仍由宿主 View 播放。
  *
  * @return 触发点击反馈的无参回调函数
  */
@@ -33,9 +38,29 @@ internal fun rememberSystemClickFeedback(): () -> Unit {
     val view = LocalView.current
     val hapticsEnabled = LocalGeneralOptions.current.hapticFeedback
     return remember(view, hapticsEnabled) {
+        val vibrator = if (hapticsEnabled) {
+            view.context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            null
+        }
         {
-            if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            vibrator?.playTouchClick()
             view.playSoundEffect(SoundEffectConstants.CLICK)
         }
+    }
+}
+
+private val clickEffect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+
+/** 把按键短震动交给系统按触摸反馈设置处理。 */
+@Suppress("DEPRECATION") // Android 12 的振动接口使用 AudioAttributes。
+private fun Vibrator.playTouchClick() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        vibrate(clickEffect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
+    } else {
+        vibrate(clickEffect, AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build())
     }
 }

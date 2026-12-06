@@ -126,6 +126,8 @@ sealed interface AnalyticsUiState {
      * @property comparison 上一周期对比数据（若有时）。
      * @property currency 当前主币种代码。
      * @property amountsAvailable 主币种金额是否均计算就绪（汇率是否完备）。
+     * @property topExpenses 当前周期按主币种金额排序的单笔支出前 10 名。
+     * @property topIncome 当前周期按主币种金额排序的单笔收入前 10 名。
      */
     data class Success(
         val timeScope: AnalyticsTimeScope,
@@ -146,5 +148,7 @@ sealed interface AnalyticsUiState {
         val comparison: AnalyticsComparison? = null,
         val currency: String = "CNY",
         val amountsAvailable: Boolean = true,
+        val topExpenses: List<AnalyticsTransaction> = emptyList(),
+        val topIncome: List<AnalyticsTransaction> = emptyList(),
     ) : AnalyticsUiState
 }

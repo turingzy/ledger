@@ -4,6 +4,7 @@ import cn.turingzy.ledger.ui.feature.analytics.calculation.analyticsDisplayRange
 import cn.turingzy.ledger.ui.feature.analytics.calculation.analyticsRatio
 import cn.turingzy.ledger.ui.feature.analytics.calculation.analyticsTransaction
 import cn.turingzy.ledger.ui.feature.analytics.calculation.previousAnalyticsRange
+import cn.turingzy.ledger.ui.feature.analytics.calculation.topAnalyticsTransactions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cn.turingzy.ledger.data.repository.transaction.TransactionRepository
@@ -89,6 +90,8 @@ class AnalyticsViewModel @Inject constructor(
                     rankings = calculateCategoryRankings(transactions, catType),
                     periodStart = start,
                     periodEnd = end,
+                    topExpenses = topAnalyticsTransactions(transactions, TransactionType.EXPENSE, currency.currency, zone),
+                    topIncome = topAnalyticsTransactions(transactions, TransactionType.INCOME, currency.currency, zone),
                 )
             }
         }
@@ -123,6 +126,8 @@ class AnalyticsViewModel @Inject constructor(
                 periodStart = selection.start,
                 periodEnd = selection.end,
                 comparison = AnalyticsComparison(previousRange.start, previousRange.end, previousExpense, previousIncome),
+                topExpenses = topAnalyticsTransactions(transactions, TransactionType.EXPENSE, currency.currency, zone),
+                topIncome = topAnalyticsTransactions(transactions, TransactionType.INCOME, currency.currency, zone),
             )
         }
     }.flowOn(defaultDispatcher)

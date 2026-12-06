@@ -1,5 +1,6 @@
 package cn.turingzy.ledger.ui.feature.analytics.calculation
 
+import cn.turingzy.ledger.model.currency.primaryAmount
 import cn.turingzy.ledger.ui.feature.analytics.AnalyticsTransaction
 import cn.turingzy.ledger.model.transaction.TransactionDetail
 import cn.turingzy.ledger.model.transaction.TransactionType
@@ -100,6 +101,35 @@ internal fun analyticsTransactions(entries: List<TransactionDetail>, zone: ZoneI
     entries.filter { !it.transaction.isDeleted && it.transaction.type != TransactionType.TRANSFER }
         .sortedByDescending { it.transaction.transactionTime }
         .map { analyticsTransaction(it, zone) }
+
+/** 按主币种金额选取前 10 笔，同额时优先展示较新的记录。 */
+internal fun topAnalyticsTransactions(
+    entries: List<TransactionDetail>,
+    type: TransactionType,
+    currency: String,
+    zone: ZoneId,
+): List<AnalyticsTransaction> = entries.asSequence()
+    .filter { !it.transaction.isDeleted && it.transaction.type == type }
+    .mapNotNull { entry -> entry.primaryAmount(currency)?.let { amount -> entry to amount } }
+    .sortedWith(compareByDescending<Pair<TransactionDetail, Long>> { it.second }
+        .thenByDescending { it.first.transaction.transactionTime }
+        .thenByDescending { it.first.transaction.id })
+    .take(10)
+    .map { (entry, amount) -> analyticsTransaction(entry, zone).copy(primaryAmount = amount) }
+    .toList()
+
+/** 一条榜单记录及其原始账单，供单笔和聚合模式共用。 */
+internal data class TopTransactionGroup(val transactions: List<AnalyticsTransaction>) {
+    val first = transactions.first()
+    val categoryId = first.category?.category?.id
+    val totalAmount = transactions.sumOf { it.primaryAmount }
+}
+
+/** 只合并榜单已经选出的交易，按分类合计金额重新排名。 */
+internal fun groupTopAnalyticsTransactions(transactions: List<AnalyticsTransaction>): List<TopTransactionGroup> =
+    transactions.groupBy { it.category?.category?.id }.values
+        .map(::TopTransactionGroup)
+        .sortedByDescending { it.totalAmount }
 
 /**
  * 将单个 [TransactionDetail] 转换为统计展示用的 [AnalyticsTransaction]。

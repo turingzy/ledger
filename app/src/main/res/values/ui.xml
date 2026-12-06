@@ -36,6 +36,9 @@
   <string name="ui_analytics">统计</string>
   <string name="ui_category">分类</string>
   <string name="ui_category_breakdown">分类占比</string>
+  <string name="ui_top_transactions">收支Top10</string>
+  <string name="ui_transaction_rank">排名</string>
+  <string name="ui_group_top_transactions">按分类聚合</string>
   <string name="ui_minute">分钟</string>
   <string name="ui_opening_balance">初始余额</string>
   <string name="ui_delete_card_design">删除卡面</string>

@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /** 统计页可独立排序和隐藏的卡片，声明顺序即默认顺序。 */
 @Serializable
-enum class AnalyticsChart { OVERVIEW, CATEGORY_BREAKDOWN, CUMULATIVE_EXPENSES, MONTHLY_CASHFLOW }
+enum class AnalyticsChart { OVERVIEW, CATEGORY_BREAKDOWN, CUMULATIVE_EXPENSES, MONTHLY_CASHFLOW, TOP_TRANSACTIONS }
 
 /** 独立保存顺序与隐藏状态，使重新显示的卡片回到原来的位置。 */
 @Serializable

@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -38,16 +39,21 @@ internal val AnalyticsChartPlotHeight = 170.dp
 internal val AnalyticsChartAxisWidth = 40.dp
 /** 统计图表网格间隔数。 */
 internal const val AnalyticsChartGridIntervals = 8
+/** 收支与结余网格线和榜单分割线的线宽。 */
+internal val AnalyticsGridLineThickness = 0.7.dp
+/** 收支与结余网格线和榜单分割线的前景色透明度。 */
+internal const val AnalyticsGridLineAlpha = 0.35f
 
 /**
  * 统计看板卡片列表容器。
  *
- * 聚合渲染统计概览卡片、分类占比卡片、支出进度趋势卡片以及月度收支现金流卡片。
+ * 根据设置中的显示顺序渲染统计图表。
  *
  * @param state 当前周期的统计分析状态。
  * @param dashboard 全局统计看板数据状态。
  * @param onCategoryTypeChange 分类收支类型变更回调。
  * @param preferences 图表的显示状态和顺序。
+ * @param onTransactionClick 打开单笔账单的回调。
  */
 @Composable
 internal fun AnalyticsDashboardCards(
@@ -55,6 +61,7 @@ internal fun AnalyticsDashboardCards(
     dashboard: AnalyticsDashboardState,
     onCategoryTypeChange: (CategoryType) -> Unit,
     preferences: AnalyticsChartPreferences,
+    onTransactionClick: (Long) -> Unit,
 ) {
     val visibleCharts = preferences.order.filterNot { it in preferences.hidden }
     if (visibleCharts.isEmpty()) return
@@ -96,6 +103,9 @@ internal fun AnalyticsDashboardCards(
                         )
                     } else if (showSkeleton && chart == firstDashboardChart) {
                         AnalyticsChartSkeleton()
+                    }
+                    AnalyticsChart.TOP_TRANSACTIONS -> if (state != null) {
+                        AnalyticsTopTransactionsCard(state, onTransactionClick)
                     }
                 }
             }
@@ -147,6 +157,7 @@ private fun AnalyticsChartSkeleton() {
  * @param modifier 修饰符。
  * @param contentSpacing 内容区内部的纵向间距。
  * @param headerActions 标题右侧的控件或图例。
+ * @param shape 卡片的外部形状。
  * @param content 卡片内部内容。
  */
 @Composable
@@ -155,11 +166,12 @@ internal fun DashboardCard(
     modifier: Modifier = Modifier,
     contentSpacing: androidx.compose.ui.unit.Dp = LedgerStyle.spacing.sectionGap,
     headerActions: @Composable RowScope.() -> Unit = {},
+    shape: Shape = LedgerStyle.shapes.summaryCard,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     CardBase(
         modifier,
-        shape = LedgerStyle.shapes.summaryCard,
+        shape = shape,
         outlined = true,
         contentPadding = PaddingValues(horizontal = LedgerStyle.spacing.cardPadding, vertical = LedgerStyle.spacing.medium),
         contentSpacing = LedgerStyle.spacing.sectionGap,

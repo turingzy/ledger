@@ -33,6 +33,9 @@
   <string name="ui_analytics">Statistics</string>
   <string name="ui_category">Category</string>
   <string name="ui_category_breakdown">Category breakdown</string>
+  <string name="ui_top_transactions">Top 10 Transactions</string>
+  <string name="ui_transaction_rank">Rank</string>
+  <string name="ui_group_top_transactions">Group by category</string>
   <string name="ui_minute">Minute</string>
   <string name="ui_opening_balance">Opening balance</string>
   <string name="ui_delete_card_design">Delete card design</string>

@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import cn.turingzy.ledger.ui.component.base.PageFrameBase
 import cn.turingzy.ledger.ui.component.base.PrimaryPageHeaderBase
 import androidx.compose.material3.Text
@@ -29,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import cn.turingzy.ledger.ui.feature.bill.BillViewModel
+import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsScreen
+import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.turingzy.ledger.model.transaction.DateFilterType
 import cn.turingzy.ledger.ui.component.picker.CalendarSelection
@@ -54,6 +59,7 @@ import cn.turingzy.ledger.ui.interaction.rememberUiAction
 import cn.turingzy.ledger.ui.interaction.uiClickable
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import cn.turingzy.ledger.R
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -82,6 +88,9 @@ fun AnalyticsScreen(
     val chartPreferences by chartPreferencesViewModel.preferences.collectAsStateWithLifecycle()
     val selectedPeriod by viewModel.selectedPeriod.collectAsStateWithLifecycle()
     val billViewModel: BillViewModel = hiltViewModel()
+    val transactionViewModel: TransactionDetailsViewModel = hiltViewModel(key = "analyticsTopTransactionDetails")
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     var calendarMonth by rememberSaveable { mutableStateOf<String?>(null) }
     androidx.compose.runtime.CompositionLocalProvider(LocalAnalyticsBillViewModel provides billViewModel) {
         AnalyticsContent(
@@ -95,6 +104,8 @@ fun AnalyticsScreen(
             dashboard = dashboard,
             chartPreferences = chartPreferences,
             selectedPeriod = selectedPeriod,
+            onTransactionClick = transactionViewModel::selectTransaction,
+            snackbarHostState = snackbarHostState,
             onOpenCalendar = { calendarMonth = YearMonth.from(it).toString() },
         )
     }
@@ -106,6 +117,10 @@ fun AnalyticsScreen(
             billViewModel = billViewModel,
         )
     }
+    TransactionDetailsScreen(
+        onLoadFailure = { message -> coroutineScope.launch { snackbarHostState.showSnackbar(message) } },
+        viewModel = transactionViewModel,
+    )
 }
 
 /**
@@ -122,6 +137,8 @@ fun AnalyticsScreen(
  * @param onCategoryTypeChange 收支类别类型切换回调（支出/收入）。
  * @param onOpenCalendar 打开消费日历回调。
  * @param selectedPeriod 首批数据就绪前显示的周期选择。
+ * @param onTransactionClick 打开榜单账单的回调。
+ * @param snackbarHostState 用于显示账单详情加载失败提示。
  */
 @Composable
 internal fun AnalyticsContent(
@@ -136,6 +153,8 @@ internal fun AnalyticsContent(
     onCategoryTypeChange: (cn.turingzy.ledger.model.category.CategoryType) -> Unit = {},
     onOpenCalendar: (LocalDate) -> Unit = {},
     selectedPeriod: AnalyticsPeriod? = null,
+    onTransactionClick: (Long) -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     var showPeriodPicker by rememberSaveable { mutableStateOf(false) }
@@ -219,9 +238,15 @@ internal fun AnalyticsContent(
                                 PeriodNavigationArrow(true, { onNavigatePeriod(1) })
                             }
                         }
-                        chartPreferences?.let { AnalyticsDashboardCards(state, dashboard, onCategoryTypeChange, it) }
+                        chartPreferences?.let {
+                            AnalyticsDashboardCards(state, dashboard, onCategoryTypeChange, it, onTransactionClick)
+                        }
                     }
                 }
+                SnackbarHost(
+                    snackbarHostState,
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarPadding),
+                )
             }
         }
         if (range != null) {

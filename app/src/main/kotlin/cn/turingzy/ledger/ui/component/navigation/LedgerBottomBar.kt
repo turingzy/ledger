@@ -106,6 +106,7 @@ internal fun LedgerBottomBar(
     val menuOnLeft = layout == BottomNavigationLayout.MenuLeft
     val menuAlignment = if (menuOnLeft) AbsoluteAlignment.BottomLeft else AbsoluteAlignment.BottomRight
     val colors = MaterialTheme.colorScheme
+    val clickFeedback = rememberSystemClickFeedback()
     var menuExpanded by remember(layout, visible) { mutableStateOf(false) }
     var position by remember { mutableFloatStateOf(layout.position) }
     var dragging by remember { mutableStateOf(false) }
@@ -237,7 +238,10 @@ internal fun LedgerBottomBar(
                     val showTabsLabel = stringResource(R.string.ui_show_navigation_tabs)
                     val menuEnabled = navigationReady && !showTabs
                     IconButtonContentBase(
-                        onClick = { menuExpanded = !menuExpanded },
+                        onClick = {
+                            clickFeedback()
+                            menuExpanded = !menuExpanded
+                        },
                         enabled = menuEnabled,
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = LedgerStyle.colors.textPrimary,

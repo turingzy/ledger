@@ -165,7 +165,10 @@ private fun MonthlyCashflow(days: Map<LocalDate, AnalyticsDay>, month: YearMonth
                     fun barY(amount: Long) = plotBottom - (plotBottom - plotTop) * analyticsRatio(amount, maximum)
                     for (tick in 0..AnalyticsChartGridIntervals) {
                         val gridY = plotTop + (plotBottom - plotTop) * tick / AnalyticsChartGridIntervals
-                        drawLine(colors.onSurfaceVariant.copy(alpha = 0.35f), Offset(0f, gridY), Offset(size.width, gridY), 0.7.dp.toPx())
+                        drawLine(
+                            colors.onSurfaceVariant.copy(alpha = AnalyticsGridLineAlpha),
+                            Offset(0f, gridY), Offset(size.width, gridY), AnalyticsGridLineThickness.toPx(),
+                        )
                     }
                     val points = months.mapIndexed { index, item ->
                         val x = width * (index + 0.5f)

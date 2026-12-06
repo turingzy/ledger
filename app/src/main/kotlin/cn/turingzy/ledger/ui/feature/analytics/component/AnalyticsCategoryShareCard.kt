@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.geometry.Offset
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.turingzy.ledger.model.category.CategoryType
+import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.component.input.SegmentedControl
 import cn.turingzy.ledger.util.toFormattedAmount
 import cn.turingzy.ledger.ui.theme.LedgerStyle
@@ -107,11 +109,9 @@ internal fun AnalyticsCategoryShareCard(
         modifier = modifier,
         contentSpacing = LedgerStyle.spacing.extraLarge,
         headerActions = {
-            SegmentedControl(
-                listOf(textResources.getString(cn.turingzy.ledger.R.string.ui_expense), textResources.getString(cn.turingzy.ledger.R.string.ui_income)), if (income) 1 else 0,
-                { onCategoryTypeChange(if (it == 1) CategoryType.INCOME else CategoryType.EXPENSE) },
-                Modifier.width(88.dp), height = 26.dp, fontSize = LedgerStyle.typography.label.fontSize, emphasizeSelection = false,
-            )
+            AnalyticsIncomeExpenseSelector(income) {
+                onCategoryTypeChange(if (it) CategoryType.INCOME else CategoryType.EXPENSE)
+            }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.extraSmall)) {
@@ -186,6 +186,20 @@ internal fun AnalyticsCategoryShareCard(
             category.transactions, { sheetId = null }, groupByDate = false,
             summaryType = if (income) cn.turingzy.ledger.model.transaction.TransactionType.INCOME else cn.turingzy.ledger.model.transaction.TransactionType.EXPENSE)
     }
+}
+
+/** 统计卡片共用的收支分段选择控件，各卡片独立管理选中项。 */
+@Composable
+internal fun AnalyticsIncomeExpenseSelector(income: Boolean, onIncomeChange: (Boolean) -> Unit) {
+    SegmentedControl(
+        listOf(stringResource(R.string.ui_expense), stringResource(R.string.ui_income)),
+        if (income) 1 else 0,
+        { onIncomeChange(it == 1) },
+        Modifier.width(88.dp),
+        height = 26.dp,
+        fontSize = LedgerStyle.typography.label.fontSize,
+        emphasizeSelection = false,
+    )
 }
 
 /**

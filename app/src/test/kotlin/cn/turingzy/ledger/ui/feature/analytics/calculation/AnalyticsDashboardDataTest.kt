@@ -69,6 +69,48 @@ class AnalyticsDashboardDataTest {
         assertEquals(java.time.LocalTime.MIDNIGHT, transactions.first().time)
     }
 
+    @Test
+    fun topTransactionsRankSingleEntriesByPrimaryAmountAndLimitEachType() {
+        val foreignExpense = entry(40L, TransactionType.EXPENSE, 5L).let { detail ->
+            detail.copy(
+                account = null,
+                transaction = detail.transaction.copy(
+                    accountId = null, unassignedCurrency = "USD", baseCurrency = "CNY", baseAmount = 35L,
+                ),
+            )
+        }
+        val entries = (1L..22L).map { entry(it, TransactionType.EXPENSE, it) } + listOf(
+            foreignExpense,
+            entry(41L, TransactionType.EXPENSE, 100L, deleted = true),
+            entry(42L, TransactionType.TRANSFER, 100L),
+            entry(43L, TransactionType.INCOME, 200L),
+        )
+
+        val expenses = topAnalyticsTransactions(entries, TransactionType.EXPENSE, "CNY", zone)
+        val income = topAnalyticsTransactions(entries, TransactionType.INCOME, "CNY", zone)
+
+        assertEquals(listOf(40L) + (22L downTo 14L).toList(), expenses.map { it.id })
+        assertEquals(35L, expenses.first().primaryAmount)
+        assertEquals(5L, expenses.first().amount)
+        assertEquals(listOf(43L), income.map { it.id })
+    }
+
+    @Test
+    fun topTransactionsAggregateOnlyRankedEntriesByCategoryId() {
+        val entries = (1L..11L).map { id ->
+            val detail = entry(id, TransactionType.EXPENSE, id)
+            val categoryId = if (id == 11L || id == 1L) 2L else 1L
+            detail.copy(category = detail.category.copy(category = detail.category.category.copy(id = categoryId)))
+        }
+        val top = topAnalyticsTransactions(entries, TransactionType.EXPENSE, "CNY", zone)
+        val groups = groupTopAnalyticsTransactions(top)
+
+        assertEquals(listOf(1L, 2L), groups.map { it.categoryId })
+        assertEquals(listOf(54L, 11L), groups.map { it.totalAmount })
+        assertEquals((10L downTo 2L).toList(), groups.first().transactions.map { it.id })
+        assertEquals(listOf(11L), groups.last().transactions.map { it.id })
+    }
+
     private fun entry(id: Long, type: TransactionType, amount: Long, deleted: Boolean = false) = TransactionDetail(
         Transaction(id = id, type = type, amount = amount, accountId = 1L, categoryId = 1L,
             transactionTime = date.atStartOfDay(zone).toInstant().toEpochMilli(), isDeleted = deleted),

@@ -119,6 +119,7 @@ private val AnalyticsChart.titleRes: Int
         AnalyticsChart.CATEGORY_BREAKDOWN -> R.string.ui_category_breakdown
         AnalyticsChart.CUMULATIVE_EXPENSES -> R.string.ui_cumulative_expenses
         AnalyticsChart.MONTHLY_CASHFLOW -> R.string.ui_monthly_cash_flow
+        AnalyticsChart.TOP_TRANSACTIONS -> R.string.ui_top_transactions
     }
 
 @Preview(showBackground = true)
