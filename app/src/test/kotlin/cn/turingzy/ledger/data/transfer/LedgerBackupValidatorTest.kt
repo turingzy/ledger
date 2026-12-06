@@ -11,7 +11,6 @@ import cn.turingzy.ledger.model.backup.LedgerBillSnapshot
 import cn.turingzy.ledger.model.backup.LedgerSettingsSnapshot
 import cn.turingzy.ledger.model.transfer.BillParseRule
 import cn.turingzy.ledger.model.transfer.ParseRule
-import cn.turingzy.ledger.model.settings.SummaryCardTarget
 import cn.turingzy.ledger.model.transaction.Transaction
 import cn.turingzy.ledger.model.transaction.TransactionType
 import kotlinx.serialization.encodeToString
@@ -43,17 +42,6 @@ class LedgerBackupValidatorTest {
         assertEquals("1111", reopened?.cardNumber)
         assertNull(reopened?.cardDetails)
         assertFalse(encoded.contains("4111111111111111"))
-    }
-    @Test fun legacyCardAppearanceRestoresImageAndDropsTransparency() {
-        val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
-        val backup = json.decodeFromString<LedgerBackup>(
-            """{"settings":{"rules":[],"templates":[],"appearances":[{"target":"WALLET","transparency":65,"image":"YWJj"}]}}""",
-        )
-        LedgerBackupValidator.validate(backup)
-        val appearance = requireNotNull(backup.settings).appearances.single()
-        assertEquals(SummaryCardTarget.WALLET, appearance.target)
-        assertEquals("YWJj", appearance.image)
-        assertFalse(json.encodeToString(backup).contains("transparency"))
     }
     @Test fun manuallyAdjustedBalancesArePreserved() {
         val snapshot = LedgerBackup(bills = bills.copy(accounts = bills.accounts.map { it.copy(currentBalance = 12000) }))

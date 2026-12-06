@@ -31,11 +31,10 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import cn.turingzy.ledger.ui.component.base.CardBase
 import cn.turingzy.ledger.ui.component.base.BaseAlertDialog
 import cn.turingzy.ledger.ui.component.base.DividerBase
-import cn.turingzy.ledger.ui.component.base.IconButtonBase
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsInfoButton
-import cn.turingzy.ledger.ui.component.card.summary.TopBarIconButton
-import androidx.compose.material3.minimumInteractiveComponentSize
+import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageActionButton
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageAddButton
+import cn.turingzy.ledger.ui.interaction.rememberUiAction
 import cn.turingzy.ledger.ui.interaction.uiClickable
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -264,27 +263,26 @@ internal fun ParseRuleEditor(
         closeInsteadOfBack = !existing,
         actions = {
             if (existing) {
-                TopBarIconButton(
+                SettingsSubpageActionButton(
                     imageVector = MaterialSymbols.Delete,
                     contentDescription = stringResource(R.string.ui_delete_rule),
                     onClick = {
                         focusManager.clearFocus()
                         showDeleteConfirmation = true
                     },
-                    modifier = Modifier.minimumInteractiveComponentSize(),
                     contentColor = LedgerStyle.colors.destructive,
                 )
             } else {
-                IconButtonBase(
+                SettingsSubpageActionButton(
                     imageVector = MaterialSymbols.Check,
                     contentDescription = stringResource(R.string.ui_save_rule),
                     enabled = ruleToSave.valid,
                     contentColor = colors.tertiary,
-                    onClick = {
+                    onClick = rememberUiAction(onAction = {
                         focusManager.clearFocus()
                         onSaveRule(ruleToSave.copy(name = ruleToSave.name.trim()))
                         onClose()
-                    },
+                    }),
                 )
             }
         },

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -56,6 +58,8 @@ import cn.turingzy.ledger.model.category.Icon as ModelIcon
 import cn.turingzy.ledger.navigation.SettingsDestination
 import cn.turingzy.ledger.navigation.SettingsNavigation
 import cn.turingzy.ledger.ui.component.MaterialSymbols
+import cn.turingzy.ledger.ui.interaction.LocalUiInteractionClock
+import cn.turingzy.ledger.ui.theme.LedgerInteractionStyle
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -329,13 +333,17 @@ class SettingsInteractionTest {
 
     @Test
     fun addingCardFaceOpensASecondPageAndCancelKeepsTheExistingFace() {
+        var deleted: Long? = null
+        val clock = { compose.mainClock.currentTime }
         compose.setContent {
-            LedgerTheme {
-                CardTemplateManagementScreen(
-                    templates = listOf(CardTemplate(id = 1L, name = "原有卡面", coverUri = "res://card")),
-                    onCreate = { 2L }, onUpdate = {}, onDelete = {}, onCopyImage = { it.toString() },
-                    onDismissRequest = {},
-                )
+            CompositionLocalProvider(LocalUiInteractionClock provides clock) {
+                LedgerTheme {
+                    CardTemplateManagementScreen(
+                        templates = listOf(CardTemplate(id = 1L, name = "原有卡面", coverUri = "res://card")),
+                        onCreate = { 2L }, onUpdate = {}, onDelete = { deleted = it }, onCopyImage = { it.toString() },
+                        onDismissRequest = {},
+                    )
+                }
             }
         }
         compose.onNodeWithContentDescription("新增卡面").performClick()
@@ -350,8 +358,16 @@ class SettingsInteractionTest {
         compose.onNodeWithText("更换卡面").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("新卡面").assertDoesNotExist()
         compose.onNodeWithText("删除卡面").performScrollTo().performClick()
+        compose.onNode(isDialog()).assertIsDisplayed()
+        compose.onNodeWithText("确定删除这张卡面吗？").assertIsDisplayed()
+        compose.onNodeWithText("取消").performClick()
+        compose.onNode(isDialog()).assertDoesNotExist()
         compose.onNodeWithContentDescription("卡面名称").assertTextEquals("原有卡面")
-        compose.onNodeWithContentDescription("确认").performClick()
+        compose.runOnIdle { assertEquals(null, deleted) }
+        compose.mainClock.advanceTimeBy(LedgerInteractionStyle.clickDebounceMillis)
+        compose.onNodeWithText("删除卡面").performScrollTo().performClick()
+        compose.onNodeWithText("删除").performClick()
+        compose.runOnIdle { assertEquals(1L, deleted) }
         compose.onNodeWithText("新增卡面").assertIsDisplayed()
         compose.onNodeWithText("上传卡面图片").assertIsDisplayed()
     }

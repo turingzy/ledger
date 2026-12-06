@@ -4,14 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import cn.turingzy.ledger.data.database.migration.Migration1To2
-import cn.turingzy.ledger.data.database.migration.Migration2To3
-import cn.turingzy.ledger.data.database.migration.Migration3To4
-import cn.turingzy.ledger.data.database.migration.Migration4To5
-import cn.turingzy.ledger.data.database.migration.Migration5To6
-import cn.turingzy.ledger.data.database.migration.Migration7To8
-import cn.turingzy.ledger.data.database.migration.Migration8To9
-import cn.turingzy.ledger.data.database.migration.Migration6To7
 import cn.turingzy.ledger.data.database.LedgerDatabase
 import cn.turingzy.ledger.data.database.dao.AccountDao
 import cn.turingzy.ledger.data.database.dao.BackupConfigDao
@@ -35,7 +27,7 @@ import javax.inject.Singleton
 /**
  * 数据库依赖注入模块。
  *
- * 负责构建并提供 Room 数据库单例 [LedgerDatabase]，注册版本迁移与初始化种子数据回调，
+ * 负责构建并提供 Room 数据库单例 [LedgerDatabase]，注册初始化种子数据回调，
  * 并对外暴露各个实体的 DAO 接口。
  */
 @Module
@@ -48,7 +40,7 @@ object DatabaseModule {
     /**
      * 构建并提供 [LedgerDatabase] 数据库单例。
      *
-     * 注册数据库迁移和初次建库的异步种子数据回调。
+     * 初次建库时异步填充种子数据。
      *
      * @param context 应用程序全局上下文。
      * @param ioDispatcher IO 密集型协程调度器。
@@ -66,7 +58,7 @@ object DatabaseModule {
             context,
             LedgerDatabase::class.java,
             DATABASE_NAME,
-        ).addMigrations(Migration1To2, Migration2To3, Migration3To4, Migration4To5, Migration5To6, Migration6To7, Migration7To8, Migration8To9).addCallback(
+        ).addCallback(
             object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     super.onCreate(db)

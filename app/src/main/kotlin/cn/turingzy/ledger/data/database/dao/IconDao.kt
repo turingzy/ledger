@@ -4,7 +4,6 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Update
 import cn.turingzy.ledger.data.database.entity.IconEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -43,14 +42,6 @@ interface IconDao {
      */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIcons(icons: List<IconEntity>)
-
-    /**
-     * 更新图标信息。
-     *
-     * @param icon 待更新的图标实体
-     */
-    @Update
-    suspend fun updateIcon(icon: IconEntity)
 
     /**
      * 获取所有未删除图标的列表流。

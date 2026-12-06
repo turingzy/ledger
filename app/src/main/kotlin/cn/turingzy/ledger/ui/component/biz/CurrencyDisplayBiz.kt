@@ -13,7 +13,6 @@ import cn.turingzy.ledger.ui.component.base.ActionButtonBase
 import cn.turingzy.ledger.ui.component.base.ButtonVariantBase
 import cn.turingzy.ledger.ui.component.base.StatusMessageBase
 import cn.turingzy.ledger.ui.theme.LedgerStyle
-import cn.turingzy.ledger.util.AmountFormatter
 import cn.turingzy.ledger.model.settings.supportedCurrencyCodes
 import java.util.Currency
 import java.util.Locale
@@ -54,20 +53,6 @@ internal fun currencySymbolBiz(currency: String): String = when (currency) {
         Currency.getInstance(currency).getSymbol(Locale.US).let { if (it == currency) "$it " else it }
     } else "$currency "
 }
-
-/**
- * 格式化交易金额字符串。
- *
- * 当交易币种与主货币一致时，带货币符号前缀并启用千分位分隔符；当不一致时，带货币代码前缀。
- *
- * @param amount 以“分”为单位的金额数值。
- * @param currency 交易对应的货币代码。
- * @param primary 当前主货币代码。
- * @return 格式化后的交易金额字符串。
- */
-internal fun transactionAmountBiz(amount: Long, currency: String, primary: String): String =
-    if (currency == primary) AmountFormatter.formatCents(amount, true, currencySymbolBiz(currency))
-    else "$currency " + AmountFormatter.formatCents(amount)
 
 /** Formats currency names in the active app language while keeping the ISO code as the selection key. */
 @Composable

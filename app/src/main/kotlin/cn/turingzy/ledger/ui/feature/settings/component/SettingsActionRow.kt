@@ -8,16 +8,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
-import cn.turingzy.ledger.R
-import cn.turingzy.ledger.ui.component.base.ButtonBase
-import cn.turingzy.ledger.ui.component.base.ButtonToneBase
-import cn.turingzy.ledger.ui.component.base.ButtonVariantBase
-import cn.turingzy.ledger.ui.component.base.IconButtonBase
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -78,58 +68,6 @@ internal fun SettingsActionRow(
                 Icon(MaterialSymbols.ChevronRight, null, Modifier.size(LedgerStyle.icons.inline), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }),
             onClick = if (enabled) onClick else null,
-        )
-    }
-}
-
-/**
- * 带有行内二次确认交互的删除操作组件。
- *
- * 点击初始删除按钮后，会在当前位置替换显示取消与确认图标按钮，防止用户误触删除。
- *
- * @param itemId 关联项的唯一标识，ID 改变时重置确认状态
- * @param title 初始状态下的删除按钮文案
- * @param onDelete 确认删除时的回调
- * @param modifier 修饰符
- * @param enabled 是否允许交互
- */
-@Composable
-internal fun SettingsDeleteAction(
-    itemId: Long,
-    title: String,
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    var confirming by remember(itemId) { mutableStateOf(false) }
-    if (confirming) {
-        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-            IconButtonBase(
-                MaterialSymbols.Close,
-                stringResource(R.string.ui_cancel),
-                onClick = { confirming = false },
-                iconSize = LedgerStyle.icons.inline,
-            )
-            IconButtonBase(
-                MaterialSymbols.Check,
-                stringResource(R.string.ui_confirm),
-                onClick = {
-                    confirming = false
-                    onDelete()
-                },
-                enabled = enabled,
-                contentColor = LedgerStyle.colors.destructive,
-                iconSize = LedgerStyle.icons.inline,
-            )
-        }
-    } else {
-        ButtonBase(
-            title,
-            onClick = { confirming = true },
-            modifier = modifier,
-            enabled = enabled,
-            variant = ButtonVariantBase.Text,
-            tone = ButtonToneBase.Destructive,
         )
     }
 }

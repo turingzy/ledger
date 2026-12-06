@@ -55,8 +55,6 @@ object AppTypography {
     val caption = textStyle(11.sp, 14.sp)
     /** 图表轴线及图例文本样式 (10sp) */
     val chartLabel = textStyle(10.sp, 12.sp)
-    /** 底部导航栏文字样式 (11sp / 中粗) */
-    val navigationLabel = caption.copy(fontWeight = FontWeight.Medium)
 
     /** 标准金额数值样式 (16sp / 等宽 / 右对齐) */
     val amount = numericStyle(16.sp, 20.sp)
@@ -101,7 +99,3 @@ object AppTypography {
         letterSpacing = 0.sp,
     )
 }
-
-/** [AppTypography] 的别名 */
-typealias LedgerTypography = AppTypography
-

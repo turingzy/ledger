@@ -49,21 +49,6 @@ class AppPreferencesRepositoryTest {
         assertEquals("light", updated.theme)
     }
 
-    @Test fun aPreviouslySavedCurrencyIsSuggestedUntilTheUserConfirms() = runTest {
-        val store = store(backgroundScope)
-        store.edit { it[stringPreferencesKey("primary_currency")] = "JPY" }
-        val repository = AppPreferencesRepository(store) { "CNY" }
-        val initial = repository.preferences.first()
-        assertFalse(initial.reportingCurrencyConfirmed)
-        assertEquals("JPY", initial.reportingCurrencySuggestion)
-
-        repository.completeSetup(initial.copy(primaryCurrency = "GBP"))
-
-        val saved = repository.preferences.first()
-        assertTrue(saved.reportingCurrencyConfirmed)
-        assertEquals("GBP", saved.primaryCurrency)
-    }
-
     @Test fun missingRegionLeavesTheFirstUseSelectionEmpty() = runTest {
         val repository = AppPreferencesRepository(store(backgroundScope)) { null }
         val initial = repository.preferences.first()

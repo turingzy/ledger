@@ -107,14 +107,6 @@ data class SemanticColors(
         AccountType.CREDIT -> accountCredit
         AccountType.WALLET -> accountWallet
     }
-
-    /**
-     * 根据支出环比变化趋势获取指示颜色（支出增加为支出警示色，支出减少为收入色）。
-     *
-     * @param increased 是否增加
-     * @return 对应的趋势颜色
-     */
-    fun expenseChange(increased: Boolean): Color = if (increased) expense else income
 }
 
 /**
@@ -159,8 +151,3 @@ fun semanticColors(scheme: ColorScheme, swapIncomeExpense: Boolean = false): Sem
         },
     )
 }
-
-/** [SemanticColors] 的别名 */
-typealias LedgerSemanticColors = SemanticColors
-/** [semanticColors] 的别名函数 */
-fun ledgerSemanticColors(scheme: ColorScheme): SemanticColors = semanticColors(scheme)

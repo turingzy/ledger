@@ -26,7 +26,7 @@ private val Context.appPreferences by preferencesDataStore("app_preferences")
  *
  * 基于 Jetpack DataStore Preferences 管理应用的通用设置，如语言、主题以及主货币。
  *
- * 单独保存首次确认状态，旧版记录的币种可用于预选。
+ * 单独保存首次确认状态，首次使用时按系统地区预选汇总币种。
  */
 @Singleton
 class AppPreferencesRepository internal constructor(
@@ -55,11 +55,9 @@ class AppPreferencesRepository internal constructor(
 
     /** 响应式偏好包含语言、主题和汇总币种的确认状态。 */
     val preferences = dataStore.data.map { stored ->
-        val savedCurrency = stored[currency]
         val confirmed = stored[currencyConfirmed] == true
-        val selectedCurrency = if (confirmed) savedCurrency else {
-            savedCurrency?.takeIf { it in reportingCurrencyCodes }
-                ?: suggestCurrency()?.takeIf { it in reportingCurrencyCodes }
+        val selectedCurrency = if (confirmed) stored[currency] else {
+            suggestCurrency()?.takeIf { it in reportingCurrencyCodes }
         }
         AppPreferences(
             language = stored[language] ?: "system",

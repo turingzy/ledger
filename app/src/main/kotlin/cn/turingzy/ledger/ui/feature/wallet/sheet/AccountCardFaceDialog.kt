@@ -38,7 +38,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.model.account.BuiltInCardFace
-import cn.turingzy.ledger.model.account.selectableCardTemplates
 import cn.turingzy.ledger.ui.component.card.bank.rememberCircularCardPagerState
 import cn.turingzy.ledger.ui.component.card.bank.CardPageIndicator
 import cn.turingzy.ledger.ui.component.card.bank.TitaniumBankCard
@@ -64,13 +63,10 @@ internal fun AccountCardFaceDialog(
     onCreate: (suspend (CardTemplate) -> Long?)? = null,
 ) {
     val textResources = androidx.compose.ui.platform.LocalResources.current
-    val faces = remember(templates) { templates.selectableCardTemplates() }
+    val faces = remember(templates) { templates.filterNot { it.isDeleted } }
 
-    val selectedTemplate = templates.firstOrNull { it.id == selectedId }
-    val legacyPreset = selectedTemplate?.let(BuiltInCardFace::forTemplate)
-        ?.takeIf { it.isLegacyDefault(selectedTemplate) }
     var activeId by rememberSaveable(selectedId) {
-        mutableLongStateOf(legacyPreset?.id ?: selectedId ?: BuiltInCardFace.IridescentLight.id)
+        mutableLongStateOf(selectedId ?: BuiltInCardFace.IridescentLight.id)
     }
     var creating by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme

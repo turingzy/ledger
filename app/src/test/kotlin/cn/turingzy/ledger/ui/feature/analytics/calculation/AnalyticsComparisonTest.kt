@@ -30,26 +30,6 @@ class AnalyticsComparisonTest {
         assertEquals(range("2024-02-28", "2024-02-28"), previousAnalyticsRange(date("2024-02-29"), date("2024-02-29")))
     }
 
-    @Test
-    fun changesHandleGrowthDeclineAndZeroBaseline() {
-        assertEquals("↑25%", comparisonChangeLabel(12500L, 10000L))
-        assertEquals("↓25%", comparisonChangeLabel(7500L, 10000L))
-        assertEquals("0%", comparisonChangeLabel(0L, 0L))
-        assertEquals("0%", comparisonChangeLabel(100L, 100L))
-        assertEquals("100%", comparisonChangeLabel(100L, 0L))
-        assertEquals("100%", comparisonChangeLabel(-100L, 0L))
-        assertEquals("↓100%", comparisonChangeLabel(0L, 100L))
-        assertEquals("↑<0.1%", comparisonChangeLabel(1000001L, 1000000L))
-    }
-
-    @Test
-    fun negativeBalancesUseAbsoluteBaselineAndAvoidLongOverflow() {
-        assertEquals("↑50%", comparisonChangeLabel(-5000L, -10000L))
-        assertEquals("↓50%", comparisonChangeLabel(-15000L, -10000L))
-        assertEquals("↑200%", comparisonChangeLabel(10000L, -10000L))
-        assertEquals("↑200%", comparisonChangeLabel(Long.MAX_VALUE, -Long.MAX_VALUE))
-    }
-
     private fun date(value: String) = LocalDate.parse(value)
     private fun range(start: String, end: String) = CalendarSelection(date(start), date(end))
 }

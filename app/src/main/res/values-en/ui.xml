@@ -38,6 +38,7 @@
   <string name="ui_minute">Minute</string>
   <string name="ui_opening_balance">Opening balance</string>
   <string name="ui_delete_card_design">Delete card design</string>
+  <string name="ui_delete_card_design_confirmation">Delete this card design?</string>
   <string name="ui_delete_account">Delete account</string>
   <string name="ui_delete_last_digit">Delete last digit</string>
   <string name="ui_delete_rule">Delete rule</string>

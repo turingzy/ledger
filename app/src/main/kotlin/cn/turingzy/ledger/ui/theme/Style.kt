@@ -68,9 +68,6 @@ object AppIconStyle {
     val imagePlaceholder = 40.dp
 }
 
-/** [AppIconStyle] 的别名 */
-typealias LedgerIconStyle = AppIconStyle
-
 /**
  * 间距与间隙规范标尺。
  */
@@ -98,9 +95,6 @@ object AppSpacing {
     val settingsIconGap = 14.dp
 }
 
-/** [AppSpacing] 的别名 */
-typealias LedgerSpacing = AppSpacing
-
 /**
  * 控件尺寸、行高与边界尺寸规范。
  */
@@ -109,7 +103,6 @@ object AppDimensions {
     val fieldLabelOffset = 10.dp
     val formLabelWidth = 96.dp
     val dialogMaxHeight = 520.dp
-    val sheetMaxHeight = 640.dp
     val wideDialogMaxWidth = 560.dp
     /** 主页面、滚动顶栏和子页共用的视觉栏高。 */
     val toolbarHeight = 44.dp
@@ -138,9 +131,6 @@ object AppDimensions {
     val calendarEmptyIllustrationHeight = 105.dp
 }
 
-/** [AppDimensions] 的别名 */
-typealias LedgerDimensions = AppDimensions
-
 /**
  * 透明度与遮罩 Alpha 常量规范。
  */
@@ -148,17 +138,12 @@ object AppOpacity {
     /** 居中弹窗和模态抽屉共用的黑色遮罩透明度。 */
     const val modalScrim = 0.45f
     const val disabledFieldBorder = 0.12f
-    const val subduedChevron = 0.35f
     const val disabled = 0.38f
     const val pressed = 0.05f
     const val toolbarPressed = 0.12f
-    const val selectedBackground = 0.08f
     const val cardIconBackground = 0.24f
     const val topBarScrolled = 0.55f
 }
-
-/** [AppOpacity] 的别名 */
-typealias LedgerOpacity = AppOpacity
 
 /**
  * 形状与圆角曲率规范。

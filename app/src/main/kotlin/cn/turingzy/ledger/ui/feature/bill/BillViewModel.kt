@@ -292,15 +292,4 @@ class BillViewModel @Inject constructor(
      */
     internal suspend fun applyBatch(ids: Set<Long>, change: TransactionBatchChange) =
         transactionRepository.applyBatch(ids, change)
-
-    /**
-     * 删除指定 ID 的单条交易。
-     *
-     * @param id 待删除的交易 ID。
-     */
-    fun deleteTransaction(id: Long) {
-        viewModelScope.launch {
-            transactionRepository.deleteTransaction(id)
-        }
-    }
 }

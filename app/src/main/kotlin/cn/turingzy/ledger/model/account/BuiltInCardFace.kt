@@ -3,20 +3,16 @@ package cn.turingzy.ledger.model.account
 /**
  * 系统内置卡片卡面预设枚举。
  *
- * 管理内置卡面的 ID、名称、资源 URI 以及历史版本迁移兼容逻辑。
+ * 定义内置卡面的固定 ID、默认名称和资源 URI。
  *
  * @property id 预设唯一标识（负数，避免与用户自定义 ID 冲突）
  * @property nameZh 预设中文名称
  * @property coverUri 预设封面资源的 URI
- * @property legacyName 旧版本中对应的预设名称（用于兼容迁移）
- * @property legacyUri 旧版本中对应的封面资源 URI
  */
 internal enum class BuiltInCardFace(
     val id: Long,
     private val nameZh: String,
     private val coverUri: String,
-    private val legacyName: String? = null,
-    private val legacyUri: String? = null,
 ) {
     /**
      * 流光钛金预设（浅色金属质感）。
@@ -24,9 +20,9 @@ internal enum class BuiltInCardFace(
     IridescentLight(-104L, "流光钛金", "res://card-face/iridescent"),
 
     /**
-     * 深海珠光预设（深邃质感，兼容旧版“经典深蓝”）。
+     * 深海珠光预设（深色金属质感）。
      */
-    PearlDark(-101L, "深海珠光", "res://card-face/deep-sea", "经典深蓝", "res://drawable/card_classic_blue");
+    PearlDark(-101L, "深海珠光", "res://card-face/deep-sea");
 
     /**
      * 将当前内置卡面转换为 [CardTemplate] 实例。
@@ -47,22 +43,9 @@ internal enum class BuiltInCardFace(
      * 检查给定的卡片模板是否使用了当前预设的默认名称。
      *
      * @param template 待检查的卡片模板
-     * @return true 表示使用了默认名称或符合旧版默认规则
+     * @return true 表示使用了默认名称
      */
-    fun hasDefaultName(template: CardTemplate): Boolean =
-        if (template.id == id) template.name == nameZh else isLegacyDefault(template)
-
-    /**
-     * 检查给定的卡片模板是否完全符合旧版默认预设属性（封面、名称及文字颜色一致）。
-     *
-     * @param template 待检查的卡片模板
-     * @return true 表示为旧版默认模板
-     */
-    fun isLegacyDefault(template: CardTemplate): Boolean =
-        isLegacyCover(template) && template.name == legacyName && template.textColor.equals("#FFFFFF", ignoreCase = true)
-
-    private fun isLegacyCover(template: CardTemplate): Boolean =
-        template.isSystem && template.coverUri == legacyUri
+    fun hasDefaultName(template: CardTemplate): Boolean = template.name == nameZh
 
     companion object {
         /**
@@ -74,40 +57,16 @@ internal enum class BuiltInCardFace(
         fun byId(id: Long?): BuiltInCardFace? = entries.firstOrNull { it.id == id }
 
         /**
-         * 根据卡片模板匹配对应的内置卡面预设。
-         *
-         * 优先根据 ID 匹配，其次通过封面 URI 或旧版资源 URI 匹配。
+         * 根据固定 ID 匹配有效的内置卡面预设。
          *
          * @param template 卡片模板
          * @return 匹配的 [BuiltInCardFace]，若非系统模板或已删除则返回 null
          */
         fun forTemplate(template: CardTemplate): BuiltInCardFace? =
-            if (template.isSystem && !template.isDeleted) {
-                byId(template.id) ?: entries.firstOrNull { template.coverUri == it.coverUri || it.isLegacyCover(template) }
-            } else null
+            if (template.isSystem && !template.isDeleted) byId(template.id) else null
     }
 }
 
-/**
- * 过滤出供用户选择的有效卡片模板列表。
- *
- * 排除已软删除的模板以及旧版默认过渡模板。
- *
- * @return 过滤后的卡片模板列表
- */
-internal fun List<CardTemplate>.selectableCardTemplates(): List<CardTemplate> =
-    filterNot { it.isDeleted || BuiltInCardFace.forTemplate(it)?.isLegacyDefault(it) == true }
-
-/**
- * 解析并映射卡片模板的内置外观。
- *
- * 未分配的模板使用默认外观，旧版默认模板使用对应的内置外观。
- *
- * @param templates 当前系统已加载的卡片模板列表
- * @return 解析后的卡片模板；若未匹配到内置模板则返回自身
- */
-internal fun CardTemplate?.resolveBuiltInAppearance(templates: List<CardTemplate>): CardTemplate? {
-    val preset = if (this == null) BuiltInCardFace.IridescentLight else BuiltInCardFace.forTemplate(this)
-        ?.takeIf { it.isLegacyDefault(this) }
-    return preset?.let { face -> templates.firstOrNull { it.id == face.id && !it.isDeleted } } ?: this
-}
+/** 未指定卡面时，使用当前保存的默认内置外观。 */
+internal fun CardTemplate?.resolveBuiltInAppearance(templates: List<CardTemplate>): CardTemplate? =
+    this ?: templates.firstOrNull { it.id == BuiltInCardFace.IridescentLight.id && !it.isDeleted }

@@ -42,14 +42,12 @@ data class BillParseRule(
     }
 }
 
-/** 找到指定交易类型的系统兜底分类，兼容历史账本中的“其他支出”和“其他收入”。 */
+/** 按交易类型查找当前账本的默认兜底分类。 */
 internal fun billImportFallbackCategory(type: CategoryType, categories: List<Category>): Category? {
-    val names = when (type) {
-        CategoryType.EXPENSE -> listOf("其他支出", "其他", "其他分类")
-        CategoryType.INCOME -> listOf("其他收入", "其他", "其他分类")
-        CategoryType.TRANSFER -> listOf("转账")
+    val name = when (type) {
+        CategoryType.EXPENSE -> "其他支出"
+        CategoryType.INCOME -> "其他收入"
+        CategoryType.TRANSFER -> "转账"
     }
-    return names.firstNotNullOfOrNull { name ->
-        categories.firstOrNull { it.type == type && it.name == name && !it.isDeleted }
-    }
+    return categories.firstOrNull { it.type == type && it.name == name && !it.isDeleted }
 }

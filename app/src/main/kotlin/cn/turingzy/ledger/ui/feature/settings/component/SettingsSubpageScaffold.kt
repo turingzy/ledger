@@ -27,6 +27,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
 /** 设置子页面顶部标题栏的标准高度。 */
@@ -108,14 +110,31 @@ internal fun SettingsSubpageScaffold(
 }
 
 
-/** 复用主页面的按压背景，并保留设置顶栏原有的操作区域。 */
+/** 在设置子页顶栏使用统一的圆形按压背景，并保留最小触控区域。 */
+@Composable
+internal fun SettingsSubpageActionButton(
+    imageVector: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    contentColor: Color = LedgerStyle.colors.textSecondary,
+    enabled: Boolean = true,
+) {
+    TopBarIconButton(
+        imageVector,
+        contentDescription,
+        onClick = onClick,
+        modifier = Modifier.minimumInteractiveComponentSize(),
+        contentColor = contentColor,
+        enabled = enabled,
+    )
+}
+
+/** 设置子页顶栏的新增入口，防止连击重复打开页面。 */
 @Composable
 internal fun SettingsSubpageAddButton(contentDescription: String, onClick: () -> Unit) {
-    TopBarIconButton(
+    SettingsSubpageActionButton(
         MaterialSymbols.Add,
         contentDescription,
         onClick = rememberUiAction(onClick),
-        modifier = Modifier.minimumInteractiveComponentSize(),
-        contentColor = LedgerStyle.colors.textSecondary,
     )
 }

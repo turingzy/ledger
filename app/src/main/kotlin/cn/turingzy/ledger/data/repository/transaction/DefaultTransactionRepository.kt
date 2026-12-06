@@ -254,23 +254,6 @@ class DefaultTransactionRepository @Inject constructor(
     }
 
     /**
-     * 软删除指定交易，并在数据库事务中反向回滚对账户余额的影响。
-     *
-     * @param id 交易 ID
-     */
-    override suspend fun deleteTransaction(id: Long) {
-        withContext(ioDispatcher) {
-            database.withTransaction {
-                val entity = transactionDao.getTransactionByIdOnce(id) ?: return@withTransaction
-                if (entity.isDeleted || (entity.type == TransactionType.TRANSFER && entity.toAccountId == null)) {
-                    return@withTransaction
-                }
-                delete(entity)
-            }
-        }
-    }
-
-    /**
      * 批量应用变更至一组交易（支持批量改账户、批量改分类、批量删除），并在事务中保证账户余额一致性。
      *
      * @param ids 目标交易 ID 集合

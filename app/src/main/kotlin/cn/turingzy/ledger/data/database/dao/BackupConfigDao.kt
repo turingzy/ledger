@@ -60,15 +60,6 @@ interface BackupConfigDao {
     fun getConfigById(id: Long): Flow<BackupConfigEntity?>
 
     /**
-     * 一次性查询指定 ID 的备份配置。
-     *
-     * @param id 配置 ID
-     * @return 备份配置实体，不存在则返回 null
-     */
-    @Query("SELECT * FROM tb_backup_config WHERE config_id = :id")
-    suspend fun getConfigByIdOnce(id: Long): BackupConfigEntity?
-
-    /**
      * 查询所有启用了自动备份的配置列表。
      *
      * @return 开启自动备份的配置列表数据流

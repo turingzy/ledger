@@ -77,14 +77,5 @@ interface ParseRuleDao {
      */
     @Query("SELECT * FROM tb_parse_rule WHERE rule_id = :id AND is_deleted = 0")
     fun getRuleById(id: Long): Flow<ParseRuleEntity?>
-
-    /**
-     * 一次性查询未删除的指定解析规则。
-     *
-     * @param id 规则 ID
-     * @return 解析规则实体，不存在或已软删除则返回 null
-     */
-    @Query("SELECT * FROM tb_parse_rule WHERE rule_id = :id AND is_deleted = 0")
-    suspend fun getRuleByIdOnce(id: Long): ParseRuleEntity?
 }
 

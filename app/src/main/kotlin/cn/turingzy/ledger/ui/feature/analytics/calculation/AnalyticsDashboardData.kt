@@ -4,8 +4,6 @@ import cn.turingzy.ledger.model.currency.primaryAmount
 import cn.turingzy.ledger.ui.feature.analytics.AnalyticsTransaction
 import cn.turingzy.ledger.model.transaction.TransactionDetail
 import cn.turingzy.ledger.model.transaction.TransactionType
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -70,31 +68,6 @@ internal fun monthlyAnalytics(days: Map<LocalDate, AnalyticsDay>, end: YearMonth
         AnalyticsMonth(month, entries.sumOf { it.value.expense }, entries.sumOf { it.value.income })
     }
 }
-
-/**
- * 计算指定月份内每一天的累计支出金额列表。
- *
- * @param days 按日映射的统计数据。
- * @param month 目标月份。
- * @return 长度为当月天数的列表，第 i 项代表从 1 号累计到第 (i + 1) 号的支出总额（分）。
- */
-internal fun cumulativeExpenses(days: Map<LocalDate, AnalyticsDay>, month: YearMonth): List<Long> {
-    var total = 0L
-    return (1..month.lengthOfMonth()).map { day -> total += days[month.atDay(day)]?.expense ?: 0L; total }
-}
-
-/**
- * 基于已过去的实际天数与支出，按线性推算预估到目标天数的支出总额。
- *
- * @param amount 已累计支出（分）。
- * @param elapsedDays 已过去天数。
- * @param targetDay 目标天数（如月末天数）。
- * @return 预估的支出总额（分）。
- */
-internal fun projectExpense(amount: Long, elapsedDays: Int, targetDay: Int): Long =
-    if (elapsedDays <= 0) 0L else BigDecimal.valueOf(amount).multiply(BigDecimal.valueOf(targetDay.toLong()))
-        .divide(BigDecimal.valueOf(elapsedDays.toLong()), 0, RoundingMode.HALF_UP)
-        .min(BigDecimal.valueOf(Long.MAX_VALUE)).longValueExact()
 
 /**
  * 将交易详情列表过滤并转换为按时间倒序排列的 [AnalyticsTransaction] 列表。

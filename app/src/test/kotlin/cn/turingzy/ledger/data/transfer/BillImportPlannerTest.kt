@@ -107,14 +107,6 @@ class BillImportPlannerTest {
         assertEquals(listOf(4L, 5L, 6L, 6L), planned.map { it.categoryId })
     }
 
-    @Test fun unmappedCategoriesUseOtherForEachType() {
-        val genericCategories = categories.map { category ->
-            if (category.type == CategoryType.TRANSFER) category else category.copy(name = "其他")
-        }
-        val planned = BillImportPlanner.plan(listOf(header, row("支出"), row("收入")), rule, null, accounts, genericCategories, "CNY")
-        assertEquals(listOf(1L, 2L), planned.map { it.categoryId })
-    }
-
     @Test fun invalidAmountSumAndTypeValueReferenceTheDataRow() {
         val extraHeader = header + "调整"
         val custom = rule.copy(amountColumns = listOf("金额", "调整"))

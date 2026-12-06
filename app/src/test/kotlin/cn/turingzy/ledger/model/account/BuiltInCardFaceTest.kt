@@ -7,42 +7,13 @@ import org.junit.Test
 
 class BuiltInCardFaceTest {
     @Test
-    fun oldTemplatesDoNotChangeWhichBuiltInFacesAreAvailable() {
-        val legacy = CardTemplate(
-            id = 1L,
-            name = "经典深蓝",
-            coverUri = "res://drawable/card_classic_blue",
-            isSystem = true,
-        )
+    fun builtInFacesAreIdentifiedByTheirFixedIds() {
         val builtIns = BuiltInCardFace.entries.map { it.asTemplate() }
-        val deleted = legacy.copy(isDeleted = true)
 
         assertEquals(listOf(-104L, -101L), builtIns.map { it.id })
-        assertEquals(builtIns, (builtIns + legacy).selectableCardTemplates())
-        assertEquals(builtIns, (builtIns + deleted).selectableCardTemplates())
         assertEquals(BuiltInCardFace.entries, builtIns.map(BuiltInCardFace::forTemplate))
-        assertEquals(BuiltInCardFace.PearlDark, BuiltInCardFace.forTemplate(legacy))
-    }
-
-    @Test
-    fun customisedLegacyTemplatesRemainSelectable() {
-        val legacy = CardTemplate(
-            id = 1L,
-            name = "经典深蓝",
-            coverUri = "res://drawable/card_classic_blue",
-            isSystem = true,
-        )
-        val modifications = listOf(
-            legacy.copy(name = "我的银行卡"),
-            legacy.copy(coverUri = "file:///card.png"),
-            legacy.copy(textColor = "#FF220044"),
-        )
-
-        assertTrue(BuiltInCardFace.PearlDark.isLegacyDefault(legacy))
-        for (template in modifications) {
-            assertFalse(BuiltInCardFace.PearlDark.isLegacyDefault(template))
-            assertEquals(listOf(template), listOf(template).selectableCardTemplates())
-        }
+        assertEquals(null, BuiltInCardFace.forTemplate(builtIns.first().copy(id = 1L)))
+        assertEquals(null, BuiltInCardFace.forTemplate(builtIns.first().copy(isDeleted = true)))
     }
 
     @Test
@@ -65,20 +36,13 @@ class BuiltInCardFaceTest {
     }
 
     @Test
-    fun unassignedAccountsAndPristineLegacyFacesUseTheEditedBuiltInAppearance() {
+    fun onlyUnassignedAccountsUseTheEditedDefaultAppearance() {
         val default = BuiltInCardFace.IridescentLight.asTemplate().copy(textColor = "#FF665544")
         val deepSea = BuiltInCardFace.PearlDark.asTemplate().copy(name = "我的珠光")
-        val legacy = CardTemplate(
-            id = 1L,
-            name = "经典深蓝",
-            coverUri = "res://drawable/card_classic_blue",
-            isSystem = true,
-        )
         val templates = listOf(default, deepSea)
 
         assertEquals(default, null.resolveBuiltInAppearance(templates))
-        assertEquals(deepSea, legacy.resolveBuiltInAppearance(templates))
-        val custom = legacy.copy(textColor = "#FF665544")
-        assertEquals(custom, custom.resolveBuiltInAppearance(templates))
+        assertEquals(deepSea, deepSea.resolveBuiltInAppearance(templates))
+        assertEquals(null, null.resolveBuiltInAppearance(listOf(default.copy(isDeleted = true))))
     }
 }

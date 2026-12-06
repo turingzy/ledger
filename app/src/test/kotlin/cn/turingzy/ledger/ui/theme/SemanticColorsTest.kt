@@ -22,8 +22,6 @@ class SemanticColorsTest {
             assertEquals(scheme.tertiary, colors.transaction(TransactionType.INCOME))
             assertEquals(IosYellow, colors.transaction(TransactionType.TRANSFER))
             assertEquals(scheme.scrim, colors.onTransaction(TransactionType.TRANSFER))
-            assertEquals(colors.expense, colors.expenseChange(increased = true))
-            assertEquals(colors.income, colors.expenseChange(increased = false))
         }
     }
 

@@ -63,14 +63,6 @@ interface AccountDao {
     suspend fun insertAccount(account: AccountEntity): Long
 
     /**
-     * 批量插入账户记录，若冲突则忽略。
-     *
-     * @param accounts 账户实体列表
-     */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertAccounts(accounts: List<AccountEntity>)
-
-    /**
      * 更新账户实体。
      *
      * @param account 账户实体

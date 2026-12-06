@@ -7,19 +7,19 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 symbols = {
-'ArrowBack':'arrow_back', 'Add':'add', 'AddCard':'add_card', 'AddPhotoAlternate':'add_photo_alternate', 'ArrowUpward':'arrow_upward',
+'Add':'add', 'AddCard':'add_card', 'AddPhotoAlternate':'add_photo_alternate', 'ArrowUpward':'arrow_upward',
 'RadioButtonChecked':'radio_button_checked', 'RadioButtonUnchecked':'radio_button_unchecked',
 'Backspace':'backspace', 'Check':'check', 'ChevronLeft':'chevron_left', 'ChevronRight':'chevron_right',
 'CheckBox':'check_box', 'CheckBoxOutlineBlank':'check_box_outline_blank',
-'Close':'close', 'Code':'code', 'CloudUpload':'cloud_upload', 'DashboardCustomize':'dashboard_customize',
+'Close':'close', 'Code':'code', 'DashboardCustomize':'dashboard_customize',
 'Delete':'delete', 'DirectionsBus':'directions_bus', 'EditSquare':'edit_square', 'FileCopy':'file_copy',
-'ArrowDropDown':'arrow_drop_down', 'ArrowDropUp':'arrow_drop_up', 'ExpandMore':'expand_more', 'Home':'home', 'ImportExport':'swap_vert', 'Info':'info',
+'ExpandMore':'expand_more', 'Home':'home', 'ImportExport':'swap_vert', 'Info':'info',
 'ExpandAll':'expand_all',
 'LocalHospital':'local_hospital', 'Menu':'menu', 'Merge':'merge', 'MoreHoriz':'more_horiz', 'NorthEast':'north_east', 'Payments':'payments',
 'Schedule':'schedule', 'Restaurant':'restaurant', 'Search':'search', 'ShoppingBag':'shopping_bag', 'SportsEsports':'sports_esports',
 'SwapHoriz':'swap_horiz', 'AccountBalance':'account_balance',
 'Undo':'undo', 'Reorder':'reorder',
-'Memory':'memory', 'Contactless':'contactless', 'ShieldPerson':'shield_person',
+'Contactless':'contactless',
 'Visibility':'visibility', 'VisibilityOff':'visibility_off',
 'TrendingUp':'trending_up', 'TrendingDown':'trending_down',
 'Leaderboard':'leaderboard', 'LeaderboardFilled':'leaderboard', 'HomeFilled':'home', 'CreditCard':'credit_card', 'CreditCardFilled':'credit_card', 'DateRange':'date_range', 'CalendarMonth':'calendar_month', 'Tune':'tune',
@@ -80,7 +80,7 @@ def fetch(item):
     paths=[node.attrib['d'] for node in root if node.tag.endswith('path')]
     assert paths, name
     target.write_bytes(data)
-    return name, {'symbol':slug, 'source':url, 'paths':paths, 'mirrored':name in {'ArrowBack','ArrowForward','ChevronLeft','ChevronRight','Backspace','Undo'}}
+    return name, {'symbol':slug, 'source':url, 'paths':paths, 'mirrored':name in {'ArrowForward','ChevronLeft','ChevronRight','Backspace','Undo'}}
 results={};errors=[]
 with ThreadPoolExecutor(max_workers=6) as executor:
     tasks={executor.submit(fetch,item):item[0] for item in symbols.items()}

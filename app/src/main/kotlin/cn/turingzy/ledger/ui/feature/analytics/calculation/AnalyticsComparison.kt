@@ -1,8 +1,6 @@
 package cn.turingzy.ledger.ui.feature.analytics.calculation
 
 import cn.turingzy.ledger.ui.component.picker.CalendarSelection
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
@@ -26,22 +24,4 @@ internal fun previousAnalyticsRange(start: LocalDate, end: LocalDate): CalendarS
     }
     val days = ChronoUnit.DAYS.between(start, end) + 1
     return CalendarSelection(start.minusDays(days), start.minusDays(1))
-}
-
-/**
- * 计算当期数值对比上一期数值的变化率格式化标签（带升降箭头）。
- *
- * @param current 当期数值。
- * @param previous 上一期数值。
- * @return 格式化后的百分比变化标签，例如 "↑15.2%"、"↓8%"、"0%" 或 "↑<0.1%"。
- */
-internal fun comparisonChangeLabel(current: Long, previous: Long): String {
-    if (current == previous) return "0%"
-    if (previous == 0L) return "100%"
-    val percentage = BigDecimal.valueOf(current).subtract(BigDecimal.valueOf(previous))
-        .multiply(BigDecimal.valueOf(100))
-        .divide(BigDecimal.valueOf(previous).abs(), 1, RoundingMode.HALF_UP)
-    val prefix = if (current > previous) "↑" else "↓"
-    val magnitude = percentage.abs()
-    return if (magnitude.signum() == 0) "$prefix<0.1%" else "$prefix${magnitude.stripTrailingZeros().toPlainString()}%"
 }

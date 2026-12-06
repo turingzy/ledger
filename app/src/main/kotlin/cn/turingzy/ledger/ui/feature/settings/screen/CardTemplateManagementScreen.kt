@@ -2,15 +2,17 @@ package cn.turingzy.ledger.ui.feature.settings.screen
 
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsItemHeight
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageScaffold
-import cn.turingzy.ledger.ui.feature.settings.component.SettingsDeleteAction
+import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageActionButton
 import cn.turingzy.ledger.ui.feature.settings.component.settingsPageScroll
 import cn.turingzy.ledger.R
-import cn.turingzy.ledger.ui.component.base.IconButtonContentBase
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageAddButton
+import cn.turingzy.ledger.ui.component.base.BaseAlertDialog
 import cn.turingzy.ledger.ui.component.base.ButtonBase
+import cn.turingzy.ledger.ui.component.base.ButtonToneBase
 import cn.turingzy.ledger.ui.component.base.ButtonVariantBase
 import androidx.compose.ui.res.stringResource
 import cn.turingzy.ledger.ui.interaction.uiClickable
+import cn.turingzy.ledger.ui.interaction.rememberUiAction
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import cn.turingzy.ledger.ui.component.base.SurfaceBase
 import android.net.Uri
@@ -42,6 +44,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -51,6 +54,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -64,7 +68,6 @@ import cn.turingzy.ledger.navigation.openSettingsCreatePage
 import cn.turingzy.ledger.navigation.settingsCreatePage
 import cn.turingzy.ledger.model.account.BuiltInCardFace
 import cn.turingzy.ledger.model.account.CardTemplate
-import cn.turingzy.ledger.model.account.selectableCardTemplates
 import cn.turingzy.ledger.ui.component.card.bank.BankCardAspectRatio
 import cn.turingzy.ledger.ui.component.card.bank.CardPageIndicator
 import cn.turingzy.ledger.ui.component.card.bank.TitaniumBankCard
@@ -101,7 +104,7 @@ internal fun CardTemplateManagementScreen(
     val update by rememberUpdatedState(onUpdate)
     val delete by rememberUpdatedState(onDelete)
     val dismiss by rememberUpdatedState(onDismissRequest)
-    val drafts = remember { mutableStateListOf<CardTemplate>().apply { addAll(templates.selectableCardTemplates()) } }
+    val drafts = remember { mutableStateListOf<CardTemplate>().apply { addAll(templates.filterNot { it.isDeleted }) } }
     var selectedId by remember { mutableStateOf(drafts.firstOrNull()?.id) }
     val pagerState = rememberCircularCardPagerState(drafts.map { it.id }, selectedId)
     LaunchedEffect(pagerState) {
@@ -162,6 +165,8 @@ internal fun CardTemplateManagementScreen(
             )
         }
         composable(SettingsEditorList) {
+            val focusManager = LocalFocusManager.current
+            var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
             val selectedIndex = if (drafts.isEmpty()) -1 else Math.floorMod(pagerState.currentPage, drafts.size)
             val selected = drafts.getOrNull(selectedIndex)
             SettingsSubpageScaffold(
@@ -200,26 +205,38 @@ internal fun CardTemplateManagementScreen(
                         )
                         if (BuiltInCardFace.byId(selected.id) == null) {
                             CardFaceActions(
-                                selected.id,
                                 enabled = !pagerState.isScrollInProgress,
                                 onChooseImage = { replaceImage(selected) },
-                                onDelete = {
-                                    val index = drafts.indexOfFirst { it.id == selected.id }
-                                    if (index >= 0) {
-                                        delete(selected.id)
-                                        drafts.removeAt(index)
-                                        if (drafts.isEmpty()) {
-                                            newFace = CardTemplate(id = -1L, name = "", coverUri = "")
-                                            controller.openSettingsCreatePage()
-                                        }
-                                        selectedId = drafts.getOrNull(index.coerceAtMost(drafts.lastIndex))?.id
-                                    }
+                                onRequestDelete = {
+                                    focusManager.clearFocus()
+                                    pendingDeleteId = selected.id
                                 },
                             )
                         }
                     }
                 }
             }
+            val target = drafts.firstOrNull { it.id == pendingDeleteId }
+            if (target != null) BaseAlertDialog(
+                onDismissRequest = { pendingDeleteId = null },
+                onConfirm = {
+                    pendingDeleteId = null
+                    val index = drafts.indexOfFirst { it.id == target.id }
+                    if (index >= 0) {
+                        delete(target.id)
+                        drafts.removeAt(index)
+                        selectedId = drafts.getOrNull(index.coerceAtMost(drafts.lastIndex))?.id
+                        if (drafts.isEmpty()) {
+                            newFace = CardTemplate(id = -1L, name = "", coverUri = "")
+                            controller.openSettingsCreatePage()
+                        }
+                    }
+                },
+                title = { Text(stringResource(R.string.ui_delete_card_design)) },
+                text = { Text(stringResource(R.string.ui_delete_card_design_confirmation)) },
+                confirmLabel = stringResource(R.string.bill_delete_action),
+                destructive = true,
+            )
         }
     }
 }
@@ -253,13 +270,13 @@ internal fun NewCardTemplatePage(
         onBack = onClose,
         closeInsteadOfBack = true,
         actions = {
-            IconButtonContentBase(enabled = canSave, onClick = onSave) {
-                Icon(
-                    MaterialSymbols.Check,
-                    stringResource(R.string.ui_add_card_design),
-                    tint = MaterialTheme.colorScheme.tertiary.copy(alpha = if (canSave) 1f else LedgerStyle.opacity.disabled),
-                )
-            }
+            SettingsSubpageActionButton(
+                imageVector = MaterialSymbols.Check,
+                contentDescription = stringResource(R.string.ui_add_card_design),
+                onClick = rememberUiAction(onSave),
+                contentColor = MaterialTheme.colorScheme.tertiary,
+                enabled = canSave,
+            )
         },
     ) {
         Column(
@@ -274,33 +291,35 @@ internal fun NewCardTemplatePage(
                     style = LedgerStyle.typography.bodySmall, color = LedgerStyle.colors.destructive,
                 )
             }
-            if (pending.coverUri.isNotBlank()) CardFaceActions(pending.id, onChooseImage = onChooseImage)
+            if (pending.coverUri.isNotBlank()) CardFaceActions(onChooseImage = onChooseImage)
         }
     }
 }
 
 /**
- * 卡片模板的操作操作栏组件。
+ * 卡片模板的操作栏，提供更换封面和请求删除的入口。
  *
- * 提供更换卡片封面按钮，以及右侧带二次确认的删除模板操作。
- *
- * @param templateId 模板唯一标识 ID
  * @param onChooseImage 点击更换封面图片回调
  * @param enabled 是否允许操作交互
- * @param onDelete 点击删除模板回调，为 null 时不显示删除按钮
+ * @param onRequestDelete 请求确认删除的回调，为 null 时隐藏删除按钮
  */
 @Composable
 private fun CardFaceActions(
-    templateId: Long,
     onChooseImage: () -> Unit,
     enabled: Boolean = true,
-    onDelete: (() -> Unit)? = null,
+    onRequestDelete: (() -> Unit)? = null,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         ButtonBase(stringResource(R.string.ui_change_card_design), onChooseImage,
             enabled = enabled, variant = ButtonVariantBase.Text)
-        if (onDelete != null) {
-            SettingsDeleteAction(templateId, stringResource(R.string.ui_delete_card_design), onDelete, enabled = enabled)
+        if (onRequestDelete != null) {
+            ButtonBase(
+                stringResource(R.string.ui_delete_card_design),
+                onClick = onRequestDelete,
+                enabled = enabled,
+                variant = ButtonVariantBase.Text,
+                tone = ButtonToneBase.Destructive,
+            )
         }
     }
 }

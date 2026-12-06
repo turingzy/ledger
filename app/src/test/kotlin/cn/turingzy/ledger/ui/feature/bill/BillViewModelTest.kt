@@ -221,30 +221,6 @@ class BillViewModelTest {
     }
 
     @Test
-    fun deleteTransaction_delegatesToRepository() = runTest {
-        coEvery { categoryRepository.getCategoriesStream() } returns flowOf(emptyList())
-        coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
-        coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(emptyList())
-
-        viewModel = BillViewModel(
-            transactionRepository = transactionRepository,
-            categoryRepository = categoryRepository,
-            accountRepository = accountRepository,
-            defaultDispatcher = testDispatcher,
-            currencies = currencies,
-        )
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        viewModel.deleteTransaction(42L)
-
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        coVerify {
-            transactionRepository.deleteTransaction(42L)
-        }
-    }
-    @Test
     fun periodSelectionChangesViewAtomicallyAndQueriesCompletePeriods() = runTest {
         coEvery { categoryRepository.getCategoriesStream() } returns flowOf(emptyList())
         coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())

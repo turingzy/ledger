@@ -26,7 +26,7 @@ class TypographyTest {
         with(AppTypography) {
             listOf(
                 screenTitle, sectionTitle, cardTitle, body, bodyMedium, bodySmall,
-                label, caption, chartLabel, navigationLabel, amount, amountSmall,
+                label, caption, chartLabel, amount, amountSmall,
                 amountEmphasis, heroAmount, inputAmount, cardNumber, transactionTitle, transactionAmount,
                 button, periodPill, calendarMonthLabel, calendarMonthAmount,
             ).forEach { style ->

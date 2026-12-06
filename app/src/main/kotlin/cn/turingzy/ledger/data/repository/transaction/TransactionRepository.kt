@@ -110,13 +110,6 @@ interface TransactionRepository {
     suspend fun updateTransaction(transaction: Transaction, amountOverride: CurrencyAmountOverride? = null)
 
     /**
-     * 软删除指定 ID 的交易，并在事务中回滚对应的账户余额。
-     *
-     * @param id 待删除的交易 ID
-     */
-    suspend fun deleteTransaction(id: Long)
-
-    /**
      * 批量修改或删除一组交易记录。
      *
      * @param ids 目标交易 ID 集合

@@ -73,7 +73,7 @@ class DefaultSettingsDataRepository @Inject constructor(
     private val exchangeRates: ExchangeRateRepository,
     @param:Dispatcher(LedgerDispatchers.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : SettingsDataRepository {
-    private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
+    private val json = Json { encodeDefaults = true }
 
     /** 恢复的设置与账本来自不同快照时，清除规则中绑定的分类。 */
     private fun ParseRule.withoutReferences(): ParseRule {
