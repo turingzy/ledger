@@ -51,6 +51,7 @@ internal fun <T : Any> SettingsReorderGroup(
     saveFailed: Boolean,
     scrollState: ScrollState,
     viewportTop: Float,
+    trailing: (@Composable (T) -> Unit)? = null,
 ) {
     var order by remember(items, saveFailed) { mutableStateOf(items) }
     val rowHeights = remember { mutableStateMapOf<T, Int>() }
@@ -120,6 +121,7 @@ internal fun <T : Any> SettingsReorderGroup(
                             start = LedgerStyle.spacing.rowHorizontal - handleOverhang,
                             end = LedgerStyle.spacing.rowHorizontal,
                         ),
+                        trailing = trailing?.let { content -> { content(item) } },
                         leadingSpacing = LedgerStyle.spacing.settingsIconGap - handleOverhang,
                         leading = {
                             val reorderLabel = stringResource(R.string.settings_reorder_item, label)

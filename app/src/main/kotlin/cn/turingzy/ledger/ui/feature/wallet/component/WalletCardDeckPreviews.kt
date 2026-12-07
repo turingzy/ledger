@@ -15,9 +15,9 @@ import cn.turingzy.ledger.ui.theme.LedgerStyle
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 
 private fun previewAccounts(): List<AccountWithTemplate> = listOf(
-    Account(1L, "银行卡", AccountType.DEBIT, currentBalance = 1234500L, cardNumber = "6222000012345678"),
+    Account(1L, "银行卡", AccountType.DEBIT, currentBalance = 1234500L),
     Account(2L, "数字钱包", AccountType.WALLET, currentBalance = 56000L),
-    Account(3L, "信用卡", AccountType.CREDIT, currentBalance = -230000L, cardNumber = "4392000012349012"),
+    Account(3L, "信用卡", AccountType.CREDIT, currentBalance = -230000L),
 ).mapIndexed { index, account ->
     AccountWithTemplate(account, BuiltInCardFace.entries.getOrNull(index)?.asTemplate())
 }

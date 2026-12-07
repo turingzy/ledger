@@ -67,7 +67,7 @@ class WalletViewModelTest {
         val templates = MutableStateFlow(emptyList<CardTemplate>())
         val draft = CardTemplate(name = "新卡面", coverUri = "content://photos/card")
         coEvery { templateRepository.getTemplatesStream() } returns templates
-        coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
+        coEvery { accountRepository.getWalletAccountsStream() } returns flowOf(emptyList())
         coEvery { transactionRepository.getTransactionsBetween(any(), any()) } returns emptyFlow()
         coEvery { settingsDataRepository.saveTemplate(draft) } returns 42L
         viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
@@ -85,7 +85,7 @@ class WalletViewModelTest {
     @Test
     fun accountCardsAreAvailableWhileSummaryIsWaitingForTransactions() = runTest {
         val account = AccountWithTemplate(Account(id = 1L, name = "Cash", type = AccountType.WALLET))
-        coEvery { accountRepository.getAccountsStream() } returns flowOf(listOf(account))
+        coEvery { accountRepository.getWalletAccountsStream() } returns flowOf(listOf(account))
         coEvery { transactionRepository.getTransactionsBetween(any(), any()) } returns emptyFlow()
         viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
 
@@ -129,7 +129,7 @@ class WalletViewModelTest {
 
         val templates = listOf(CardTemplate(id = 42L, name = "自定义卡面", coverUri = "file:///card.png"))
         coEvery { templateRepository.getTemplatesStream() } returns flowOf(templates)
-        coEvery { accountRepository.getAccountsStream() } returns flowOf(testAccounts)
+        coEvery { accountRepository.getWalletAccountsStream() } returns flowOf(testAccounts)
 
         viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
 
@@ -153,7 +153,7 @@ class WalletViewModelTest {
 
     @Test
     fun createAccount_delegatesToRepository() = runTest {
-        coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
+        coEvery { accountRepository.getWalletAccountsStream() } returns flowOf(emptyList())
 
         viewModel = WalletViewModel(accountRepository, templateRepository, testDispatcher, transactionRepository, currencies, settingsDataRepository, rates)
         testDispatcher.scheduler.advanceUntilIdle()

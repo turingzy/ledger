@@ -1,5 +1,6 @@
 package cn.turingzy.ledger.ui.feature.settings
 
+import cn.turingzy.ledger.BuildConfig
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.feature.settings.screen.AboutScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.AnalyticsSettingsScreen
@@ -120,7 +121,7 @@ fun SettingsScreen(
                 accounts = (uiState as? SettingsUiState.Success)?.accounts.orEmpty(),
                 onPreviewImport = viewModel::previewImport, onImport = viewModel::importBills, onExport = viewModel::exportBills)
             SettingsDestination.ABOUT -> AboutScreen(
-                versionName = (uiState as? SettingsUiState.Success)?.appVersion ?: "1.0.0",
+                versionName = BuildConfig.VERSION_NAME,
                 onDismissRequest = back,
                 onOpenSourceClick = { navigate(SettingsDestination.OPEN_SOURCE_LICENSES) },
                 onCheckLatest = viewModel::checkLatest,

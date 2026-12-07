@@ -9,7 +9,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -30,6 +29,7 @@ import cn.turingzy.ledger.model.settings.AppPreferences
 import cn.turingzy.ledger.model.settings.GeneralOptions
 import cn.turingzy.ledger.model.settings.WalletAccountPreferences
 import cn.turingzy.ledger.ui.component.base.ActionButtonBase
+import cn.turingzy.ledger.ui.component.base.LoadingSpinnerBase
 import cn.turingzy.ledger.ui.component.base.StatusMessageBase
 import cn.turingzy.ledger.ui.component.biz.LocalCurrencyBiz
 import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
@@ -109,7 +109,7 @@ internal fun LedgerRoot(window: Window, viewModel: AppStateViewModel = hiltViewM
                             onConfirm = viewModel::completeSetup,
                         )
                         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            if (message == null) CircularProgressIndicator()
+                            if (message == null) LoadingSpinnerBase()
                             else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 StatusMessageBase(message.orEmpty(), color = MaterialTheme.colorScheme.error)
                                 ActionButtonBase(onClick = viewModel::retryInitialization) { Text(stringResource(R.string.ui_retry)) }

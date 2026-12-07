@@ -94,7 +94,7 @@ internal fun AccountActivityScreen(
     val walletTemplates by walletViewModel.templates.collectAsStateWithLifecycle()
     val templates = walletTemplates.orEmpty()
     val focusManager = LocalFocusManager.current
-    val persistedNumber = (account?.cardDetails?.number ?: account?.cardNumber).orEmpty().filter { it in '0'..'9' }
+    val persistedNumber = (account?.cardDetails?.number ?: account?.cardNumber?.takeLast(4)).orEmpty().filter { it in '0'..'9' }
     var draft by remember(account?.id, account?.name, account?.templateId, persistedNumber) {
         mutableStateOf(account?.let {
             AccountFormInput(name = it.name, type = it.type, cardNumber = persistedNumber, templateId = it.templateId)

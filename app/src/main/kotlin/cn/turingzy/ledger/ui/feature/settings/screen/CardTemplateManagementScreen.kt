@@ -274,7 +274,7 @@ internal fun NewCardTemplatePage(
                 imageVector = MaterialSymbols.Check,
                 contentDescription = stringResource(R.string.ui_add_card_design),
                 onClick = rememberUiAction(onSave),
-                contentColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = LedgerStyle.colors.success,
                 enabled = canSave,
             )
         },

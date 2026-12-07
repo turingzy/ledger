@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,31 +25,25 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.account.BuiltInCardFace
 import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.ui.theme.LedgerShapes
+import cn.turingzy.ledger.ui.theme.AppTypography
 
 // 主卡的 18dp 圆角约占短边的 9%，缩略图沿用这个比例。
 private val ThumbnailShape = RoundedCornerShape(percent = 9)
 private const val GravityTiltDegrees = 4.6f
-internal const val BankCardMarkInset = .057f
+private const val BankCardMarkInset = .057f
 
 /**
  * 渲染账户与卡面预览共用的卡面材质、封面图片及光影。
  *
  * @param motionEnabled 是否根据设备重力方向调整倾斜和光影。
  * @param thumbnail 使用低分辨率封面和静态光影，按原始卡面比例绘制缩略图。
- * @param foreground 随卡面一起倾斜的内容，默认卡面预览无需提供。
  */
 @Composable
 internal fun TitaniumBankCard(
@@ -59,7 +52,6 @@ internal fun TitaniumBankCard(
     motionEnabled: Boolean = true,
     aspectRatio: Float = BankCardAspectRatio,
     thumbnail: Boolean = false,
-    foreground: @Composable (BoxScope.() -> Unit)? = null,
 ) {
     val preset = template.titaniumPreset()
     val imageUri = template.titaniumImageUri()
@@ -103,7 +95,6 @@ internal fun TitaniumBankCard(
             }
             if (Build.VERSION.SDK_INT < 33 || inspection) TitaniumFallbackReflection(tilt, Modifier.matchParentSize())
         }
-        foreground?.invoke(this)
     }
 }
 
@@ -117,14 +108,7 @@ private fun CardFaceEngraving(dark: Boolean, modifier: Modifier) {
         val nameTop = size.height * .067f
         val wordmark = textMeasurer.measure(
             text = name,
-            style = TextStyle(
-                fontFamily = FontFamily.Serif,
-                fontStyle = FontStyle.Italic,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = (size.width * .105f).toSp(),
-                letterSpacing = (-.025f).em,
-                platformStyle = PlatformTextStyle(includeFontPadding = false),
-            ),
+            style = AppTypography.wordmark.copy(fontSize = (size.width * .105f).toSp()),
             softWrap = false,
             maxLines = 1,
         )

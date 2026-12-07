@@ -73,7 +73,6 @@ class AccountFormInputTest {
         assertEquals(account.initialBalance, account.currentBalance)
         assertEquals("1111", account.cardNumber)
         assertEquals("4111111111111111", account.cardDetails?.number)
-        assertNull(account.cardDetails?.securityCode)
         assertEquals("USD", account.currency)
         assertEquals(42L, account.templateId)
         assertFalse(account.includeInTotal)
@@ -148,7 +147,8 @@ class AccountFormInputTest {
             initialBalance = 10000L,
             currentBalance = 34567L,
             currency = "CNY",
-            cardDetails = BankCardDetails(securityCode = "123"),
+            cardDetails = BankCardDetails(number = "4111111111115678"),
+            cardNumber = "5678",
         )
         val edited = checkNotNull(
             AccountFormInput(
@@ -167,7 +167,7 @@ class AccountFormInputTest {
         assertEquals(AccountType.CREDIT, edited.type)
         assertEquals(original.initialBalance, edited.initialBalance)
         assertEquals("1234", edited.cardNumber)
-        assertEquals("123", edited.cardDetails?.securityCode)
+        assertEquals("4111111111111234", edited.cardDetails?.number)
         assertFalse(edited.includeInTotal)
     }
 

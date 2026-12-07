@@ -3,7 +3,7 @@ package cn.turingzy.ledger.ui.feature.settings.component
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import cn.turingzy.ledger.ui.component.base.SurfaceBase
 import cn.turingzy.ledger.ui.component.base.ButtonVariantBase
-import cn.turingzy.ledger.ui.component.base.ActionButtonBase
+import cn.turingzy.ledger.ui.component.base.ButtonBase
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -19,11 +18,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,15 +77,14 @@ internal fun SettingsTransferAction(
             Text("$progress%", textAlign = TextAlign.End, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         if (!running && progress == null) Spacer(Modifier.weight(1f))
-        ActionButtonBase(variant = ButtonVariantBase.Text, actionKey = running,
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier.heightIn(min = SettingsItemHeight),
-            contentPadding = PaddingValues(vertical = 8.dp),
-            showPressFeedback = false,
-            colors = ButtonDefaults.textButtonColors(contentColor = colors.primary),
-        ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Start)
+        // 开始与取消是两个动作，切换状态后应立即可点。
+        key(running) {
+            ButtonBase(
+                label = title,
+                onClick = onClick,
+                enabled = enabled,
+                variant = ButtonVariantBase.Text,
+            )
         }
     }
 }

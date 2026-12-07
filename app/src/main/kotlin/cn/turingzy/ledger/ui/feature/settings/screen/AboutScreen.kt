@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,10 +36,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.data.repository.settings.AppUpdateRepository
-import cn.turingzy.ledger.ui.component.MaterialSymbols
 import cn.turingzy.ledger.ui.component.base.BaseAlertDialog
 import cn.turingzy.ledger.ui.component.base.CardBase
 import cn.turingzy.ledger.ui.component.base.ListRowBase
+import cn.turingzy.ledger.ui.component.base.LoadingSpinnerBase
 import cn.turingzy.ledger.ui.component.base.SurfaceBase
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsActionRow
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageScaffold
@@ -234,7 +231,7 @@ private fun AboutHero() {
         Text(
             stringResource(R.string.app_name),
             Modifier.padding(top = LedgerStyle.spacing.large),
-            style = LedgerStyle.typography.screenTitle,
+            style = LedgerStyle.typography.wordmark,
             color = colors.textPrimary,
         )
         Text(
@@ -259,7 +256,7 @@ private fun AboutUpdateRow(
     val colors = LedgerStyle.colors
     val status = when (state) {
         UpdateCheckState.UP_TO_DATE -> stringResource(R.string.ui_you_are_up_to_date)
-        UpdateCheckState.AVAILABLE -> latestVersion?.let(::aboutVersionLabel)
+        UpdateCheckState.AVAILABLE -> latestVersion?.removePrefix("v")?.removePrefix("V")
         UpdateCheckState.IDLE, UpdateCheckState.CHECKING -> null
     }
     CardBase(modifier, contentPadding = PaddingValues(LedgerStyle.spacing.none)) {
@@ -267,45 +264,31 @@ private fun AboutUpdateRow(
             headline = { Text(stringResource(R.string.ui_about_version_updates), style = MaterialTheme.typography.bodyLarge) },
             supportingText = {
                 Text(
-                    stringResource(R.string.ui_about_installed_version, aboutVersionLabel(versionName)),
+                    stringResource(R.string.ui_about_installed_version, versionName),
                     style = MaterialTheme.typography.bodySmall,
                 )
             },
             supportingSpacing = LedgerStyle.spacing.tiny,
             modifier = Modifier.fillMaxHeight().heightIn(min = LedgerStyle.dimensions.supportingRowMinHeight),
             trailing = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (state == UpdateCheckState.CHECKING) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    } else if (status != null) {
-                        Text(
-                            status,
-                            Modifier.widthIn(max = 128.dp)
-                                .background(colors.fieldBackground, LedgerStyle.shapes.pill)
-                                .padding(horizontal = LedgerStyle.spacing.medium, vertical = LedgerStyle.spacing.extraSmall),
-                            style = LedgerStyle.typography.label,
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Icon(MaterialSymbols.ChevronRight, null, Modifier.size(LedgerStyle.icons.inline), tint = colors.textSecondary)
+                if (state == UpdateCheckState.CHECKING) {
+                    LoadingSpinnerBase()
+                } else if (status != null) {
+                    Text(
+                        status,
+                        Modifier.widthIn(max = 128.dp)
+                            .background(colors.fieldBackground, LedgerStyle.shapes.pill)
+                            .padding(horizontal = LedgerStyle.spacing.medium, vertical = LedgerStyle.spacing.extraSmall),
+                        style = LedgerStyle.typography.label,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             },
-            enabled = state != UpdateCheckState.CHECKING,
-            onClick = onCheckUpdate,
+            onClick = onCheckUpdate.takeUnless { state == UpdateCheckState.CHECKING },
         )
     }
-}
-
-/** Pads legacy numeric versions such as 1.0 for display without changing their release comparison. */
-private fun aboutVersionLabel(version: String): String {
-    val parts = version.removePrefix("v").removePrefix("V").split('.')
-    if (parts.any { it.isEmpty() || !it.all(Char::isDigit) }) return version
-    return (parts + List((3 - parts.size).coerceAtLeast(0)) { "0" }).joinToString(".")
 }
 
 @Preview(showBackground = true)

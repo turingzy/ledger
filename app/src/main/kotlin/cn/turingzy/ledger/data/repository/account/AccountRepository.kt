@@ -17,6 +17,9 @@ interface AccountRepository {
      */
     fun getAccountsStream(): Flow<List<AccountWithTemplate>>
 
+    /** 钱包账户和本机卡号同时就绪，切卡时可以直接使用新账户的卡号。 */
+    fun getWalletAccountsStream(): Flow<List<AccountWithTemplate>>
+
     /**
      * 获取指定账户及其关联卡面，并读取本机保存的银行卡信息。
      *

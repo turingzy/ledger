@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.ui.interaction.rememberUiAction
 import cn.turingzy.ledger.ui.interaction.rememberUiIndication
 import cn.turingzy.ledger.ui.interaction.uiClickable
@@ -345,6 +348,16 @@ internal fun StatusMessageBase(message: String, color: Color, modifier: Modifier
         modifier.semantics { liveRegion = LiveRegionMode.Polite },
         style = LedgerStyle.typography.bodySmall,
         color = color,
+    )
+}
+
+/** 圆形加载反馈与完成勾使用同一尺寸和状态色。 */
+@Composable
+internal fun LoadingSpinnerBase(modifier: Modifier = Modifier) {
+    CircularProgressIndicator(
+        modifier = modifier.size(LedgerStyle.icons.default),
+        color = LedgerStyle.colors.success,
+        strokeWidth = 2.dp,
     )
 }
 

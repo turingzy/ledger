@@ -277,7 +277,7 @@ internal fun ParseRuleEditor(
                     imageVector = MaterialSymbols.Check,
                     contentDescription = stringResource(R.string.ui_save_rule),
                     enabled = ruleToSave.valid,
-                    contentColor = colors.tertiary,
+                    contentColor = LedgerStyle.colors.success,
                     onClick = rememberUiAction(onAction = {
                         focusManager.clearFocus()
                         onSaveRule(ruleToSave.copy(name = ruleToSave.name.trim()))

@@ -83,6 +83,11 @@
   <string name="ui_hour">Hour</string>
   <string name="ui_less">Less</string>
   <string name="wallet_card_number">Card number</string>
+  <string name="wallet_show_card_number">Show card number</string>
+  <string name="wallet_hide_card_number">Hide card number</string>
+  <string name="wallet_copy_card_number">Copy card number</string>
+  <string name="wallet_card_number_copied">Card number copied</string>
+  <string name="wallet_copy">Copy</string>
   <string name="wallet_account_balance">Balance</string>
   <string name="wallet_account_details">Account details</string>
   <string name="wallet_delete_account_confirmation">Delete “%1$s”? Its transaction history will be kept.</string>
@@ -163,8 +168,6 @@
   <string name="ui_cumulative_expenses">Cumulative expenses</string>
   <string name="analytics_expense_pace_description">Cumulative expenses, %1$s to %2$s. The solid line represents the current period. The dashed line represents the previous period.</string>
   <string name="analytics_settings">Chart order and visibility</string>
-  <string name="analytics_chart_order">Chart order</string>
-  <string name="analytics_chart_visibility">Chart visibility</string>
   <string name="settings_reorder_item">Reorder %1$s</string>
   <string name="settings_move_item_up">Move up</string>
   <string name="settings_move_item_down">Move down</string>

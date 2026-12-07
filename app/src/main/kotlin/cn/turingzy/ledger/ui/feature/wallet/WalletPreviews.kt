@@ -8,16 +8,20 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.account.AccountWithTemplate
+import cn.turingzy.ledger.model.account.BankCardDetails
 import cn.turingzy.ledger.model.account.BuiltInCardFace
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 
 private fun previewAccounts(): List<AccountWithTemplate> = listOf(
     Account(
         1L, "工资卡", AccountType.DEBIT, initialBalance = 800000L, currentBalance = 1234500L,
-        cardNumber = "5678",
+        cardNumber = "5678", cardDetails = BankCardDetails(number = "6222000012345678"),
     ),
     Account(2L, "数字钱包", AccountType.WALLET, currentBalance = 56000L),
-    Account(3L, "信用卡", AccountType.CREDIT, currentBalance = -230000L, cardNumber = "4392000012349012"),
+    Account(
+        3L, "信用卡", AccountType.CREDIT, currentBalance = -230000L,
+        cardNumber = "9012", cardDetails = BankCardDetails(number = "4392000012349012"),
+    ),
 ).mapIndexed { index, account ->
     val face = BuiltInCardFace.entries.getOrNull(index)
     AccountWithTemplate(account.copy(templateId = face?.id), face?.asTemplate())

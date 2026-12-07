@@ -19,7 +19,7 @@ import cn.turingzy.ledger.model.account.AccountType
  * @property currentBalance 当前余额（分）
  * @property currency 账户货币代码（ISO 4217，如 CNY、USD）
  * @property templateId 关联的卡片样式模板 ID
- * @property cardNumber 卡号后四位或自定义标识
+ * @property cardNumber 卡号末四位
  * @property includeInTotal 是否计入净资产统计
  * @property sortOrder 排序权重（保留用于数据库兼容性，当前列表按 account_id 排序）
  * @property isDeleted 软删除标记，true 表示已被软删除

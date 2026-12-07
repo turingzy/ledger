@@ -1,6 +1,11 @@
 package cn.turingzy.ledger.data.repository.account
 
 import cn.turingzy.ledger.data.database.dao.AccountDao
+import cn.turingzy.ledger.data.database.entity.AccountEntity
+import cn.turingzy.ledger.data.database.entity.PopulatedAccount
+import cn.turingzy.ledger.data.repository.currency.ExchangeRateRepository
+import cn.turingzy.ledger.data.repository.currency.MoneyValuation
+import cn.turingzy.ledger.data.repository.settings.AppPreferencesRepository
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.account.BankCardDetails
@@ -10,9 +15,11 @@ import io.mockk.every
 import io.mockk.verify
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -34,6 +41,37 @@ class DefaultAccountRepositoryTest {
             ioDispatcher = testDispatcher,
             preferences = mockk(relaxed = true), valuation = mockk(relaxed = true), rates = mockk(relaxed = true),
         )
+    }
+
+    @Test
+    fun walletSnapshotIncludesLocalCardNumbersWithoutChangingOtherAccountReaders() = runTest(testDispatcher) {
+        val first = BankCardDetails(number = "4111111111111111")
+        val second = BankCardDetails(number = "6222000012345678")
+        every { accountDao.getPopulatedAccounts() } returns flowOf(listOf(
+            PopulatedAccount(AccountEntity(1L, "Debit", AccountType.DEBIT, cardNumber = "1111", encryptedCardDetails = "first"), null),
+            PopulatedAccount(AccountEntity(2L, "Credit", AccountType.CREDIT, cardNumber = "5678", encryptedCardDetails = "second"), null),
+        ))
+        every { cardCipher.decrypt("first") } returns first
+        every { cardCipher.decrypt("second") } returns second
+        val templates = mockk<CardTemplateRepository>()
+        every { templates.getTemplatesStream() } returns flowOf(emptyList())
+        val preferences = mockk<AppPreferencesRepository>()
+        every { preferences.primaryCurrency } returns flowOf("CNY")
+        val valuation = mockk<MoneyValuation>()
+        coEvery { valuation.accounts(any(), "CNY") } answers { firstArg() }
+        val rates = mockk<ExchangeRateRepository>()
+        every { rates.changes } returns MutableStateFlow(0L)
+        val walletRepository = DefaultAccountRepository(
+            accountDao, preferences, valuation, rates, testDispatcher, cardCipher, templates,
+        )
+
+        assertEquals(listOf(null, null), walletRepository.getAccountsStream().first().map { it.account.cardDetails })
+        verify(exactly = 0) { cardCipher.decrypt(any()) }
+        assertEquals(
+            listOf(first, second),
+            walletRepository.getWalletAccountsStream().first().map { it.account.cardDetails },
+        )
+        assertEquals(first, walletRepository.getAccountDetails(1L).first()?.account?.cardDetails)
     }
 
     @Test
@@ -98,20 +136,9 @@ class DefaultAccountRepositoryTest {
 
     @Test
     fun createAccountWritesCardDetailsAsEncryptedData() = runTest(testDispatcher) {
-        val details = BankCardDetails(number = "4111111111111111", securityCode = "123")
+        val details = BankCardDetails(number = "4111111111111111")
         every { cardCipher.encrypt(details) } returns "ciphertext"
         repository.createAccount(Account(name = "银行卡", type = AccountType.DEBIT, cardNumber = "1111", cardDetails = details))
         coVerify { accountDao.insertAccount(match { it.cardNumber == "1111" && it.encryptedCardDetails == "ciphertext" }) }
     }
-
-    @Test
-    fun oldCardDetailsKeepTheCardNumberWhenExpiryIsPresent() {
-        val stored = """{"number":"4111111111111111","expiry":"08/29","securityCode":"123"}"""
-        val details = Json.decodeFromString<BankCardDetails>(stored)
-
-        assertEquals("4111111111111111", details.number)
-        assertEquals("123", details.securityCode)
-        assertEquals("""{"number":"4111111111111111","securityCode":"123"}""", Json.encodeToString(details))
-    }
 }
-

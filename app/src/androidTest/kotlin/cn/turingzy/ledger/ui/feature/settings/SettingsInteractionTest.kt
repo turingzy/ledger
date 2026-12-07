@@ -162,7 +162,7 @@ class SettingsInteractionTest {
     fun aboutShowsUpToDateOnlyAfterCheckingTheInstalledVersion() {
         compose.setContent {
             LedgerTheme {
-                AboutScreen("1.0", onDismissRequest = {}, onCheckLatest = { "1.0.0" })
+                AboutScreen("1.0.0", onDismissRequest = {}, onCheckLatest = { "v1.0.0" })
             }
         }
         compose.onNodeWithContentDescription("Ledger 应用图标").assertIsDisplayed()

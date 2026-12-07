@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import android.net.Uri
-import cn.turingzy.ledger.BuildConfig
 import cn.turingzy.ledger.data.repository.settings.ParseRuleRepository
 import cn.turingzy.ledger.data.repository.settings.SettingsDataRepository
 import cn.turingzy.ledger.model.transfer.BillParseRule
@@ -60,7 +59,6 @@ class SettingsViewModel @Inject constructor(
         message,
     ) { categories, templates, accounts, rules, errorMessage ->
         SettingsUiState.Success(
-            appVersion = BuildConfig.VERSION_NAME,
             message = errorMessage,
             rules = rules.map { rule ->
                 Json.decodeFromString<BillParseRule>(rule.mappingConfig).copy(

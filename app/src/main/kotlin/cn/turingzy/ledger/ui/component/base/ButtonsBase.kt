@@ -165,7 +165,6 @@ fun ButtonBase(
  * @param interactionSource 交互事件源。
  * @param interaction 触觉/操作交互类型。
  * @param showPressFeedback 是否展示按压指示反馈。
- * @param actionKey 用于重置 action 记忆的键。
  * @param content 按钮内容插槽。
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -187,11 +186,10 @@ fun ActionButtonBase(
     interactionSource: MutableInteractionSource? = null,
     interaction: UiInteractionKind = UiInteractionKind.Action,
     showPressFeedback: Boolean = true,
-    actionKey: Any? = Unit,
     content: @Composable RowScope.() -> Unit,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val action = androidx.compose.runtime.key(actionKey) { rememberUiAction(onClick, interaction) }
+    val action = rememberUiAction(onClick, interaction)
     val target = modifier.clip(shape).then(if (showPressFeedback) Modifier.indication(source, rememberUiIndication()) else Modifier)
     CompositionLocalProvider(LocalRippleConfiguration provides null) {
         when (variant) {

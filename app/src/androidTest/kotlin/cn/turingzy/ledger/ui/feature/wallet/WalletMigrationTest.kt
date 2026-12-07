@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.account.AccountWithTemplate
+import cn.turingzy.ledger.model.account.BankCardDetails
 import cn.turingzy.ledger.model.settings.WalletAccountPreferences
 import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
 import cn.turingzy.ledger.ui.interaction.LocalUiInteractionClock
@@ -57,14 +58,23 @@ class WalletMigrationTest {
         }
     }
 
-    @Test fun cardDisplaysFourDotsAndTheLastFourDigits() {
-        val entry = AccountWithTemplate(account.copy(cardNumber = "4111111111110123"))
+    @Test fun fullCardNumberIsMaskedBelowTheBalanceAndCanBeRevealed() {
+        val entry = AccountWithTemplate(account.copy(
+            cardNumber = "0123",
+            cardDetails = BankCardDetails(number = "4111111111110123"),
+        ))
         compose.setContent {
             LedgerTheme { WalletContent(state.copy(accounts = listOf(entry)), {}, {}) }
         }
-        compose.onNodeWithText("•••• 0123", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("4111111111110123", useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithContentDescription("显示卡号").assertDoesNotExist()
+        val masked = compose.onNodeWithText("•••• •••• •••• 0123", useUnmergedTree = true)
+        val visible = compose.onNodeWithText("4111 1111 1111 0123", useUnmergedTree = true)
+        masked.performScrollTo().assertIsDisplayed()
+        visible.assertDoesNotExist()
+        compose.onNodeWithContentDescription("显示卡号").performClick()
+        visible.assertIsDisplayed()
+        compose.onNodeWithContentDescription("隐藏卡号").performClick()
+        masked.assertIsDisplayed()
+        visible.assertDoesNotExist()
     }
 
     @Test fun emptyDeckShowsPlaceholderAndAddIsDebounced() {

@@ -41,14 +41,9 @@ object AppStyle {
 typealias LedgerStyle = AppStyle
 
 /**
- * 图标尺寸与字体规范。
+ * 图标尺寸规范。
  */
 object AppIconStyle {
-    const val family = "Material Symbols"
-    const val variant = "Rounded"
-    const val weight = 400
-    const val grade = 0
-    const val opticalSize = 24
 
     /** 标准操作图标尺寸 (24dp)。 */
     val default = 24.dp

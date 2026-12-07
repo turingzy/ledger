@@ -77,19 +77,39 @@ internal fun SummaryCardIconButton(
     }
 }
 
-/** 汇总卡标题旁的金额显隐按钮。 */
+/** 汇总卡和钱包卡号标题旁的显隐按钮。 */
 @Composable
 internal fun SummaryCardVisibilityButton(
     hidden: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
-    SummaryCardIconButton(
+    TitleIconButton(
         imageVector = if (hidden) MaterialSymbols.VisibilityOff else MaterialSymbols.Visibility,
         contentDescription = contentDescription,
         onClick = onClick,
+        contentColor = contentColor,
+    )
+}
+
+/** 标题后紧接的小图标按钮，显隐和说明使用同一尺寸及圆形按压反馈。 */
+@Composable
+internal fun TitleIconButton(
+    imageVector: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    contentColor: Color = LedgerStyle.colors.textSecondary,
+    enabled: Boolean = true,
+) {
+    SummaryCardIconButton(
+        imageVector = imageVector,
+        contentDescription = contentDescription,
+        onClick = onClick,
         modifier = Modifier.size(LedgerStyle.icons.default),
+        enabled = enabled,
         containerColor = Color.Transparent,
+        contentColor = contentColor,
         iconSize = LedgerStyle.icons.small,
     )
 }

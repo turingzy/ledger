@@ -1,9 +1,7 @@
 package cn.turingzy.ledger.model.account
 
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
 /**
  * 账户业务模型。
@@ -17,7 +15,7 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
  * @property currentBalance 当前余额（单位：分）
  * @property currency 账户币种代码，符合 ISO 4217 标准（默认为 "CNY"）
  * @property templateId 关联的卡片外观模板 ID，为 null 时使用默认外观
- * @property cardNumber 卡号尾号，或从旧账户读取的卡号。
+ * @property cardNumber 可随备份携带的卡号末四位。
  * @property includeInTotal 是否计入总资产统计
  * @property isDeleted 软删除标记，true 表示该账户已被删除
  * @property baseBalance 折算为主币种后的余额（单位：分），在查询视图或多币种估值时填充
@@ -45,15 +43,10 @@ data class Account(
     @Transient val cardDetails: BankCardDetails? = null,
 )
 
-/** 仅在钱包编辑与展示时解密的银行卡信息，读取时忽略已移除的字段。 */
+/** 仅在钱包编辑与展示时解密的完整卡号。 */
 @Serializable
-@OptIn(ExperimentalSerializationApi::class)
-@JsonIgnoreUnknownKeys
-data class BankCardDetails(
-    val number: String? = null,
-    val securityCode: String? = null,
-) {
-    /** 让账户调试输出只显示此类型，避免附带卡号或安全码。 */
+data class BankCardDetails(val number: String) {
+    /** 让账户调试输出只显示此类型，避免附带完整卡号。 */
     override fun toString(): String = "BankCardDetails(redacted)"
 }
 

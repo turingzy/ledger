@@ -18,7 +18,6 @@ sealed interface SettingsUiState {
      *
      * @property rules 账单解析规则列表
      * @property message 弹窗提示消息，为 null 时不显示
-     * @property appVersion 应用程序版本名称
      * @property categories 分类及其图标列表
      * @property cardTemplates 卡片背景模板列表
      * @property accounts 账户及其模板配置列表
@@ -26,7 +25,6 @@ sealed interface SettingsUiState {
     data class Success(
         val rules: List<cn.turingzy.ledger.model.transfer.BillParseRule> = emptyList(),
         val message: String? = null,
-        val appVersion: String = "1.0.0",
         val categories: List<CategoryWithIcon>,
         val cardTemplates: List<CardTemplate> = emptyList(),
         val accounts: List<AccountWithTemplate> = emptyList(),

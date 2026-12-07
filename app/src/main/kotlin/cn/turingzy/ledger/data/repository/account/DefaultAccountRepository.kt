@@ -11,6 +11,7 @@ import cn.turingzy.ledger.model.account.resolveBuiltInAppearance
 import cn.turingzy.ledger.model.account.AccountWithTemplate
 import cn.turingzy.ledger.di.Dispatcher
 import cn.turingzy.ledger.di.LedgerDispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
@@ -46,25 +47,35 @@ class DefaultAccountRepository @Inject constructor(
      */
     override fun getAccountsStream(): Flow<List<AccountWithTemplate>> = observeAccounts()
 
-    /** 详情查询先按账户筛选，再解密卡号与计算原币之外的估值。 */
-    private fun observeAccounts(accountId: Long? = null): Flow<List<AccountWithTemplate>> =
-        combine(accountDao.getPopulatedAccounts(), preferences.primaryCurrency, rates.changes) { entries, primary, _ -> entries to primary }
-            .map { (entries, primary) ->
+    /** 钱包读取账户时同时解密卡号，且只向列表提供展示所需的号码。 */
+    override fun getWalletAccountsStream(): Flow<List<AccountWithTemplate>> = observeAccounts(includeCardDetails = true)
+
+    /** 详情查询先按账户筛选，普通列表查询无需解密银行卡资料。 */
+    private fun observeAccounts(
+        accountId: Long? = null,
+        includeCardDetails: Boolean = accountId != null,
+    ): Flow<List<AccountWithTemplate>> =
+        accountDao.getPopulatedAccounts()
+            .map { entries ->
                 val selected = if (accountId == null) entries else entries.filter { it.account.accountId == accountId }
-                valuation.accounts(selected.map { entry ->
+                selected.map { entry ->
                     val model = entry.asExternalModel()
-                    if (accountId == null) model else model.copy(account = model.account.copy(
+                    if (!includeCardDetails) model else model.copy(account = model.account.copy(
                         cardDetails = entry.account.encryptedCardDetails?.let { encrypted ->
                             try {
                                 cardCipher.decrypt(encrypted)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
                             } catch (_: Exception) {
                                 Timber.w("Unable to read device-local card details")
                                 null
                             }
                         },
                     ))
-                }, primary)
+                }
             }
+            .combine(preferences.primaryCurrency) { accounts, primary -> accounts to primary }
+            .combine(rates.changes) { (accounts, primary), _ -> valuation.accounts(accounts, primary) }
             .combine(templates.getTemplatesStream()) { accounts, faces ->
                 accounts.map { it.copy(template = it.template.resolveBuiltInAppearance(faces)) }
             }

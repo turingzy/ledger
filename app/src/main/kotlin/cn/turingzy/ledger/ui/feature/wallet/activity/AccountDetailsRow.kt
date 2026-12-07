@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
@@ -134,7 +133,7 @@ internal fun AccountDetailsRow(
 private fun AccountDetailsSaveCheck(enabled: Boolean, onSave: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val progress = rememberPressFeedbackProgress(source, enabled)
-    val tint = MaterialTheme.colorScheme.tertiary
+    val tint = LedgerStyle.colors.success
     val pressedColor = LedgerStyle.colors.textPrimary
     IconButtonContentBase(
         onClick = onSave,

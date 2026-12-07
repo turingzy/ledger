@@ -59,7 +59,7 @@ class WalletViewModel @Inject constructor(
     }
 
     /** 账户卡片就绪后即可显示，汇总另行等待交易数据。 */
-    internal val accountCards = accountRepository.getAccountsStream()
+    internal val accountCards = accountRepository.getWalletAccountsStream()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     /** 账户表单直接使用卡面模板，不依赖汇总状态。 */

@@ -3,7 +3,6 @@ package cn.turingzy.ledger.ui.feature.settings.screen
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
@@ -24,13 +23,8 @@ import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.settings.AnalyticsChart
 import cn.turingzy.ledger.model.settings.AnalyticsChartPreferences
 import cn.turingzy.ledger.ui.component.base.BaseAlertDialog
-import cn.turingzy.ledger.ui.component.base.ListRowBase
-import cn.turingzy.ledger.ui.component.base.ListRowDividerBase
-import cn.turingzy.ledger.ui.component.base.SectionHeaderBase
-import cn.turingzy.ledger.ui.component.base.SectionHeaderVariantBase
 import cn.turingzy.ledger.ui.component.input.CompactSwitch
 import cn.turingzy.ledger.ui.feature.analytics.AnalyticsChartPreferencesViewModel
-import cn.turingzy.ledger.ui.feature.settings.SettingsGroup
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsReorderGroup
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageScaffold
 import cn.turingzy.ledger.ui.feature.settings.component.settingsPageScroll
@@ -57,7 +51,7 @@ internal fun AnalyticsSettingsScreen(
     }
 }
 
-/** 在同一滚动页面中分别提供图表拖动排序和显示开关。 */
+/** 每个图表只占一行，左侧拖动排序，右侧切换显示。 */
 @Composable
 private fun AnalyticsSettingsContent(
     preferences: AnalyticsChartPreferences?,
@@ -76,31 +70,6 @@ private fun AnalyticsSettingsContent(
                 .settingsPageScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium),
         ) {
-            SectionHeaderBase(
-                stringResource(R.string.analytics_chart_visibility),
-                variant = SectionHeaderVariantBase.Supporting,
-            )
-            SettingsGroup {
-                preferences.order.forEachIndexed { index, chart ->
-                    val title = titles.getValue(chart)
-                    if (index > 0) ListRowDividerBase(startInset = LedgerStyle.spacing.rowHorizontal)
-                    ListRowBase(
-                        headline = { Text(title, style = LedgerStyle.typography.settingsRowTitle) },
-                        contentPadding = PaddingValues(horizontal = LedgerStyle.spacing.rowHorizontal),
-                        trailing = {
-                            CompactSwitch(
-                                checked = chart !in preferences.hidden,
-                                onCheckedChange = { onVisibilityChange(chart, it) },
-                                modifier = Modifier.semantics { contentDescription = title },
-                            )
-                        },
-                    )
-                }
-            }
-            SectionHeaderBase(
-                stringResource(R.string.analytics_chart_order),
-                variant = SectionHeaderVariantBase.Supporting,
-            )
             SettingsReorderGroup(
                 items = preferences.order,
                 title = titles::getValue,
@@ -108,6 +77,13 @@ private fun AnalyticsSettingsContent(
                 saveFailed = saveFailed,
                 scrollState = scrollState,
                 viewportTop = viewportTop,
+                trailing = { chart ->
+                    CompactSwitch(
+                        checked = chart !in preferences.hidden,
+                        onCheckedChange = { onVisibilityChange(chart, it) },
+                        modifier = Modifier.semantics { contentDescription = titles.getValue(chart) },
+                    )
+                },
             )
         }
     }

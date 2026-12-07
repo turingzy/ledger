@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -18,22 +17,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.settings.AppPreferences
 import cn.turingzy.ledger.model.settings.reportingCurrencyCodes
-import cn.turingzy.ledger.ui.component.MaterialSymbols
 import cn.turingzy.ledger.ui.component.base.ActionButtonBase
-import cn.turingzy.ledger.ui.component.base.BaseAlertDialog
 import cn.turingzy.ledger.ui.component.base.PageFrameBase
 import cn.turingzy.ledger.ui.component.base.StatusMessageBase
 import cn.turingzy.ledger.ui.component.biz.currencyOptionsBiz
-import cn.turingzy.ledger.ui.component.card.summary.SummaryCardIconButton
 import cn.turingzy.ledger.ui.component.input.GeneralPreferencesForm
 import cn.turingzy.ledger.ui.component.input.PreferenceChoice
+import cn.turingzy.ledger.ui.feature.settings.component.SettingsInfoButton
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 
@@ -48,7 +44,6 @@ internal fun LedgerSetupScreen(
 ) {
     val suggestedCurrency = draft.reportingCurrencySuggestion
     var chosenCurrency by rememberSaveable { mutableStateOf<String?>(null) }
-    var showCurrencyInfo by rememberSaveable { mutableStateOf(false) }
     val selectedCurrency = chosenCurrency ?: suggestedCurrency
     val currencies = remember { reportingCurrencyCodes.sorted() }
     PageFrameBase {
@@ -70,15 +65,10 @@ internal fun LedgerSetupScreen(
                     centerSelectedOptionOnOpen = true,
                     searchPlaceholder = stringResource(R.string.ui_search_currencies),
                     titleAccessory = {
-                        SummaryCardIconButton(
-                            imageVector = MaterialSymbols.Info,
-                            contentDescription = stringResource(R.string.reporting_currency_info_title),
-                            onClick = { showCurrencyInfo = true },
-                            modifier = Modifier.size(LedgerStyle.icons.default),
+                        SettingsInfoButton(
+                            title = stringResource(R.string.reporting_currency_info_title),
+                            message = stringResource(R.string.reporting_currency_info_body),
                             enabled = !busy,
-                            containerColor = Color.Transparent,
-                            contentColor = LedgerStyle.colors.textSecondary,
-                            iconSize = LedgerStyle.icons.small,
                         )
                     },
                     onSelect = { chosenCurrency = it },
@@ -99,14 +89,6 @@ internal fun LedgerSetupScreen(
             }
         }
     }
-    if (showCurrencyInfo) BaseAlertDialog(
-        onDismissRequest = { showCurrencyInfo = false },
-        onConfirm = { showCurrencyInfo = false },
-        confirmLabel = stringResource(R.string.ui_ok),
-        showCancel = false,
-        title = { Text(stringResource(R.string.reporting_currency_info_title)) },
-        text = { Text(stringResource(R.string.reporting_currency_info_body)) },
-    )
 }
 
 @Preview(showBackground = true)

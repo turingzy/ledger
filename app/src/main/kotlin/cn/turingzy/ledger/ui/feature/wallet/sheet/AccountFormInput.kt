@@ -116,15 +116,14 @@ internal data class AccountFormInput(
         val nameChanged = editedName != original.name.trim()
         if (nameChanged && !nameValid) return null
         val number = normalizedCardNumber
-        val oldNumber = (original.cardDetails?.number ?: original.cardNumber).orEmpty()
+        val oldNumber = (original.cardDetails?.number ?: original.cardNumber?.takeLast(4)).orEmpty()
             .filter { it in '0'..'9' }.ifEmpty { null }
         val numberChanged = number != oldNumber
         if (numberChanged && !cardNumberValid) return null
         val cardDetails = when {
             !isBankCard -> null
             !numberChanged -> original.cardDetails
-            else -> BankCardDetails(number, original.cardDetails?.securityCode)
-                .takeIf { it.number != null || it.securityCode != null }
+            else -> number?.let(::BankCardDetails)
         }
         return original.copy(
             name = if (nameChanged) editedName else original.name,
