@@ -19,48 +19,8 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalInspectionMode
-
-/**
- * 钛金属材质预设枚举。
- *
- * @property dark 卡面是否为暗色调（影响文字前景与边框的反差反色）。
- * @property base 材质的基础底色。
- */
-internal enum class TitaniumPreset(val dark: Boolean, val base: Color) {
-    /** 浅色彩虹钛：明亮钛金底色，伴随柔和的彩虹色泽衍射。 */
-    IridescentLight(false, Color(0xFFF2EDE5)),
-
-    /** 深色珍珠钛：深海蓝黑珍珠钛质感，带有同心各向异性径向拉丝光芒。 */
-    PearlDark(true, Color(0xFF0C1417)),
-}
-
-/**
- * 材质内部彩色高光斑点描述。
- *
- * @property color 光斑颜色。
- * @property x 归一化横向中心坐标。
- * @property y 归一化纵向中心坐标。
- * @property radius 相对卡片宽度的归一化半径（保持纵横比下为正圆）。
- */
-private data class Glow(val color: Color, val x: Float, val y: Float, val radius: Float)
-
-// Radius is expressed in card widths so the highlights stay round at the card aspect ratio.
-private val titaniumGlows = mapOf(
-    TitaniumPreset.IridescentLight to listOf(
-        Glow(Color(0xFFF7F7E9), .02f, .05f, .40f),
-        Glow(Color(0xFFE7BC6C), .47f, .28f, .34f),
-        Glow(Color(0xFFC2A6DB), .75f, .05f, .29f),
-        Glow(Color(0xFFB5DBBF), 1.02f, .14f, .29f),
-        Glow(Color(0xFFAD86E4), .25f, .81f, .35f),
-        Glow(Color(0xFFF4AE79), .88f, .76f, .41f),
-        Glow(Color(0xFFA7D9B9), .65f, 1.02f, .29f),
-    ),
-    TitaniumPreset.PearlDark to listOf(
-        Glow(Color(0xFF193540), .28f, .51f, .34f),
-        Glow(Color(0xFF45616B), .63f, .36f, .36f),
-        Glow(Color(0xFF2D4945), .78f, .49f, .28f),
-    ),
-)
+import cn.turingzy.ledger.ui.theme.TitaniumPreset
+import cn.turingzy.ledger.ui.theme.titaniumGlows
 
 /**
  * 钛金属材质绘制层。

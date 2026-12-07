@@ -2,8 +2,8 @@ package cn.turingzy.ledger.ui.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.transaction.TransactionType
@@ -37,11 +37,11 @@ import cn.turingzy.ledger.model.transaction.TransactionType
  * @property accountDebit 储蓄卡账户指示色
  * @property accountCredit 信用卡账户指示色
  * @property accountWallet 电子钱包账户指示色
- * @property chartComparison 图表对比基准线颜色
- * @property chartInfoBackground 图表浮层背景色
+ * @property chart 图表局部配色
  */
 @Immutable
 data class SemanticColors(
+    // 金额与反馈色
     val expense: Color,
     val income: Color,
     val transfer: Color,
@@ -52,6 +52,7 @@ data class SemanticColors(
     val success: Color,
     val warning: Color,
     val destructive: Color,
+    // 交互与界面色
     val info: Color,
     val textPrimary: Color,
     val textSecondary: Color,
@@ -63,11 +64,11 @@ data class SemanticColors(
     val fieldBackground: Color,
     val outline: Color,
     val divider: Color,
+    // 账户与图表配色
     val accountDebit: Color,
     val accountCredit: Color,
     val accountWallet: Color,
-    val chartComparison: Color,
-    val chartInfoBackground: Color,
+    val chart: ChartColors,
 ) {
     /** 币种单位与其他辅助文字使用同一灰阶。 */
     val currencyUnit: Color get() = textSupporting
@@ -109,6 +110,11 @@ data class SemanticColors(
     }
 }
 
+/** 提供当前 Ledger 主题的语义色，方便统一响应主题与收支偏好。 */
+internal val LocalSemanticColors = compositionLocalOf {
+    semanticColors(LightColorScheme)
+}
+
 /**
  * 根据 Material 3 [ColorScheme] 构造对应的业务语义颜色 [SemanticColors]。
  *
@@ -121,33 +127,28 @@ fun semanticColors(scheme: ColorScheme, swapIncomeExpense: Boolean = false): Sem
     return SemanticColors(
         expense = if (swapIncomeExpense) scheme.tertiary else scheme.error,
         income = if (swapIncomeExpense) scheme.error else scheme.tertiary,
-        transfer = IosYellow,
+        transfer = Amber300,
         onExpense = scheme.onPrimary,
         onIncome = scheme.onPrimary,
         onTransfer = scheme.scrim,
         balance = scheme.primary,
-        success = if (lightSurface) SuccessLight else SuccessDark,
-        warning = if (lightSurface) WarningLight else WarningDark,
+        success = if (lightSurface) Green700 else Green500,
+        warning = if (lightSurface) Amber800 else Amber500,
         destructive = scheme.error,
         info = scheme.primary,
         textPrimary = scheme.onSurface,
         textSecondary = scheme.onSurfaceVariant,
-        textSupporting = if (lightSurface) TextSupportingLight else TextSupportingDark,
+        textSupporting = if (lightSurface) Neutral600 else Neutral400,
         background = scheme.background,
         surface = scheme.surface,
-        overlay = if (lightSurface) scheme.surface else OverlayDark,
-        overlayFieldBackground = if (lightSurface) scheme.surfaceVariant else OverlayFieldDark,
+        overlay = if (lightSurface) scheme.surface else Neutral800,
+        overlayFieldBackground = if (lightSurface) scheme.surfaceVariant else Neutral750,
         fieldBackground = scheme.surfaceVariant,
         outline = scheme.outlineVariant,
-        divider = if (lightSurface) DividerLight else DividerDark,
+        divider = if (lightSurface) Neutral150 else Neutral700,
         accountDebit = scheme.primary,
-        accountCredit = IosPurple,
+        accountCredit = Violet500,
         accountWallet = scheme.tertiary,
-        chartComparison = scheme.onSurfaceVariant,
-        chartInfoBackground = if (lightSurface) {
-            lerp(scheme.surface, scheme.surfaceVariant, 0.48f)
-        } else {
-            scheme.surfaceVariant
-        },
+        chart = chartColors(scheme, lightSurface),
     )
 }

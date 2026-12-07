@@ -7,7 +7,6 @@ import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsScreen
 import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsViewModel
 import cn.turingzy.ledger.ui.feature.bill.sheet.RecordCreateSheet
 import cn.turingzy.ledger.ui.component.navigation.LocalBottomBarContentPadding
-import cn.turingzy.ledger.ui.feature.analytics.component.analyticsChartInfoColor
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,8 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -341,6 +338,7 @@ private fun ConsumptionMonthGrid(
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     val currencySymbol = currencySymbolBiz(LocalCurrencyBiz.current)
     val colors = MaterialTheme.colorScheme
+    val chartAccent = LedgerStyle.colors.chart.accent
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             MonthGridWeekdays.map(textResources::getString).forEachIndexed { index, label ->
@@ -348,7 +346,7 @@ private fun ConsumptionMonthGrid(
                 Text(label, Modifier.weight(1f).padding(vertical = 5.dp).semantics { selected = highlighted }, fontSize = LedgerStyle.typography.label.fontSize, lineHeight = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.5.sp,
-                    color = if (highlighted) colors.tertiary else colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                    color = if (highlighted) chartAccent else colors.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
         data.cells.chunked(7).forEach { week ->
@@ -362,7 +360,7 @@ private fun ConsumptionMonthGrid(
                         val color = if (level >= 3) colors.onPrimary else colors.onSurface
                         Box(Modifier.weight(1f).aspectRatio(1.25f).clip(RoundedCornerShape(9.dp))
                             .background(calendarHeatColor(level).copy(alpha = if (future) 0.35f else 1f))
-                            .then(if (selected) Modifier.border(1.5.dp, colors.tertiary, RoundedCornerShape(9.dp)) else Modifier)
+                            .then(if (selected) Modifier.border(1.5.dp, chartAccent, RoundedCornerShape(9.dp)) else Modifier)
                             .uiSelectable(selected = selected, enabled = !future, onClick = { onSelect(date) })
                             .semantics { contentDescription = "$date，支出${(data.expenses[date] ?: 0L).toFormattedAmount(true, symbol = currencySymbol)}" },
                             contentAlignment = Alignment.Center) {
@@ -387,20 +385,6 @@ private fun ConsumptionMonthGrid(
  */
 @Composable
 private fun calendarHeatColor(level: Int): Color {
-    val colors = MaterialTheme.colorScheme
-    val base = analyticsChartInfoColor()
-    if (colors.surface.luminance() < 0.5f) return when (level) {
-        0 -> base
-        1 -> lerp(base, colors.tertiary, 0.18f)
-        2 -> lerp(base, colors.tertiary, 0.40f)
-        3 -> lerp(base, colors.tertiary, 0.70f)
-        else -> colors.tertiary
-    }
-    return when (level) {
-        0 -> base
-        1 -> lerp(colors.surface, colors.tertiary, 0.35f)
-        2 -> lerp(colors.surface, colors.tertiary, 0.85f)
-        3 -> lerp(colors.tertiary, colors.onSurface, 0.32f)
-        else -> lerp(colors.tertiary, colors.onSurface, 0.55f)
-    }
+    val heat = LedgerStyle.colors.chart.calendarHeat
+    return heat.getOrElse(level) { heat.last() }
 }

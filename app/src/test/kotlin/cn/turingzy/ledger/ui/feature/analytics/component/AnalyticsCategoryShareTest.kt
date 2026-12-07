@@ -1,7 +1,8 @@
 package cn.turingzy.ledger.ui.feature.analytics.component
 
-import org.junit.Assert.assertEquals
 import androidx.compose.ui.graphics.Color
+import cn.turingzy.ledger.ui.theme.categoryShareColors
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AnalyticsCategoryShareTest {

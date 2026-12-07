@@ -82,7 +82,7 @@ internal fun AnalyticsTopTransactionsCard(
         shape = cardShape,
     ) {
         Column(
-            Modifier.fillMaxWidth().clip(cardShape).background(analyticsChartInfoColor()),
+            Modifier.fillMaxWidth().clip(cardShape).background(LedgerStyle.colors.chart.infoBackground),
         ) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = dimensions.listIconContainer).then(rowPadding),

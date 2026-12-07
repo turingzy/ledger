@@ -11,7 +11,6 @@ import cn.turingzy.ledger.ui.component.biz.LocalCurrencyBiz
 import cn.turingzy.ledger.ui.component.biz.currencySymbolBiz
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -181,7 +180,7 @@ private fun ExpensePaceReadout(dateLabel: String, current: Long, previous: Long,
         direction > 0 -> colors.error
         else -> colors.tertiary
     }
-    SurfaceBase(color = analyticsChartInfoColor(), shape = LedgerStyle.shapes.chartTooltip,
+    SurfaceBase(color = LedgerStyle.colors.chart.infoBackground, shape = LedgerStyle.shapes.chartTooltip,
         modifier = modifier.wrapContentWidth(Alignment.CenterHorizontally).height(18.dp).semantics {
             contentDescription = "$dateLabel，本期支出${current.toFormattedAmount(true, symbol = currencySymbol)}，上期支出${previous.toFormattedAmount(true, symbol = currencySymbol)}${if (previous > 0L) "，${expensePaceChangeLabel(current, previous)}" else ""}"
         }) {

@@ -31,8 +31,9 @@ import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.account.BuiltInCardFace
 import cn.turingzy.ledger.model.account.CardTemplate
-import cn.turingzy.ledger.ui.theme.LedgerShapes
 import cn.turingzy.ledger.ui.theme.AppTypography
+import cn.turingzy.ledger.ui.theme.LedgerShapes
+import cn.turingzy.ledger.ui.theme.titaniumEngravingColors
 
 // 主卡的 18dp 圆角约占短边的 9%，缩略图沿用这个比例。
 private val ThumbnailShape = RoundedCornerShape(percent = 9)
@@ -119,8 +120,7 @@ private fun CardFaceEngraving(dark: Boolean, modifier: Modifier) {
             y = nameTop + wordmark.size.height / 2f,
         )
         val bevel = size.width * .003f
-        val groove = if (dark) Color.Black.copy(alpha = .66f) else Color(0xFF5F4E40).copy(alpha = .58f)
-        val shine = if (dark) Color(0xFFA8C8CB).copy(alpha = .52f) else Color(0xFFFFFCF3).copy(alpha = .78f)
+        val (groove, shine) = titaniumEngravingColors(dark)
 
         val recesses = Path().apply {
             repeat(4) { index ->

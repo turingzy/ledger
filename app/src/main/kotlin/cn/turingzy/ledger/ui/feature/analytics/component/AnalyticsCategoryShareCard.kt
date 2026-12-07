@@ -19,9 +19,6 @@ import cn.turingzy.ledger.ui.interaction.uiClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -54,6 +51,7 @@ import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.component.input.SegmentedControl
 import cn.turingzy.ledger.util.toFormattedAmount
 import cn.turingzy.ledger.ui.theme.LedgerStyle
+import cn.turingzy.ledger.ui.theme.categoryShareColors
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -80,7 +78,10 @@ internal fun AnalyticsCategoryShareCard(
     val rankings = remember(state.rankings) { state.rankings.sortedByDescending { it.totalAmount } }
     val total = rankings.sumOf { it.totalAmount }
     val periodTotal = if (income) state.totalIncome else state.totalExpense
-    val palette = remember(rankings.size, colors.tertiary, colors.surface, colors.onSurfaceVariant) { categoryShareColors(rankings.size, colors.tertiary, colors.surface, colors.onSurfaceVariant) }
+    val categorySeed = LedgerStyle.colors.chart.accent
+    val palette = remember(rankings.size, categorySeed, colors.surface, colors.onSurfaceVariant) {
+        categoryShareColors(rankings.size, categorySeed, colors.surface, colors.onSurfaceVariant)
+    }
     var sheetId by remember(state.categoryType, state.periodStart, state.periodEnd, rankings) { mutableStateOf<Long?>(null) }
     var selectedBarId by remember(state.categoryType, state.periodStart, state.periodEnd, rankings) { mutableStateOf<Long?>(null) }
     val selectedBarCategory = rankings.firstOrNull { it.categoryId == selectedBarId }
@@ -163,7 +164,7 @@ internal fun AnalyticsCategoryShareCard(
                 key(item.categoryId) {
                     Row(Modifier.semantics { selected = sheetId == item.categoryId || selectedBarId == item.categoryId }
                         .clip(LedgerStyle.shapes.bankCard)
-                        .background(if (sheetId == item.categoryId || selectedBarId == item.categoryId) analyticsChartInfoColor() else Color.Transparent)
+                        .background(if (sheetId == item.categoryId || selectedBarId == item.categoryId) LedgerStyle.colors.chart.infoBackground else Color.Transparent)
                         .uiClickable { sheetId = item.categoryId }
                         .padding(vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -245,38 +246,3 @@ private fun CategoryLegendLayout(modifier: Modifier = Modifier, content: @Compos
 internal fun categorySharePercentage(amount: Long, total: Long): String =
     if (total <= 0L) "0%" else BigDecimal.valueOf(amount).multiply(BigDecimal.valueOf(100))
         .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "%"
-
-/**
- * 为多个分类动态生成辨识度高的图表配色序列。
- *
- * 采用黄金分割角度分布 HSV 色相，并在靠后分类中采用柔和中性色过渡。
- *
- * @param count 分类数量。
- * @param seed 主题种子基准色。
- * @param surface 界面表面背景色（用于明暗适配）。
- * @param neutral 中性色基准。
- * @return 颜色列表。
- */
-internal fun categoryShareColors(
-    count: Int, seed: Color, surface: Color,
-    neutral: Color = Color(seed.luminance(), seed.luminance(), seed.luminance()),
-): List<Color> {
-    val maximum = maxOf(seed.red, seed.green, seed.blue)
-    val minimum = minOf(seed.red, seed.green, seed.blue)
-    val difference = maximum - minimum
-    val hue = if (difference == 0f) 0f else when (maximum) {
-        seed.red -> 60f * ((seed.green - seed.blue) / difference % 6f)
-        seed.green -> 60f * ((seed.blue - seed.red) / difference + 2f)
-        else -> 60f * ((seed.red - seed.green) / difference + 4f)
-    }
-    val saturation = if (maximum == 0f) 0.65f else (difference / maximum).coerceIn(0.55f, 0.75f)
-    val coloredCount = (count * 2 + 2) / 3
-    return List(count) { index ->
-        if (index >= coloredCount) {
-            val progress = (index - coloredCount).toFloat() / (count - coloredCount - 1).coerceAtLeast(1)
-            return@List lerp(neutral, surface, 0.08f + progress * 0.64f)
-        }
-        Color.hsv(((hue + index * 137.50776f) % 360f + 360f) % 360f, saturation,
-            if (surface.luminance() < 0.5f) 0.92f else 0.78f)
-    }
-}

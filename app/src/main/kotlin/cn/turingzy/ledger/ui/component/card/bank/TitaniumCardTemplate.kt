@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.model.account.BuiltInCardFace
+import cn.turingzy.ledger.ui.theme.TitaniumPreset
 
 /**
  * 根据卡片模板 [CardTemplate] 获取对应的钛金属材质预设 [TitaniumPreset]。

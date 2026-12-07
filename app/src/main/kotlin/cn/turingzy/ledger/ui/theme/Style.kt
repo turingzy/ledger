@@ -2,12 +2,9 @@ package cn.turingzy.ledger.ui.theme
 
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
-import cn.turingzy.ledger.ui.LocalGeneralOptions
 
 /**
  * 应用全局设计系统样式总入口对象。
@@ -17,11 +14,7 @@ import cn.turingzy.ledger.ui.LocalGeneralOptions
 object AppStyle {
     /** 当前主题下的业务语义颜色 [SemanticColors] */
     val colors: SemanticColors
-        @Composable get() {
-            val scheme = MaterialTheme.colorScheme
-            val swapped = LocalGeneralOptions.current.swapIncomeExpenseColors
-            return remember(scheme, swapped) { semanticColors(scheme, swapped) }
-        }
+        @Composable get() = LocalSemanticColors.current
 
     /** 应用排版规范 */
     val typography = AppTypography

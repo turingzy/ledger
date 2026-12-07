@@ -139,7 +139,7 @@ internal fun StatisticsMetric(
     amount: Long,
     modifier: Modifier = Modifier,
     average: AnalyticsExpenseAverage? = null,
-    background: Color = analyticsChartInfoColor(),
+    background: Color = LedgerStyle.colors.chart.infoBackground,
     useGrouping: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {

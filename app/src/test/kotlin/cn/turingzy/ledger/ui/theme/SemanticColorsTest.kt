@@ -13,21 +13,21 @@ class SemanticColorsTest {
     @Test
     fun transactionColorsFollowTheSuppliedThemeWithoutLosingTheirMeaning() {
         val schemes = listOf(
-            lightColorScheme(primary = IosBlue, error = IosRed, tertiary = IosGreen),
-            darkColorScheme(primary = Color(0xFF30B0C7), error = Color(0xFFFF9500), tertiary = IosPurple),
+            lightColorScheme(primary = Blue500, error = Red600, tertiary = Green500),
+            darkColorScheme(primary = Color(0xFF30B0C7), error = Color(0xFFFF9500), tertiary = Violet500),
         )
         schemes.forEach { scheme ->
             val colors = semanticColors(scheme)
             assertEquals(scheme.error, colors.transaction(TransactionType.EXPENSE))
             assertEquals(scheme.tertiary, colors.transaction(TransactionType.INCOME))
-            assertEquals(IosYellow, colors.transaction(TransactionType.TRANSFER))
+            assertEquals(Amber300, colors.transaction(TransactionType.TRANSFER))
             assertEquals(scheme.scrim, colors.onTransaction(TransactionType.TRANSFER))
         }
     }
 
     @Test
     fun swappingIncomeAndExpensesPreservesTransferAndDestructiveColors() {
-        val scheme = lightColorScheme(error = IosRed, tertiary = IosGreen)
+        val scheme = lightColorScheme(error = Red600, tertiary = Green500)
         val normal = semanticColors(scheme)
         val swapped = semanticColors(scheme, swapIncomeExpense = true)
 
@@ -36,11 +36,11 @@ class SemanticColorsTest {
 
     @Test
     fun chartInfoBackgroundKeepsLightAndDarkSurfaceSeparation() {
-        val light = lightColorScheme(surface = Color.White, surfaceVariant = SurfaceVariantLight)
-        val dark = darkColorScheme(surface = SurfaceDark, surfaceVariant = SurfaceVariantDark)
-        val lightInfo = semanticColors(light).chartInfoBackground
+        val light = lightColorScheme(surface = Color.White, surfaceVariant = Neutral100)
+        val dark = darkColorScheme(surface = Neutral900, surfaceVariant = Neutral800)
+        val lightInfo = semanticColors(light).chart.infoBackground
         assertTrue(lightInfo.luminance() < light.surface.luminance())
         assertTrue(lightInfo.luminance() > light.surfaceVariant.luminance())
-        assertEquals(dark.surfaceVariant, semanticColors(dark).chartInfoBackground)
+        assertEquals(dark.surfaceVariant, semanticColors(dark).chart.infoBackground)
     }
 }

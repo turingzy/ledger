@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -203,14 +202,4 @@ internal fun AnalyticsCardTitle(title: String, modifier: Modifier = Modifier) {
     Text(title, modifier, style = MaterialTheme.typography.titleMedium.copy(
         fontSize = LedgerStyle.typography.body.fontSize, lineHeight = 20.sp, fontWeight = FontWeight.Normal,
     ), maxLines = 1, overflow = TextOverflow.Ellipsis)
-}
-
-/**
- * 获取统计图表中信息提示浮层或高亮气泡的背景颜色。
- *
- * @return 对应的背景 [Color]。
- */
-@Composable
-internal fun analyticsChartInfoColor(): Color {
-    return LedgerStyle.colors.chartInfoBackground
 }

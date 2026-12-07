@@ -212,7 +212,7 @@ private fun MonthlyCashflow(days: Map<LocalDate, AnalyticsDay>, month: YearMonth
                 val visibleX = slot * (months.indexOf(selected) + 0.5f) - with(LocalDensity.current) { scroll.value.toDp() }
                 val summaryX = (visibleX - summaryWidth / 2).coerceIn(0.dp, viewportWidth - summaryWidth)
                 SurfaceBase(onClick = { showDetails = true }, shape = RoundedCornerShape(10.dp),
-                    color = analyticsChartInfoColor(),
+                    color = LedgerStyle.colors.chart.infoBackground,
                     modifier = Modifier.offset(x = summaryX, y = 4.dp).width(summaryWidth)
                         .semantics { contentDescription = "${selected.month.year}年${selected.month.monthValue}月收支汇总" },
                 ) {

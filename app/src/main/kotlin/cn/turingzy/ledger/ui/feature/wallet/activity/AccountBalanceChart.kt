@@ -46,7 +46,6 @@ import cn.turingzy.ledger.ui.feature.analytics.component.AnalyticsChartAxisWidth
 import cn.turingzy.ledger.ui.feature.analytics.component.AnalyticsChartNodeRadius
 import cn.turingzy.ledger.ui.feature.analytics.component.AnalyticsChartPlotHeight
 import cn.turingzy.ledger.ui.feature.analytics.component.DashboardCard
-import cn.turingzy.ledger.ui.feature.analytics.component.analyticsChartInfoColor
 import cn.turingzy.ledger.ui.feature.analytics.component.drawChartGrid
 import cn.turingzy.ledger.ui.feature.analytics.component.expenseAxisLabel
 import cn.turingzy.ledger.ui.feature.analytics.component.expensePaceTickIndices
@@ -82,6 +81,7 @@ private fun AccountBalancePlot(
     yearly: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val balanceSeriesColor = LedgerStyle.colors.chart.accent
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val labelStyle = LedgerStyle.typography.chartLabel.copy(color = scheme.onSurfaceVariant, lineHeight = 12.sp)
@@ -128,7 +128,7 @@ private fun AccountBalancePlot(
             } else {
                 val point = points[chosen]
                 SurfaceBase(
-                    color = analyticsChartInfoColor(), shape = LedgerStyle.shapes.chartTooltip,
+                    color = LedgerStyle.colors.chart.infoBackground, shape = LedgerStyle.shapes.chartTooltip,
                     modifier = Modifier.fillMaxWidth().padding(start = with(density) { left.toDp() })
                         .wrapContentWidth(Alignment.CenterHorizontally).height(18.dp),
                 ) {
@@ -161,7 +161,7 @@ private fun AccountBalancePlot(
                     Offset(xAt(index), bottom - (bottom - top) * ratio)
                 } }
                 val line = smoothChartPath(positions)
-                val green = scheme.tertiary
+                val green = balanceSeriesColor
                 if (positions.size > 1) {
                     val fill = Path().apply {
                         addPath(line)
