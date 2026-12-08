@@ -204,8 +204,8 @@ internal enum class BillActionPicker {
                 optionHint = { id -> batchOptionHint(accountCount(id), selectedCount) },
                 selectionColor = LedgerStyle.colors.info,
                 selectionCheckOnNameRow = true,
-                header = { addAction ->
-                    BillPickerHeader(stringResource(R.string.ui_close_account_picker), onDismiss, confirm, addAction) {
+                header = {
+                    BillPickerHeader(stringResource(R.string.ui_close_account_picker), onDismiss, confirm) {
                         Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
@@ -282,7 +282,6 @@ private fun BillPickerHeader(
     closeDescription: String,
     onDismiss: () -> Unit,
     onConfirm: (() -> Unit)?,
-    addAction: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Row(
@@ -295,7 +294,6 @@ private fun BillPickerHeader(
             MaterialSymbols.Check, stringResource(R.string.ui_confirm), { onConfirm?.invoke() },
             enabled = onConfirm != null, contentColor = LedgerStyle.colors.info, showPressFeedback = false,
         )
-        addAction?.invoke()
     }
 }
 

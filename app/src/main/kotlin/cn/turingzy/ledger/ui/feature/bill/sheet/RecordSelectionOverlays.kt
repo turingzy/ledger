@@ -77,7 +77,7 @@ internal fun RecordAccountSheet(
     onSelect: (Long) -> Unit,
     emptyMessage: String? = null,
     optionHint: @Composable (Long) -> String? = { null },
-    header: (@Composable (addAction: @Composable () -> Unit) -> Unit)? = null,
+    header: (@Composable () -> Unit)? = null,
     selectionColor: Color = LedgerStyle.colors.transaction(transactionType),
     selectionCheckOnNameRow: Boolean = false,
     onSelectAll: (() -> Unit)? = null,
@@ -101,7 +101,7 @@ internal fun RecordAccountSheet(
         modifier = Modifier.keepSheetAnchorDuringIme(),
     ) {
         Column(Modifier.height(height).testTag("recordAccountDrawer").navigationBarsPadding()) {
-            if (header != null) header(addAction)
+            if (header != null) header()
             else BottomSheetHeaderBase(stringResource(R.string.ui_close_account_picker), onDismiss, action = addAction) {
                 Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
