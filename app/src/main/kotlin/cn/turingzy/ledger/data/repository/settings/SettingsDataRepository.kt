@@ -8,7 +8,7 @@ import cn.turingzy.ledger.model.account.CardTemplate
  * 设置中心综合数据操作仓库接口。
  *
  * 聚合系统默认解析规则初始化、卡片模板与图片导入、账单导入/导出（CSV/Excel）、
- * 全量/部分备份与恢复等设置模块的核心数据能力。
+ * 解析规则初始化以及卡面模板管理。
  */
 interface SettingsDataRepository {
     /**
@@ -68,21 +68,4 @@ interface SettingsDataRepository {
      */
     suspend fun importBills(uri: Uri, rule: BillParseRule, selectedAccountId: Long?, includePossibleDuplicates: Boolean = false): cn.turingzy.ledger.model.transfer.BillImportResult
 
-    /**
-     * 创建应用数据备份并写入到指定目标 URI。
-     *
-     * @param uri 备份文件输出 URI
-     * @param includeBills 是否包含账单数据（账户、交易、分类、图标等）
-     * @param includeSettings 是否包含设置数据（解析规则、汇率、偏好设置、卡片外观等）
-     */
-    suspend fun backup(uri: Uri, includeBills: Boolean, includeSettings: Boolean)
-
-    /**
-     * 从指定 URI 恢复备份数据。
-     *
-     * 校验备份格式和数据完整性，并在事务中恢复数据库、偏好设置与卡片外观资源。
-     *
-     * @param uri 备份源文件 URI
-     */
-    suspend fun restore(uri: Uri)
 }

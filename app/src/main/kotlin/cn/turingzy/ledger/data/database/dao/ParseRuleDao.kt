@@ -16,16 +16,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ParseRuleDao {
     /**
-     * 查询所有解析规则记录（包含已删除），用于数据备份。
+     * 检查是否已初始化过默认规则，包含已删除的规则。
      */
-    @Query("SELECT * FROM tb_parse_rule")
-    suspend fun backupRows(): List<ParseRuleEntity>
-
-    /**
-     * 清空所有解析规则记录（通常用于恢复备份前的数据清理）。
-     */
-    @Query("DELETE FROM tb_parse_rule")
-    suspend fun clearRows()
+    @Query("SELECT EXISTS(SELECT 1 FROM tb_parse_rule)")
+    suspend fun hasStoredRules(): Boolean
 
     /**
      * 插入单个解析规则，主键冲突时替换。
@@ -68,14 +62,4 @@ interface ParseRuleDao {
      */
     @Query("SELECT * FROM tb_parse_rule WHERE is_deleted = 0 ORDER BY rule_id ASC")
     fun getAllRules(): Flow<List<ParseRuleEntity>>
-
-    /**
-     * 观察指定 ID 的未删除解析规则。
-     *
-     * @param id 规则 ID
-     * @return 解析规则流，不存在或已软删除则为 null
-     */
-    @Query("SELECT * FROM tb_parse_rule WHERE rule_id = :id AND is_deleted = 0")
-    fun getRuleById(id: Long): Flow<ParseRuleEntity?>
 }
-

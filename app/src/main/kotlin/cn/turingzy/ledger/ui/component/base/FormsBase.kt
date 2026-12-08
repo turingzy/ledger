@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -48,7 +49,6 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.component.MaterialSymbols
-import cn.turingzy.ledger.ui.interaction.uiClickable
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 
 private val DropdownSearchFieldHeight = 32.dp
@@ -65,7 +65,6 @@ private val DropdownSearchFieldHeight = 32.dp
  * @param error 错误提示文本，为 null 时不显示。
  * @param isError 是否使用错误色。跨字段校验可在组下显示统一提示。
  * @param onClick 可选的点击事件回调，传入时使整个外框可点击。
- * @param underlined 是否以独立标签与底部细线展示。
  * @param content 字段内部行内容插槽。
  */
 @Composable
@@ -77,7 +76,6 @@ fun FormFieldFrameBase(
     error: String? = null,
     isError: Boolean = error != null,
     onClick: (() -> Unit)? = null,
-    underlined: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -96,40 +94,27 @@ fun FormFieldFrameBase(
         if (!enabled) disabled()
         if (error != null && enabled) this.error(error)
     }) {
-        if (underlined) {
-            Text(label, style = LedgerStyle.typography.cardTitle, color = labelColor)
-            val valueModifier = Modifier.fillMaxWidth().heightIn(min = LedgerStyle.dimensions.compactIconButton)
+        Box(Modifier.fillMaxWidth().padding(top = LedgerStyle.dimensions.fieldLabelOffset)) {
             Row(
-                modifier = if (onClick == null) valueModifier else valueModifier.clip(LedgerStyle.shapes.control)
-                    .uiClickable(enabled = enabled, showPressFeedback = false, onClick = onClick),
+                Modifier.fillMaxWidth().height(LedgerStyle.dimensions.rowMinHeight)
+                    .clip(LedgerStyle.shapes.field)
+                    .border(LedgerStyle.dimensions.formBorderThickness, borderColor, LedgerStyle.shapes.field)
+                    .then(if (onClick == null) Modifier else Modifier.clickable(
+                        enabled = enabled, interactionSource = remember { MutableInteractionSource() },
+                        indication = null, onClick = onClick,
+                    ))
+                    .padding(horizontal = LedgerStyle.spacing.large),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium),
                 content = content,
             )
-            DividerBase()
-        } else {
-            Box(Modifier.fillMaxWidth().padding(top = LedgerStyle.dimensions.fieldLabelOffset)) {
-                Row(
-                    Modifier.fillMaxWidth().height(LedgerStyle.dimensions.rowMinHeight)
-                        .clip(LedgerStyle.shapes.field)
-                        .border(LedgerStyle.dimensions.formBorderThickness, borderColor, LedgerStyle.shapes.field)
-                        .then(if (onClick == null) Modifier else Modifier.clickable(
-                            enabled = enabled, interactionSource = remember { MutableInteractionSource() },
-                            indication = null, onClick = onClick,
-                        ))
-                        .padding(horizontal = LedgerStyle.spacing.large),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium),
-                    content = content,
-                )
-                Text(
-                    label,
-                    Modifier.align(Alignment.TopStart).offset(x = LedgerStyle.spacing.large, y = -LedgerStyle.dimensions.fieldLabelOffset)
-                        .background(labelBackground).padding(horizontal = LedgerStyle.spacing.extraSmall),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = labelColor,
-                )
-            }
+            Text(
+                label,
+                Modifier.align(Alignment.TopStart).offset(x = LedgerStyle.spacing.large, y = -LedgerStyle.dimensions.fieldLabelOffset)
+                    .background(labelBackground).padding(horizontal = LedgerStyle.spacing.extraSmall),
+                style = MaterialTheme.typography.bodyMedium,
+                color = labelColor,
+            )
         }
         if (error != null && enabled) {
             Text(error, Modifier.padding(start = LedgerStyle.spacing.large, top = LedgerStyle.spacing.extraSmall), style = MaterialTheme.typography.labelSmall, color = colors.error)
@@ -152,7 +137,7 @@ fun FormFieldFrameBase(
  * @param modifier 应用于内部滚动列表的修饰符。
  * @param maxHeight 下拉菜单的最大允许高度。
  * @param menuWidth 弹出菜单的宽度。
- * @param optionTextColor 选项文字颜色。
+ * @param optionText 可为选项文字的不同部分设置样式。
  * @param centerSelectedOptionOnOpen 展开时尽量将已选项放在可视区域中央。
  * @param optionIcon 为每个选项提供图标，返回 null 时不占用图标的空间。
  * @param searchPlaceholder 非空时显示搜索框，按选项显示文本筛选。
@@ -167,11 +152,11 @@ fun <T> DropdownMenuBase(
     positionProvider: PopupPositionProvider,
     modifier: Modifier = Modifier,
     maxHeight: Dp = LedgerStyle.dimensions.dropdownMaxHeight,
-    optionTextColor: Color = LedgerStyle.colors.textPrimary,
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     centerSelectedOptionOnOpen: Boolean = false,
     optionIcon: (T) -> (@Composable () -> Unit)? = { null },
     searchPlaceholder: String? = null,
+    optionText: ((T) -> AnnotatedString)? = null,
 ) {
     val dimensions = LedgerStyle.dimensions
     val colors = LedgerStyle.colors
@@ -229,8 +214,8 @@ fun <T> DropdownMenuBase(
                                 modifier = Modifier.height(itemHeight),
                                 contentPadding = PaddingValues(horizontal = LedgerStyle.spacing.large),
                                 text = {
-                                    Text(optionLabel(option), style = MaterialTheme.typography.bodyMedium,
-                                        color = optionTextColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(optionText?.invoke(option) ?: AnnotatedString(optionLabel(option)), style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 },
                                 leadingIcon = optionIcon(option),
                                 trailingIcon = if (isSelected(option)) ({

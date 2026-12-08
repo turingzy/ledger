@@ -10,10 +10,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -23,8 +19,7 @@ import cn.turingzy.ledger.model.category.CategoryType
 import cn.turingzy.ledger.model.settings.AnalyticsChart
 import cn.turingzy.ledger.model.settings.AnalyticsChartPreferences
 import cn.turingzy.ledger.ui.component.base.CardBase
-import cn.turingzy.ledger.ui.component.base.LoadingSkeletonBlock
-import cn.turingzy.ledger.ui.component.base.rememberShowLoadingSkeleton
+import cn.turingzy.ledger.ui.component.base.PageLoadingBase
 import cn.turingzy.ledger.ui.component.biz.MissingExchangeRateNoticeBiz
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import java.time.LocalDate
@@ -64,92 +59,55 @@ internal fun AnalyticsDashboardCards(
 ) {
     val visibleCharts = preferences.order.filterNot { it in preferences.hidden }
     if (visibleCharts.isEmpty()) return
-    val dashboardReady = !dashboard.loading && state?.currency == dashboard.currency
-    val showSkeleton = rememberShowLoadingSkeleton(state == null || !dashboardReady)
-    if (state?.amountsAvailable == false || (dashboardReady && !dashboard.amountsAvailable)) {
+    if (state == null) {
+        PageLoadingBase(stringResource(R.string.ui_loading_statistics))
+        return
+    }
+
+    val dashboardReady = !dashboard.loading && state.currency == dashboard.currency
+    if (!state.amountsAvailable || (dashboardReady && !dashboard.amountsAvailable)) {
         MissingExchangeRateNoticeBiz()
         return
     }
-    val firstDashboardChart = visibleCharts.firstOrNull {
-        it == AnalyticsChart.CUMULATIVE_EXPENSES || it == AnalyticsChart.MONTHLY_CASHFLOW
+    // 图表共用一个加载圈，已就绪的卡片继续展示。
+    val waitingForDashboard = !dashboardReady && visibleCharts.any {
+        when (it) {
+            AnalyticsChart.OVERVIEW -> state.comparison == null
+            AnalyticsChart.CUMULATIVE_EXPENSES, AnalyticsChart.MONTHLY_CASHFLOW -> true
+            AnalyticsChart.CATEGORY_BREAKDOWN, AnalyticsChart.TOP_TRANSACTIONS -> false
+        }
     }
     val today = LocalDate.now()
     Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.sectionGap)) {
         visibleCharts.forEach { chart ->
             key(chart) {
                 when (chart) {
-                    AnalyticsChart.OVERVIEW -> if (state != null && (state.comparison != null || dashboardReady)) {
+                    AnalyticsChart.OVERVIEW -> if (state.comparison != null || dashboardReady) {
                         AnalyticsStatisticsCard(
                             state,
                             if (dashboardReady) dashboard.days else emptyMap(),
                             transactions = dashboard.transactions.takeIf { dashboardReady },
                         )
-                    } else if (showSkeleton) {
-                        AnalyticsOverviewSkeleton()
                     }
-                    AnalyticsChart.CATEGORY_BREAKDOWN -> if (state != null) {
-                        AnalyticsCategoryShareCard(state, onCategoryTypeChange)
-                    }
-                    AnalyticsChart.CUMULATIVE_EXPENSES -> if (state != null && dashboardReady) {
+                    AnalyticsChart.CATEGORY_BREAKDOWN -> AnalyticsCategoryShareCard(state, onCategoryTypeChange)
+                    AnalyticsChart.CUMULATIVE_EXPENSES -> if (dashboardReady) {
                         DashboardCard(stringResource(R.string.ui_cumulative_expenses)) {
                             ExpensePace(dashboard.days, state.timeScope, state.periodStart, state.periodEnd, today)
                         }
-                    } else if (showSkeleton && chart == firstDashboardChart) {
-                        AnalyticsChartSkeleton()
                     }
-                    AnalyticsChart.MONTHLY_CASHFLOW -> if (state != null && dashboardReady) {
+                    AnalyticsChart.MONTHLY_CASHFLOW -> if (dashboardReady) {
                         MonthlyCashflowCard(
                             dashboard.days,
                             YearMonth.from(minOf(state.periodEnd, today)),
                             modifier = Modifier.testTag("analyticsMonthlyCashflowCard"),
                             transactions = dashboard.transactions,
                         )
-                    } else if (showSkeleton && chart == firstDashboardChart) {
-                        AnalyticsChartSkeleton()
                     }
-                    AnalyticsChart.TOP_TRANSACTIONS -> if (state != null) {
-                        AnalyticsTopTransactionsCard(state, onTransactionClick)
-                    }
+                    AnalyticsChart.TOP_TRANSACTIONS -> AnalyticsTopTransactionsCard(state, onTransactionClick)
                 }
             }
         }
-    }
-}
-
-/** 概览占位复用真实卡片的四宫格与间距。 */
-@Composable
-private fun AnalyticsOverviewSkeleton() {
-    CardBase(shape = LedgerStyle.shapes.summaryCard, outlined = true) {
-        LoadingSkeletonBlock(Modifier.width(84.dp).height(14.dp))
-        repeat(2) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.sectionGap)) {
-                repeat(2) {
-                    LoadingSkeletonBlock(Modifier.weight(1f).height(42.dp), LedgerStyle.shapes.control)
-                }
-            }
-        }
-    }
-}
-
-/** 保留图表的高度与网格轮廓，数据到达后直接替换绘图区。 */
-@Composable
-private fun AnalyticsChartSkeleton() {
-    val loading = stringResource(R.string.ui_loading_statistics)
-    CardBase(
-        modifier = Modifier.semantics {
-            contentDescription = loading
-            liveRegion = LiveRegionMode.Polite
-        },
-        shape = LedgerStyle.shapes.summaryCard,
-        outlined = true,
-    ) {
-        LoadingSkeletonBlock(Modifier.width(98.dp).height(14.dp))
-        Column(
-            Modifier.fillMaxWidth().height(AnalyticsChartPlotHeight).padding(start = AnalyticsChartAxisWidth),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            repeat(5) { LoadingSkeletonBlock(Modifier.fillMaxWidth().height(1.dp)) }
-        }
+        if (waitingForDashboard) PageLoadingBase(stringResource(R.string.ui_loading_statistics))
     }
 }
 

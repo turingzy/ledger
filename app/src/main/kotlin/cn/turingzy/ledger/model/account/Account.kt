@@ -1,7 +1,6 @@
 package cn.turingzy.ledger.model.account
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 
 /**
  * 账户业务模型。
@@ -15,7 +14,7 @@ import kotlinx.serialization.Transient
  * @property currentBalance 当前余额（单位：分）
  * @property currency 账户币种代码，符合 ISO 4217 标准（默认为 "CNY"）
  * @property templateId 关联的卡片外观模板 ID，为 null 时使用默认外观
- * @property cardNumber 可随备份携带的卡号末四位。
+ * @property cardNumber 用于显示的卡号末四位。
  * @property includeInTotal 是否计入总资产统计
  * @property isDeleted 软删除标记，true 表示该账户已被删除
  * @property baseBalance 折算为主币种后的余额（单位：分），在查询视图或多币种估值时填充
@@ -24,7 +23,6 @@ import kotlinx.serialization.Transient
  * @property baseRateDate 汇率快照生效日期（格式：yyyy-MM-dd）
  * @property cardDetails 钱包解密后的银行卡信息，不参与账户序列化。
  */
-@Serializable
 data class Account(
     val id: Long = 0L,
     val name: String,
@@ -40,7 +38,7 @@ data class Account(
     val baseCurrency: String? = null,
     val baseRate: String? = null,
     val baseRateDate: String? = null,
-    @Transient val cardDetails: BankCardDetails? = null,
+    val cardDetails: BankCardDetails? = null,
 )
 
 /** 仅在钱包编辑与展示时解密的完整卡号。 */
@@ -62,7 +60,6 @@ internal val AccountType.isBankCard: Boolean
  * @property account 账户信息
  * @property template 关联的卡片外观模板，为 null 时表示未设置或使用默认样式
  */
-@Serializable
 data class AccountWithTemplate(
     val account: Account,
     val template: CardTemplate? = null,

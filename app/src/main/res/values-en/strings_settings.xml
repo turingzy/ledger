@@ -1,0 +1,72 @@
+<resources>
+  <!-- Initial setup and shared preferences -->
+  <string name="initial_setup_title">Initial setup</string>
+  <string name="preference_language">Language</string>
+  <string name="preference_theme">Theme</string>
+  <string name="follow_system">System default</string>
+  <string name="light_theme">Light</string>
+  <string name="dark_theme">Dark</string>
+  <string name="display_currency">Primary currency</string>
+  <string name="reporting_currency_locked">Primary currency locked</string>
+  <string name="reporting_currency_select">Select currency</string>
+  <string name="reporting_currency_setup_help">Your primary currency cannot be changed after confirmation. You can change the language and theme in Settings → General.</string>
+  <string name="reporting_currency_info_title">Primary currency</string>
+  <string name="reporting_currency_info_body">The ledger, wallet, and statistics convert amounts to the primary currency before adding them together. Individual transactions show their original amounts and account currencies.</string>
+
+  <!-- General settings -->
+  <string name="general_settings">General</string>
+  <string name="general_appearance">Appearance</string>
+  <string name="general_personalization">Personalization</string>
+  <string name="general_cashflow_colors">Expense and income colors</string>
+  <string name="general_red_expense">Red expenses</string>
+  <string name="general_green_income">Green income</string>
+  <string name="general_green_expense">Green expenses</string>
+  <string name="general_red_income">Red income</string>
+  <string name="general_red_expense_short">Red</string>
+  <string name="general_green_income_short">Green</string>
+  <string name="general_green_expense_short">Green</string>
+  <string name="general_red_income_short">Red</string>
+  <string name="general_haptic_feedback">Vibration feedback</string>
+  <string name="general_copy_with_current_time">Use current time for bill copies</string>
+  <string name="general_copy_time_info_title">Time for copied transactions</string>
+  <string name="general_copy_time_info_body">When enabled, copied transactions use the current time. When disabled, they use the original transaction time.</string>
+
+  <!-- Preferred accounts -->
+  <string name="wallet_settings_preferred_accounts">Preferred accounts</string>
+  <string name="wallet_settings_preferred_expense">Preferred expense account</string>
+  <string name="wallet_settings_preferred_income">Preferred income account</string>
+  <string name="wallet_settings_no_preferred_account">No default</string>
+  <string name="wallet_settings_save_failed">Couldn’t save preferred accounts. Try again.</string>
+
+  <!-- Analytics settings -->
+  <string name="analytics_settings">Chart order and visibility</string>
+  <string name="settings_reorder_item">Reorder %1$s</string>
+  <string name="settings_move_item_up">Move up</string>
+  <string name="settings_move_item_down">Move down</string>
+  <string name="analytics_settings_save_failed">Couldn’t save analytics settings. Try again.</string>
+
+  <!-- Card design management -->
+  <string name="ui_card_designs">Card designs</string>
+  <string name="ui_add_card_design">Add card design</string>
+  <string name="ui_change_card_design">Change card design</string>
+  <string name="ui_design_name">Design name</string>
+  <string name="ui_enter_a_design_name">Enter a design name</string>
+  <string name="ui_upload_card_image">Upload card image</string>
+  <string name="ui_card_image_recommendation">Use a landscape JPG or PNG with an aspect ratio of about 1.59:1.</string>
+  <string name="ui_delete_card_design">Delete card design</string>
+  <string name="ui_delete_card_design_confirmation">Delete this card design?</string>
+
+  <!-- About, updates, and licenses -->
+  <string name="ui_about">About</string>
+  <string name="ui_ledger_app_icon">Ledger app icon</string>
+  <string name="ui_about_tagline">Clear records, down to the essentials</string>
+  <string name="ui_about_version_updates">Version updates</string>
+  <string name="ui_you_are_up_to_date">You are up to date</string>
+  <string name="ui_no_release_available">No new releases available</string>
+  <string name="ui_could_not_check_updates_please_try_again">Could not check updates. Please try again.</string>
+  <string name="ui_open_source_licenses">Open-source licenses</string>
+  <string name="ui_open_source_libraries">Open-source libraries</string>
+  <string name="ui_license">License</string>
+  <string name="ui_source_code_on_github">Source code on GitHub</string>
+  <string name="ui_view_app_source_code">View app source code</string>
+</resources>

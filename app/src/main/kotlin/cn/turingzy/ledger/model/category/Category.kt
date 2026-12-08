@@ -1,6 +1,5 @@
 package cn.turingzy.ledger.model.category
 
-import kotlinx.serialization.Serializable
 
 /**
  * 交易分类业务模型。
@@ -15,7 +14,6 @@ import kotlinx.serialization.Serializable
  * @property isSystem 是否为系统内置分类（不可直接物理删除）
  * @property isDeleted 软删除标记，true 表示已被删除
  */
-@Serializable
 data class Category(
     val id: Long = 0L,
     val name: String,
@@ -34,7 +32,6 @@ data class Category(
  * @property category 分类对象
  * @property icon 关联的图标对象
  */
-@Serializable
 data class CategoryWithIcon(
     val category: Category,
     val icon: Icon,

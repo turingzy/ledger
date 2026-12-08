@@ -37,7 +37,7 @@ sealed interface Route {
 }
 
 /**
- * 底部主导航栏的顶级目的地枚举。
+ * 底部主导航栏的顶级目的地枚举，声明顺序即导航栏显示顺序。
  *
  * 定义主导航栏四个核心模块（账本、钱包、统计、设置）所关联的图标、文案与起始路由。
  *
@@ -80,10 +80,4 @@ enum class TopLevelDestination(
         labelResource = R.string.ui_settings,
         route = Route.Settings,
     ),
-}
-
-/** 应用已保存的入口顺序，忽略旧入口并把新增入口追加在末尾。 */
-internal fun orderedTopLevelDestinations(order: List<String>): List<TopLevelDestination> {
-    val destinations = TopLevelDestination.entries.associateBy { it.name }
-    return (order.mapNotNull(destinations::get) + TopLevelDestination.entries).distinct()
 }

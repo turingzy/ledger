@@ -1,6 +1,7 @@
 package cn.turingzy.ledger.ui.feature.settings.screen
 
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsItemHeight
+import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsSubpageScaffold
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsTransferAction
 import cn.turingzy.ledger.ui.feature.settings.component.SettingsTransferFileRow
@@ -231,20 +232,27 @@ internal fun BillTransferScreen(
         )
     }
 
-    SettingsSubpageScaffold(title = textResources.getString(cn.turingzy.ledger.R.string.ui_import_and_export), onBack = onDismissRequest) {
+    SettingsSubpageScaffold(
+        title = textResources.getString(R.string.ui_import_and_export),
+        onBack = onDismissRequest,
+    ) {
         Column(
             Modifier.fillMaxWidth().settingsPageScroll(),
             verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.large),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.small)) {
                 SegmentedControl(
-                    labels = listOf(textResources.getString(cn.turingzy.ledger.R.string.ui_import), textResources.getString(cn.turingzy.ledger.R.string.ui_export)),
+                    labels = listOf(textResources.getString(R.string.ui_import), textResources.getString(R.string.ui_export)),
                     selectedIndex = if (importing) 0 else 1,
                     onSelect = { importing = it == 0; resetResult() },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !running,
                 )
-                if (importing) Text(textResources.getString(cn.turingzy.ledger.R.string.ui_supports_excel_xlsx_and_csv), style = MaterialTheme.typography.bodySmall, color = LedgerStyle.colors.textSupporting)
+                if (importing) Text(
+                    textResources.getString(R.string.ui_supports_excel_xlsx_and_csv),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LedgerStyle.colors.textSupporting,
+                )
             }
             if (importing) {
                 SettingsTransferFileRow(fileName = fileName, enabled = !running) {

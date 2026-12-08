@@ -15,14 +15,6 @@ interface ParseRuleRepository {
     fun getRulesStream(): Flow<List<ParseRule>>
 
     /**
-     * 根据规则 ID 获取指定解析规则流。
-     *
-     * @param id 规则 ID
-     * @return 匹配的规则对象流；若不存在则发射 null
-     */
-    fun getRule(id: Long): Flow<ParseRule?>
-
-    /**
      * 创建新的解析规则。
      *
      * @param rule 待创建的规则对象
@@ -44,4 +36,3 @@ interface ParseRuleRepository {
      */
     suspend fun deleteRule(id: Long)
 }
-

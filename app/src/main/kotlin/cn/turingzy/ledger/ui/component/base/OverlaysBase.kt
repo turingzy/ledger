@@ -4,15 +4,19 @@ import android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND
 import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
 import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.graphics.Color
@@ -42,6 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
@@ -65,13 +70,16 @@ import kotlinx.coroutines.launch
  * @param onDismissRequest 请求关闭弹窗时的回调。
  * @param modifier 应用于弹窗内部内容容器的修饰符。
  * @param fullScreen 是否由内容页管理全屏布局及系统安全区。
+ * @param centerInWindow 使用固定的全窗容器居中展示只读内容，避免窗口随内容调整大小。
  * @param content 弹窗内容插槽。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DialogWindowBase(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     fullScreen: Boolean = false,
+    centerInWindow: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Dialog(
@@ -87,10 +95,18 @@ fun DialogWindowBase(
                 }
             }
         }
-        Box(
-            if (fullScreen) modifier.fillMaxSize() else modifier.dialogBounds(),
-        ) {
-            content()
+        when {
+            fullScreen -> Box(modifier.fillMaxSize()) { content() }
+            centerInWindow -> Box(modifier.fillMaxSize()) {
+                Box(Modifier.matchParentSize().pointerInput(onDismissRequest) {
+                    detectTapGestures { onDismissRequest() }
+                })
+                Box(
+                    Modifier.align(Alignment.Center)
+                        .dialogBounds(WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)),
+                ) { content() }
+            }
+            else -> Box(modifier.dialogBounds(WindowInsets.safeDrawing.union(WindowInsets.ime))) { content() }
         }
     }
 }
@@ -143,7 +159,6 @@ internal fun rememberSheetDismiss(state: SheetState, onDismiss: () -> Unit): She
  * @param modifier 应用于抽屉的修饰符。
  * @param containerColor 抽屉背景颜色。
  * @param contentColor 抽屉内部内容主色。
- * @param dragHandle 顶部拖动手柄插槽，为 null 时不显示。
  * @param contentHandlesInsets 内容是否自行处理窗口安全区边距（为 true 时禁用安全区内边距）。
  * @param content 抽屉垂直内容插槽。
  */
@@ -155,7 +170,6 @@ fun ModalBottomSheetBase(
     modifier: Modifier = Modifier,
     containerColor: Color = LedgerStyle.colors.overlay,
     contentColor: Color = LedgerStyle.colors.textPrimary,
-    dragHandle: (@Composable () -> Unit)? = null,
     contentHandlesInsets: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -170,7 +184,7 @@ fun ModalBottomSheetBase(
         tonalElevation = LedgerStyle.spacing.none,
         shape = LedgerStyle.shapes.bottomSheet,
         scrimColor = Color.Black.copy(alpha = LedgerStyle.opacity.modalScrim),
-        dragHandle = dragHandle,
+        dragHandle = null,
         properties = ModalBottomSheetProperties(
             isAppearanceLightStatusBars = lightBars,
             isAppearanceLightNavigationBars = lightBars,
@@ -284,7 +298,6 @@ internal fun Modifier.dialogContentPadding(inset: Dp): Modifier =
  * @param onCancel 点击取消时的回调，为 null 时不显示取消按钮。
  * @param onConfirm 点击确认时的回调。
  * @param confirmLabel 确认按钮的显示文本。
- * @param cancelEnabled 取消按钮是否可用。
  * @param confirmEnabled 确认按钮是否可用。
  * @param destructive 确认操作是否具有破坏性。
  * @param secondaryAction 可选的次要操作按钮插槽。
@@ -294,7 +307,6 @@ internal fun DialogActions(
     onCancel: (() -> Unit)?,
     onConfirm: () -> Unit,
     confirmLabel: String = stringResource(R.string.ui_confirm),
-    cancelEnabled: Boolean = true,
     confirmEnabled: Boolean = true,
     destructive: Boolean = false,
     secondaryAction: (@Composable () -> Unit)? = null,
@@ -305,7 +317,7 @@ internal fun DialogActions(
     ) {
         if (onCancel != null) {
             ButtonBase(
-                stringResource(R.string.ui_cancel), onCancel, enabled = cancelEnabled,
+                stringResource(R.string.ui_cancel), onCancel,
                 variant = ButtonVariantBase.Text, tone = ButtonToneBase.Neutral,
             )
         }
@@ -343,8 +355,7 @@ internal fun Modifier.keepSheetAnchorDuringIme(): Modifier = composed {
 /**
  * 约束对话框最大宽度并适配安全区域与软键盘避让的修饰符。
  */
-@Composable
-private fun Modifier.dialogBounds(): Modifier =
+private fun Modifier.dialogBounds(insets: WindowInsets): Modifier =
     widthIn(max = LedgerStyle.dimensions.wideDialogMaxWidth).fillMaxWidth()
-        .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime))
+        .windowInsetsPadding(insets)
         .padding(horizontal = LedgerStyle.spacing.section)

@@ -35,16 +35,6 @@ class DefaultParseRuleRepository @Inject constructor(
             .flowOn(ioDispatcher)
 
     /**
-     * 根据 ID 获取单个解析规则流。
-     *
-     * @param id 规则 ID
-     */
-    override fun getRule(id: Long): Flow<ParseRule?> =
-        parseRuleDao.getRuleById(id)
-            .map { it?.asExternalModel() }
-            .flowOn(ioDispatcher)
-
-    /**
      * 创建新的解析规则。
      *
      * @param rule 待创建的规则
@@ -77,4 +67,3 @@ class DefaultParseRuleRepository @Inject constructor(
         }
     }
 }
-

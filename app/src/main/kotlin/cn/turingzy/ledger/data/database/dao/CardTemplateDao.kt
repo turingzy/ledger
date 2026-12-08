@@ -16,18 +16,6 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface CardTemplateDao {
     /**
-     * 查询所有卡片模板记录（包含已删除），用于数据备份。
-     */
-    @Query("SELECT * FROM tb_card_template")
-    suspend fun backupRows(): List<CardTemplateEntity>
-
-    /**
-     * 清空所有卡片模板记录（通常用于恢复备份前的数据清理）。
-     */
-    @Query("DELETE FROM tb_card_template")
-    suspend fun clearRows()
-
-    /**
      * 插入单个卡片模板，冲突时替换。
      *
      * @param template 卡片模板实体

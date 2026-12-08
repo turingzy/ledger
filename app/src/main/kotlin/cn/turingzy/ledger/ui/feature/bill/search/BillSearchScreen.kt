@@ -34,9 +34,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.transaction.TransactionDetail
 import cn.turingzy.ledger.ui.component.MaterialSymbols
-import cn.turingzy.ledger.ui.feature.bill.BillListStatus
+import cn.turingzy.ledger.ui.component.base.EmptyStateBase
+import cn.turingzy.ledger.ui.component.base.PageLoadingBase
 import cn.turingzy.ledger.ui.component.base.PageFrameBase
 import cn.turingzy.ledger.ui.component.base.ScrollTitleContainerBase
+import cn.turingzy.ledger.ui.component.card.summary.TopBarIconButton
 import cn.turingzy.ledger.ui.component.biz.LocalCurrencyBiz
 import cn.turingzy.ledger.ui.component.navigation.LocalBottomBarContentPadding
 import cn.turingzy.ledger.ui.feature.bill.BillTransactionActions
@@ -45,7 +47,7 @@ import cn.turingzy.ledger.ui.feature.bill.DayGroupSection
 import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsScreen
 import cn.turingzy.ledger.ui.feature.bill.detail.TransactionDetailsViewModel
 import cn.turingzy.ledger.ui.interaction.UiInteractionKind
-import cn.turingzy.ledger.ui.interaction.uiClickable
+import cn.turingzy.ledger.ui.interaction.rememberUiAction
 import cn.turingzy.ledger.ui.component.biz.TransactionGroupRowBiz
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import kotlinx.coroutines.launch
@@ -236,13 +238,13 @@ internal fun BillSearchHeader(
                 }
             },
         )
-        Box(
-            Modifier.size(44.dp).clip(fieldShape)
-                .uiClickable(kind = UiInteractionKind.Navigation, onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(MaterialSymbols.Close, stringResource(R.string.ui_close_search),
-                Modifier.size(LedgerStyle.icons.default), tint = colors.textSecondary)
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+            TopBarIconButton(
+                imageVector = MaterialSymbols.Close,
+                contentDescription = stringResource(R.string.ui_close_search),
+                onClick = rememberUiAction(onClose, UiInteractionKind.Navigation),
+                contentColor = colors.textSecondary,
+            )
         }
     }
 }
@@ -254,13 +256,18 @@ private fun LazyListScope.searchResults(
 ) {
     if (results == null) {
         item(key = "searchLoading") {
-            BillListStatus(stringResource(R.string.ui_searching_transactions))
+            PageLoadingBase(stringResource(R.string.ui_searching_transactions))
         }
         return
     }
     if (results.groups.isEmpty() && results.ungrouped.isEmpty()) {
         item(key = "noSearchResults") {
-            BillListStatus(stringResource(R.string.ui_no_matching_transactions))
+            EmptyStateBase(
+                title = stringResource(R.string.ui_no_matching_transactions),
+                contentPadding = PaddingValues(vertical = LedgerStyle.spacing.block * 2),
+                titleStyle = LedgerStyle.typography.bodyMedium,
+                titleColor = LedgerStyle.colors.textSupporting,
+            )
         }
         return
     }

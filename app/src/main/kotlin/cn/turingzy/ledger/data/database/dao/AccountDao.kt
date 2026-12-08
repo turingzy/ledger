@@ -42,16 +42,10 @@ interface AccountDao {
     suspend fun getAccountIncludingDeleted(id: Long): AccountEntity?
 
     /**
-     * 查询所有账户记录，供数据备份使用。
+     * 供账单导入读取账户信息与余额，包含软删除账户。
      */
     @Query("SELECT * FROM tb_account")
-    suspend fun backupRows(): List<AccountEntity>
-
-    /**
-     * 清空所有账户记录（通常用于数据恢复前的数据清理）。
-     */
-    @Query("DELETE FROM tb_account")
-    suspend fun clearRows()
+    suspend fun getAllAccountsOnce(): List<AccountEntity>
 
     /**
      * 插入单个账户记录，若存在冲突则替换。
@@ -107,6 +101,7 @@ interface AccountDao {
      * @return 包含卡片模板详情的账户列表流
      */
     @Transaction
+    // 按自增 ID 排列有效账户，使新建账户始终追加在列表末尾。
     @Query("SELECT * FROM tb_account WHERE is_deleted = 0 ORDER BY account_id ASC")
     fun getPopulatedAccounts(): Flow<List<PopulatedAccount>>
 

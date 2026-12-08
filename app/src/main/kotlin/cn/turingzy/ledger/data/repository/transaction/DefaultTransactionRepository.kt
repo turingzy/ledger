@@ -20,7 +20,6 @@ import cn.turingzy.ledger.di.LedgerDispatchers
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import cn.turingzy.ledger.model.currency.primaryAmount
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -57,13 +56,6 @@ class DefaultTransactionRepository @Inject constructor(
     private fun valued(rows: Flow<List<cn.turingzy.ledger.data.database.entity.PopulatedTransaction>>, currency: String? = null): Flow<List<TransactionDetail>> =
         combine(rows, preferences.primaryCurrency, rates.changes) { entries, primary, _ -> entries to (currency ?: primary) }
             .map { (entries, primary) -> valuation.transactions(entries.map { it.asExternalModel() }, primary) }.flowOn(ioDispatcher)
-
-    /**
-     * 获取最近交易明细列表流（含估值计算）。
-     *
-     * @param limit 返回的最大数量
-     */
-    override fun getTransactionsStream(limit: Int): Flow<List<TransactionDetail>> = valued(transactionDao.getPopulatedTransactions(limit))
 
     /**
      * 搜索交易明细列表流（含估值计算）。
@@ -113,35 +105,6 @@ class DefaultTransactionRepository @Inject constructor(
      * @param categoryId 分类 ID
      */
     override fun getTransactionsByCategory(categoryId: Long): Flow<List<TransactionDetail>> = valued(transactionDao.getPopulatedTransactionsByCategory(categoryId))
-
-    /**
-     * 统计指定时间范围内某收支类型折合主币种后的金额总和流。
-     *
-     * @param type 交易类型
-     * @param startTime 起始时间戳（毫秒）
-     * @param endTime 截止时间戳（毫秒）
-     * @param currency 汇总目标币种（可选）
-     */
-    override fun getAmountSum(type: TransactionType, startTime: Long, endTime: Long, currency: String?): Flow<Long> =
-        combine(getTransactionsBetween(startTime, endTime, currency), preferences.primaryCurrency) { entries, primary ->
-            entries.filter { it.transaction.type == type }.fold(0L) { total, entry ->
-                Math.addExact(total, checkNotNull(entry.primaryAmount(currency ?: primary)) { "缺少汇率" })
-            }
-        }
-
-    /**
-     * 统计指定分类在指定时间范围内折合主币种后的金额总和流。
-     *
-     * @param categoryId 分类 ID
-     * @param startTime 起始时间戳（毫秒）
-     * @param endTime 截止时间戳（毫秒）
-     */
-    override fun getCategoryAmountSum(categoryId: Long, startTime: Long, endTime: Long): Flow<Long> =
-        combine(getTransactionsBetween(startTime, endTime), preferences.primaryCurrency) { entries, primary ->
-            entries.filter { it.transaction.categoryId == categoryId }.fold(0L) { total, entry ->
-                Math.addExact(total, checkNotNull(entry.primaryAmount(primary)) { "缺少汇率" })
-            }
-        }
 
     private suspend fun value(transaction: Transaction, amountOverride: CurrencyAmountOverride?): Transaction {
         val source = transaction.accountId?.let { requireNotNull(accountDao.getAccountByIdOnce(it)) { "账户已删除" }.asExternalModel() }

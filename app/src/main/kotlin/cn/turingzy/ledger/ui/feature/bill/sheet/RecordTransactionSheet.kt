@@ -287,7 +287,6 @@ fun RecordTransactionSheet(
         onDismissRequest = dismiss::onHidden, sheetState = sheetState,
         modifier = modifier.keepSheetAnchorDuringIme(),
         containerColor = sheetBackground,
-        dragHandle = null,
         contentHandlesInsets = true,
     ) {
         RecordTransactionContent(
@@ -364,7 +363,7 @@ fun RecordTransactionSheet(
         val destination = panel == RecordPanel.DESTINATION
         RecordAccountSheet(
             title = if (destination) textResources.getString(cn.turingzy.ledger.R.string.ui_select_destination_account) else if (type == TransactionType.TRANSFER) textResources.getString(cn.turingzy.ledger.R.string.ui_select_source_account) else textResources.getString(cn.turingzy.ledger.R.string.ui_select_account),
-            accounts = accountPreferences.sort(accounts).filter { !it.account.isDeleted && (!destination || it.account.id != accountId) },
+            accounts = accounts.filter { !it.account.isDeleted && (!destination || it.account.id != accountId) },
             selectedId = if (destination) destinationId else accountId,
             transactionType = type,
             height = fixedHeight * 0.65f,

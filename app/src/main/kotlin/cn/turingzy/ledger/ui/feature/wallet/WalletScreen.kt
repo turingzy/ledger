@@ -1,7 +1,5 @@
 package cn.turingzy.ledger.ui.feature.wallet
 
-import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
-
 import android.net.Uri
 import cn.turingzy.ledger.ui.feature.wallet.component.SwipeableBankCardDeck
 import cn.turingzy.ledger.ui.feature.wallet.component.WalletAccountBalance
@@ -10,11 +8,8 @@ import cn.turingzy.ledger.ui.component.base.ScrollTitleContainerBase
 import androidx.compose.foundation.lazy.rememberLazyListState
 import cn.turingzy.ledger.ui.component.card.summary.TopBarIconButton
 import cn.turingzy.ledger.ui.component.MaterialSymbols
-import cn.turingzy.ledger.ui.component.base.CardBase
-import cn.turingzy.ledger.ui.component.base.LoadingSkeletonBlock
 import cn.turingzy.ledger.ui.component.base.PageFrameBase
 import cn.turingzy.ledger.ui.component.base.PrimaryPageHeaderBase
-import cn.turingzy.ledger.ui.component.base.rememberShowLoadingSkeleton
 import cn.turingzy.ledger.ui.component.biz.MissingExchangeRateNoticeBiz
 import cn.turingzy.ledger.ui.interaction.rememberUiAction
 import cn.turingzy.ledger.ui.interaction.UiInteractionKind
@@ -23,8 +18,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -55,18 +47,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.turingzy.ledger.ui.component.card.summary.SummaryCard
 import cn.turingzy.ledger.ui.component.card.summary.SummaryCardContent
-import cn.turingzy.ledger.ui.component.card.summary.SummaryCardHeight
+import cn.turingzy.ledger.ui.component.card.summary.SummaryCardLoading
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountWithTemplate
@@ -165,9 +152,6 @@ fun WalletContent(
     val textResources = LocalResources.current
     val bottomBarPadding = LocalBottomBarContentPadding.current
     val summary = uiState as? WalletUiState.Success
-    val showSkeleton = rememberShowLoadingSkeleton(summary == null)
-    val accountPreferences = LocalWalletAccountPreferences.current
-    val orderedAccounts = remember(accounts, accountPreferences.order) { accounts?.let(accountPreferences::sort) }
     val listState = rememberLazyListState()
     PageFrameBase(modifier, windowInsets = windowInsets) {
         ScrollTitleContainerBase(
@@ -201,8 +185,7 @@ fun WalletContent(
                             )
                         }
                         when {
-                            summary == null && showSkeleton -> WalletSummarySkeleton()
-                            summary == null -> Spacer(Modifier.height(SummaryCardHeight))
+                            summary == null -> SummaryCardLoading(stringResource(R.string.ui_loading_wallet_summary))
                             summary.amountsAvailable -> WalletHeroCard(
                                 totalAsset = summary.totals.assets,
                                 totalExpense = summary.totals.expense,
@@ -216,24 +199,21 @@ fun WalletContent(
                         }
                     }
                 }
-                if (orderedAccounts != null) item(key = "accounts_section") {
-                    // 循环卡组保留当前卡片时，调换两张卡的位置可能看不出变化。改排序后从首张卡开始。
-                    key(accountPreferences.order) {
-                        var selectedAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
-                        val selectedAccount = orderedAccounts.firstOrNull { it.account.id == selectedAccountId }
-                            ?: orderedAccounts.firstOrNull()
-                        Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium)) {
-                            WalletSectionHeading(stringResource(R.string.ui_account))
-                            SwipeableBankCardDeck(
-                                accounts = orderedAccounts,
-                                templates = templates,
-                                selectedAccountId = selectedAccountId,
-                                onSelectedAccountChange = { selectedAccountId = it },
-                                onOpenAccount = onOpenAccount,
-                            )
-                            selectedAccount?.account?.let { account ->
-                                WalletAccountBalance(account, onTransfer = { onTransfer(account.id) })
-                            }
+                if (accounts != null) item(key = "accounts_section") {
+                    var selectedAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
+                    val selectedAccount = accounts.firstOrNull { it.account.id == selectedAccountId }
+                        ?: accounts.firstOrNull()
+                    Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.medium)) {
+                        WalletSectionHeading(stringResource(R.string.ui_account))
+                        SwipeableBankCardDeck(
+                            accounts = accounts,
+                            templates = templates,
+                            selectedAccountId = selectedAccountId,
+                            onSelectedAccountChange = { selectedAccountId = it },
+                            onOpenAccount = onOpenAccount,
+                        )
+                        selectedAccount?.account?.let { account ->
+                            WalletAccountBalance(account, onTransfer = { onTransfer(account.id) })
                         }
                     }
                 }
@@ -243,36 +223,6 @@ fun WalletContent(
             snackbarHostState,
             Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBarPadding),
         )
-    }
-}
-
-/** 保留汇总卡片高度，让已经加载的账户卡片在资产汇总就绪时保持原位。 */
-@Composable
-private fun WalletSummarySkeleton() {
-    val loading = stringResource(R.string.ui_loading_wallet_summary)
-    CardBase(
-        modifier = Modifier.height(SummaryCardHeight).semantics {
-            contentDescription = loading
-            liveRegion = LiveRegionMode.Polite
-        },
-        shape = LedgerStyle.shapes.summaryCard,
-        outlined = true,
-        contentPadding = PaddingValues(horizontal = LedgerStyle.spacing.cardPadding, vertical = LedgerStyle.spacing.medium),
-    ) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            Column(verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.small)) {
-                LoadingSkeletonBlock(Modifier.width(56.dp).height(10.dp))
-                LoadingSkeletonBlock(Modifier.width(126.dp).height(22.dp))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.sectionGap)) {
-                repeat(2) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LedgerStyle.spacing.small)) {
-                        LoadingSkeletonBlock(Modifier.width(44.dp).height(8.dp))
-                        LoadingSkeletonBlock(Modifier.width(74.dp).height(13.dp))
-                    }
-                }
-            }
-        }
     }
 }
 

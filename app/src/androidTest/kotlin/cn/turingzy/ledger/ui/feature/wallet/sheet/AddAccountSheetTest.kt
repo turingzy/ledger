@@ -1,13 +1,16 @@
 package cn.turingzy.ledger.ui.feature.wallet.sheet
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.ui.theme.LedgerTheme
@@ -70,6 +73,29 @@ class AddAccountSheetTest {
         compose.onNodeWithContentDescription("取消").performClick()
         assertEquals(pickerTitleId, compose.onNodeWithText("选择卡面").assertIsDisplayed().fetchSemanticsNode().id)
         compose.onNodeWithText("原有卡面").assertIsDisplayed()
+    }
+
+    @Test
+    fun firstCardFaceSwipeKeepsThePickerTitleInPlace() {
+        val faces = listOf(
+            CardTemplate(id = 42L, name = "第一张卡面", coverUri = ""),
+            CardTemplate(id = 43L, name = "第二张卡面", coverUri = ""),
+        )
+        compose.setContent {
+            LedgerTheme { AddAccountSheetContent(onConfirm = {}, templates = faces) }
+        }
+        compose.onNodeWithContentDescription("选择卡面").performScrollTo().performClick()
+        val title = compose.onNodeWithText("选择卡面").assertIsDisplayed()
+        val before = title.fetchSemanticsNode().positionOnScreen.y
+        val pager = compose.onNodeWithTag("accountCardFacePager")
+        pager.performTouchInput {
+            down(Offset(width * 0.85f, center.y))
+            repeat(4) { moveBy(Offset(-width * 0.16f, 0f)) }
+        }
+        assertEquals(before, title.fetchSemanticsNode().positionOnScreen.y)
+        pager.performTouchInput { up() }
+        compose.onNodeWithText("第二张卡面").assertIsDisplayed()
+        assertEquals(before, title.fetchSemanticsNode().positionOnScreen.y)
     }
 
     @Test

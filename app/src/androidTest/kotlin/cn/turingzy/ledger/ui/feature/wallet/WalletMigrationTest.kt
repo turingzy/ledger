@@ -8,8 +8,6 @@ import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.account.AccountWithTemplate
 import cn.turingzy.ledger.model.account.BankCardDetails
-import cn.turingzy.ledger.model.settings.WalletAccountPreferences
-import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
 import cn.turingzy.ledger.ui.interaction.LocalUiInteractionClock
 import cn.turingzy.ledger.ui.theme.LedgerTheme
 import org.junit.Assert.assertEquals
@@ -34,27 +32,23 @@ class WalletMigrationTest {
         compose.runOnIdle { assertEquals(listOf(account), selections) }
     }
 
-    @Test fun swappingTwoAccountsActivatesTheNewFirstCard() {
+    @Test fun addingAnAccountKeepsTheFirstCardActive() {
         val other = account.copy(id = 43L, name = "第二个账户")
-        val wallet = state.copy(accounts = state.accounts + AccountWithTemplate(other))
-        val preferences = mutableStateOf(WalletAccountPreferences(order = listOf(account.id, other.id)))
+        val wallet = mutableStateOf(state)
         val selections = mutableListOf<Account>()
         val transfers = mutableListOf<Long>()
         compose.setContent {
-            CompositionLocalProvider(LocalWalletAccountPreferences provides preferences.value) {
-                LedgerTheme { WalletContent(wallet, {}, { selections += it }, onTransfer = { transfers += it }) }
-            }
+            LedgerTheme { WalletContent(wallet.value, {}, { selections += it }, onTransfer = { transfers += it }) }
         }
+        compose.runOnIdle {
+            wallet.value = state.copy(accounts = state.accounts + AccountWithTemplate(other))
+        }
+
         compose.onNodeWithContentDescription(account.name).performClick()
-        compose.onNodeWithText("1 / 2").assertDoesNotExist()
-
-        compose.runOnIdle { preferences.value = preferences.value.copy(order = listOf(other.id, account.id)) }
-
-        compose.onNodeWithContentDescription(other.name).performClick()
         compose.onNodeWithText("转账").performScrollTo().performClick()
         compose.runOnIdle {
-            assertEquals(listOf(account, other), selections)
-            assertEquals(listOf(other.id), transfers)
+            assertEquals(listOf(account), selections)
+            assertEquals(listOf(account.id), transfers)
         }
     }
 

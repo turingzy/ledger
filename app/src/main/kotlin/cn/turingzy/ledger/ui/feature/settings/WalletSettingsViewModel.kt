@@ -20,9 +20,6 @@ internal class WalletSettingsViewModel @Inject constructor(
     private val writeFailed = MutableStateFlow(false)
     val saveFailed = writeFailed.asStateFlow()
 
-    /** 保存钱包和记账选择器共同使用的账户顺序。 */
-    fun reorder(order: List<Long>) = save { it.copy(order = order) }
-
     /** 设置新增支出默认使用的账户，空值代表不预选。 */
     fun setExpenseAccount(id: Long?) = save { it.copy(expenseAccountId = id) }
 

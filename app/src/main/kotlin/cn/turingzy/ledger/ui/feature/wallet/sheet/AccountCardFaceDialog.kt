@@ -3,8 +3,11 @@ package cn.turingzy.ledger.ui.feature.wallet.sheet
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
@@ -34,10 +37,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.model.account.BuiltInCardFace
+import cn.turingzy.ledger.ui.component.card.bank.BankCardAspectRatio
 import cn.turingzy.ledger.ui.component.card.bank.rememberCircularCardPagerState
 import cn.turingzy.ledger.ui.component.card.bank.CardPageIndicator
 import cn.turingzy.ledger.ui.component.card.bank.TitaniumBankCard
@@ -70,7 +77,14 @@ internal fun AccountCardFaceDialog(
     }
     var creating by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    DialogWindowBase(onDismissRequest = { if (!creating) onDismiss() }) {
+    val faceNames = faces.map { it.titaniumTitle() }
+    val nameStyle = MaterialTheme.typography.bodySmall
+    val nameMeasurer = rememberTextMeasurer()
+    // 卡面名称可能使用不同的备用字体，统一保留所有名称所需的单行高度。
+    val nameHeight = remember(faceNames, nameStyle, nameMeasurer) {
+        faceNames.maxOfOrNull { nameMeasurer.measure(it, nameStyle, maxLines = 1, softWrap = false).size.height } ?: 0
+    }
+    DialogWindowBase(onDismissRequest = { if (!creating) onDismiss() }, centerInWindow = true) {
         SurfaceBase(
             shape = LedgerStyle.shapes.dialog,
             color = LedgerStyle.colors.overlay, contentColor = LedgerStyle.colors.textPrimary,
@@ -93,7 +107,12 @@ internal fun AccountCardFaceDialog(
                     DialogActions(onCancel = null, onConfirm = onDismiss, confirmLabel = textResources.getString(R.string.ui_cancel))
                     return@Column
                 }
-                HorizontalPager(state = pager, key = { it }, pageSpacing = 12.dp) { page ->
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(BankCardAspectRatio).testTag("accountCardFacePager"),
+                    key = { it },
+                    pageSpacing = 12.dp,
+                ) { page ->
                     val face = faces[Math.floorMod(page, faces.size)]
                     TitaniumBankCard(
                         template = face,
@@ -102,12 +121,13 @@ internal fun AccountCardFaceDialog(
                     )
                 }
                 CardPageIndicator(faces.size, Math.floorMod(pager.currentPage, faces.size))
-                Text(
-                    faces[Math.floorMod(pager.currentPage, faces.size)].titaniumTitle(),
-                    Modifier.align(Alignment.CenterHorizontally),
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                Box(Modifier.fillMaxWidth().height(with(LocalDensity.current) { nameHeight.toDp() }), contentAlignment = Alignment.Center) {
+                    Text(
+                        faceNames[Math.floorMod(pager.currentPage, faces.size)],
+                        style = nameStyle, color = colors.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 DialogActions(
                     onCancel = onDismiss,
                     onConfirm = { onConfirm(faces[Math.floorMod(pager.settledPage, faces.size)].id) },

@@ -106,10 +106,10 @@ class RecordTransactionSheetTest {
     }
 
     @Test
-    fun newRecordUsesPreferredAccountAndShowsTheWalletOrderInThePicker() {
+    fun newRecordUsesPreferredAccountsAndShowsAccountsInCreationOrder() {
         var saved: Transaction? = null
         showSheet(walletPreferences = WalletAccountPreferences(
-            order = listOf(2, 1), expenseAccountId = 2, incomeAccountId = 1,
+            expenseAccountId = 2, incomeAccountId = 1,
         )) { saved = it }
         compose.onNodeWithText("储蓄账户").assertIsDisplayed()
         compose.onNodeWithText("收入").performClick()
@@ -119,7 +119,7 @@ class RecordTransactionSheetTest {
         val picker = hasAnyAncestor(hasTestTag("recordAccountDrawer"))
         val savings = compose.onNode(hasText("储蓄账户") and picker)
         val other = compose.onNode(hasText("测试账户") and picker)
-        assertTrue(savings.getUnclippedBoundsInRoot().top < other.getUnclippedBoundsInRoot().top)
+        assertTrue(other.getUnclippedBoundsInRoot().top < savings.getUnclippedBoundsInRoot().top)
         savings.performClick()
         compose.onNodeWithText("支出").performClick()
         compose.onNodeWithText("收入").performClick()

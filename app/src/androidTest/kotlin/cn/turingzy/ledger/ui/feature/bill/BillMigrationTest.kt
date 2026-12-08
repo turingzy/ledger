@@ -31,13 +31,16 @@ class BillMigrationTest {
         compose.setContent { LedgerTheme { BillContent(uiState.value) } }
 
         compose.onNodeWithText("账本").assertIsDisplayed()
-        compose.onNodeWithText("正在加载账单").assertIsDisplayed()
+        compose.onNodeWithContentDescription("正在加载账单")
+            .assertIsDisplayed()
+            .assertWidthIsEqualTo(LedgerStyle.icons.default)
+            .assertHeightIsEqualTo(LedgerStyle.icons.default)
         compose.onNodeWithText("本月暂无数据").assertDoesNotExist()
 
         compose.runOnIdle { uiState.value = state }
         compose.onNodeWithText("账本").assertIsDisplayed()
         compose.onNodeWithText("本月暂无数据").assertIsDisplayed()
-        compose.onNodeWithText("正在加载账单").assertDoesNotExist()
+        compose.onNodeWithContentDescription("正在加载账单").assertDoesNotExist()
 
         compose.runOnIdle { uiState.value = state.copy(filterType = DateFilterType.WEEK) }
         compose.onNodeWithText("本周暂无数据").assertIsDisplayed()

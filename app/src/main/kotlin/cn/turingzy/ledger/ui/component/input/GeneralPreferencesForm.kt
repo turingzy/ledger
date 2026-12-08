@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -104,6 +105,8 @@ internal fun LockedReportingCurrency(currency: String) {
  * @param options 待选选项列表，每个元素为 (key, 显示文本) 二元组。
  * @param enabled 是否允许交互。
  * @param selectedLabel 收起时的显示值，默认沿用菜单里的选项文案。
+ * @param selectedText 收起时可选的带样式文字。
+ * @param optionText 展开时可选的带样式文字。
  * @param menuWidth 弹出菜单的宽度。
  * @param horizontalPadding 行内容左右内边距。
  * @param centerSelectedOptionOnOpen 展开时尽量将已选项放在可视区域中央。
@@ -125,6 +128,8 @@ internal fun PreferenceChoice(
     titleAccessory: (@Composable () -> Unit)? = null,
     optionIcon: (Pair<String, String>) -> (@Composable () -> Unit)? = { null },
     searchPlaceholder: String? = null,
+    selectedText: AnnotatedString? = null,
+    optionText: ((Pair<String, String>) -> AnnotatedString)? = null,
     onSelect: (String) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -138,6 +143,7 @@ internal fun PreferenceChoice(
         centerSelectedOptionOnOpen = centerSelectedOptionOnOpen,
         optionIcon = optionIcon,
         searchPlaceholder = searchPlaceholder,
+        optionText = optionText,
     ) { anchorModifier, expanded, opensUp, onToggle ->
         Box(
             Modifier.fillMaxWidth()
@@ -159,7 +165,7 @@ internal fun PreferenceChoice(
                         titleAccessory()
                     }
                 }
-                Text(selectedLabel,
+                Text(selectedText ?: AnnotatedString(selectedLabel),
                     color = colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else LedgerStyle.opacity.disabled),
                     style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.End,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)

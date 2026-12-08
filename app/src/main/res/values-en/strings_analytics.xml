@@ -1,0 +1,36 @@
+<resources>
+  <!-- Dashboard, charts, and rankings -->
+  <string name="ui_loading_statistics">Loading statistics</string>
+  <string name="ui_select_analytics_period">Select analytics period</string>
+  <string name="ui_select_analytics_start_date">Select analytics start date</string>
+  <string name="ui_select_analytics_end_date">Select analytics end date</string>
+  <string name="ui_net_balance">Net balance</string>
+  <string name="ui_monthly_cash_flow">Monthly cash flow</string>
+  <string name="ui_monthly_income_expenses_and_balance">Monthly income, expenses and balance</string>
+  <string name="ui_income_and_expenses">Income and expenses</string>
+  <string name="ui_category_breakdown">Category breakdown</string>
+  <string name="ui_cumulative_expenses">Cumulative expenses</string>
+  <string name="analytics_expense_pace_description">Cumulative expenses, %1$s to %2$s. The solid line represents the current period. The dashed line represents the previous period.</string>
+  <string name="ui_top_transactions">Top 10 Transactions</string>
+  <string name="ui_transaction_rank">Rank</string>
+  <string name="ui_group_top_transactions">Group by category</string>
+  <string name="ui_close_transactions">Close transaction details</string>
+  <string name="ui_no_expenses">No expenses</string>
+  <string name="ui_no_income">No income</string>
+  <string name="ui_increase">Increase</string>
+  <string name="ui_decrease">Decrease</string>
+  <string name="ui_daily_average">Daily average</string>
+  <string name="ui_monthly_average">Monthly average</string>
+  <string name="ui_yearly_average">Yearly average</string>
+
+  <!-- Spending calendar -->
+  <string name="ui_spending_calendar">Spending calendar</string>
+  <string name="ui_close_spending_calendar">Close spending calendar</string>
+  <string name="calendar_month_expense">Month %1$d expenses </string>
+  <string name="calendar_day_count">%1$s · %2$d expenses</string>
+  <string name="ui_no_expenses_on_this_day">No expenses on this day</string>
+  <string name="calendar_empty_supporting">A quiet day for your wallet.</string>
+  <string name="ui_record_selected_date">Record transaction</string>
+  <string name="ui_more">More</string>
+  <string name="ui_less">Less</string>
+</resources>

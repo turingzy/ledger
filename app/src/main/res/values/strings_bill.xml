@@ -1,0 +1,94 @@
+<resources>
+  <!-- Ledger and transaction actions -->
+  <string name="ui_select_ledger_period">选择账本日期</string>
+  <string name="ui_no_data_this_week">本周暂无数据</string>
+  <string name="ui_no_data_this_month">本月暂无数据</string>
+  <string name="ui_no_data_this_year">本年暂无数据</string>
+  <string name="ui_no_transactions_for_period">本期暂无交易</string>
+  <string name="ui_delete_transaction">删除交易</string>
+  <string name="ui_delete_transaction_message">删除后，相关账户余额将随之更新。</string>
+  <string name="bill_select_all">全选</string>
+  <string name="bill_select_transaction">选择交易</string>
+  <string name="bill_edit_transaction">编辑交易</string>
+  <string name="bill_copy_transaction">复制交易</string>
+  <string name="bill_copy_transaction_message">复制后将新增一笔相同的交易，相关账户余额将随之更新。</string>
+  <string name="bill_copy_transaction_current_time_message">复制的账单将使用当前时间，相关账户余额将随之更新。</string>
+  <plurals name="bill_delete_title">
+    <item quantity="one">删除这笔交易？</item>
+    <item quantity="other">删除 %1$d 笔交易？</item>
+  </plurals>
+  <string name="bill_edit_action">编辑</string>
+  <string name="bill_copy_action">复制</string>
+  <string name="bill_action_failed">交易操作失败，请重试。</string>
+  <string name="bill_partial_batch_hint">%1$d / %2$d 笔</string>
+  <string name="bill_no_compatible_accounts">没有适用于所选交易的同币种账户。</string>
+  <string name="bill_no_compatible_categories">当前所选交易没有可用分类。</string>
+  <string name="bill_close_category_picker">关闭分类选择</string>
+
+  <!-- Search and filters -->
+  <string name="ui_search">搜索</string>
+  <string name="ui_close_search">关闭搜索</string>
+  <string name="ui_search_notes_categories_accounts">搜索账单备注、分类、账户</string>
+  <string name="ui_searching_transactions">正在搜索交易</string>
+  <string name="ui_no_matching_transactions">未找到匹配的交易</string>
+  <string name="bill_search_suggestions">搜索建议</string>
+  <string name="bill_search_all_accounts">全部账户</string>
+  <string name="bill_search_sort">排序</string>
+  <string name="bill_search_default_sort">默认排序</string>
+  <string name="bill_search_by_time_desc">按时间降序</string>
+  <string name="bill_search_by_time_asc">按时间升序</string>
+  <string name="bill_search_by_amount_asc">按金额升序</string>
+  <string name="bill_search_by_amount_desc">按金额降序</string>
+  <string name="bill_search_time_desc">时间降序</string>
+  <string name="bill_search_time_asc">时间升序</string>
+  <string name="bill_search_amount_asc">金额升序</string>
+  <string name="bill_search_amount_desc">金额降序</string>
+  <string name="bill_search_time">时间</string>
+  <string name="bill_search_date_range">时间范围</string>
+  <string name="bill_search_this_week">本周</string>
+  <string name="bill_search_this_month">本月</string>
+  <string name="bill_search_last_month">上月</string>
+  <string name="bill_search_last_three_months">近三月</string>
+  <string name="bill_search_this_year">今年</string>
+  <string name="bill_search_last_year">去年</string>
+  <string name="bill_search_custom_time">自定义时间</string>
+  <string name="bill_search_invalid_date_range">开始日期不能晚于结束日期。</string>
+  <string name="bill_search_amount_range">金额范围（%1$s）</string>
+  <string name="bill_search_under_100">100 以下</string>
+  <string name="bill_search_100_to_1k">100～1 千</string>
+  <string name="bill_search_1k_to_10k">1 千～1 万</string>
+  <string name="bill_search_10k_to_100k">1 万～10 万</string>
+  <string name="bill_search_100k_and_up">10 万及以上</string>
+  <string name="bill_search_custom_amount">自定义金额</string>
+  <string name="bill_search_minimum">最低金额</string>
+  <string name="bill_search_maximum">最高金额</string>
+  <string name="bill_search_invalid_amount_range">金额须为有效的非负数，最低金额不能超过最高金额。</string>
+  <string name="bill_search_custom">自定义</string>
+  <string name="bill_search_to">至</string>
+
+  <!-- Record editor and details -->
+  <string name="ui_new_transaction">新建交易</string>
+  <string name="ui_transaction_details">交易详情</string>
+  <string name="ui_could_not_load_transaction_please_try_again">交易加载失败，请重试</string>
+  <string name="ui_transaction_unavailable_or_deleted">该交易不存在或已删除</string>
+  <string name="ui_no_categories_available">暂无可选分类</string>
+  <string name="ui_required_field">必填</string>
+  <string name="ui_select_time">选择时间</string>
+  <string name="ui_add_a_note">填写备注</string>
+  <string name="ui_expand_note">展开备注</string>
+  <string name="ui_collapse_note">收起备注</string>
+  <string name="ui_from">转出</string>
+  <string name="ui_to">转入</string>
+  <string name="ui_select_source_account">选择转出账户</string>
+  <string name="ui_select_destination_account">选择转入账户</string>
+  <string name="ui_swap_accounts">交换转出转入账户</string>
+  <string name="destination_amount">转入 %1$s</string>
+  <string name="ui_enter_an_exchange_rate">请填写汇率</string>
+  <string name="ui_enter_a_valid_exchange_rate">请输入有效汇率，汇率须大于零。</string>
+  <string name="ui_edit_primary_amount">修改折算金额</string>
+  <string name="ui_enter_converted_amount">填写折算额（%1$s）</string>
+  <string name="ui_primary_amount_in_currency">折算金额（%1$s）</string>
+  <string name="ui_decimal_point">小数点</string>
+  <string name="ui_delete_last_digit">删除最后一位</string>
+  <string name="save">保存</string>
+</resources>

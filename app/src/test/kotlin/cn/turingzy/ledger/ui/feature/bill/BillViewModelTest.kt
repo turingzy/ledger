@@ -70,7 +70,6 @@ class BillViewModelTest {
         var collectionDispatcher: ContinuationInterceptor? = null
         coEvery { categoryRepository.getCategoriesStream() } returns flowOf(emptyList())
         coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flow {
             collectionDispatcher = currentCoroutineContext()[ContinuationInterceptor]
             emit(emptyList())
@@ -107,8 +106,6 @@ class BillViewModelTest {
 
         coEvery { categoryRepository.getCategoriesStream() } returns flowOf(emptyList())
         coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
-        coEvery { transactionRepository.getAmountSum(TransactionType.INCOME, any(), any(), "CNY") } returns flowOf(0L)
-        coEvery { transactionRepository.getAmountSum(TransactionType.EXPENSE, any(), any(), "CNY") } returns flowOf(4500L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(listOf(testTx))
 
         viewModel = BillViewModel(
@@ -147,7 +144,6 @@ class BillViewModelTest {
     fun createTransaction_delegatesToRepository() = runTest {
         coEvery { categoryRepository.getCategoriesStream() } returns flowOf(emptyList())
         coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(emptyList())
 
         viewModel = BillViewModel(
@@ -224,7 +220,6 @@ class BillViewModelTest {
     fun periodSelectionChangesViewAtomicallyAndQueriesCompletePeriods() = runTest {
         coEvery { categoryRepository.getCategoriesStream() } returns flowOf(emptyList())
         coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(emptyList())
         viewModel = BillViewModel(transactionRepository, categoryRepository, accountRepository, testDispatcher, currencies)
         val cases = listOf(
@@ -270,7 +265,6 @@ class BillViewModelTest {
     fun globalSearchReturnsHistoricalBillsWithoutChangingTheSelectedPeriod() = runTest {
         coEvery { categoryRepository.getCategoriesStream() } returns flowOf(emptyList())
         coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(emptyList())
         val historical = TransactionDetail(
             Transaction(id = 10, type = TransactionType.EXPENSE, amount = 1000L, accountId = 2,
@@ -321,7 +315,6 @@ class BillViewModelTest {
     fun ledgerTotalsAndRowsUseTheSelectedCurrency() = runTest {
         coEvery { categoryRepository.getCategoriesStream() } returns flowOf(emptyList())
         coEvery { accountRepository.getAccountsStream() } returns flowOf(emptyList())
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), any()) } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), any()) } returns flowOf(emptyList())
         viewModel = BillViewModel(transactionRepository, categoryRepository, accountRepository, testDispatcher, currencies)
         viewModel.uiState.test {

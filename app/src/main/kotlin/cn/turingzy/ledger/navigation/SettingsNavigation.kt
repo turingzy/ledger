@@ -24,13 +24,11 @@ internal enum class SettingsDestination {
     GENERAL,
     /** 统计图表的排序和显示设置。 */
     ANALYTICS,
-    /** 钱包账户顺序和新增收支的优先账户。 */
-    WALLET,
     /** 账户与账本卡片外观个性化设置。 */
     CARDS,
     /** 账单导入自定义解析规则管理。 */
     PARSE_RULES,
-    /** 数据传输（备份、恢复与外部账单导入导出）。 */
+    /** 账单文件导入与导出。 */
     BILL_TRANSFER,
     /** 关于应用。 */
     ABOUT,

@@ -28,7 +28,7 @@ Main Kotlin sources live under `app/src/main/kotlin/cn/turingzy/ledger/`.
 
 - `data/database/` holds Room entities, DAOs, migrations, mappers, and seed data.
 - `data/repository/` groups repositories by domain. Currency selection, rates, and valuation live in `currency/`. App preferences and card appearance live in `settings/`.
-- `data/transfer/` holds bill file parsing, import planning, duplicate detection, and backup validation.
+- `data/transfer/` holds bill file parsing, import planning, and duplicate detection.
 - `model/` holds business models and calculations shared across layers. Keep it free of Android UI dependencies.
 - `di/` owns Hilt bindings, database setup, and dispatcher qualifiers. `navigation/` owns routes and destination coordination.
 - `ui/feature/` contains bill, analytics, wallet, and settings screens with their ViewModels and feature-local components. Analytics calculations and the consumption calendar live under `ui/feature/analytics/calculation/` and `ui/feature/analytics/calendar/`.
@@ -40,7 +40,7 @@ Mirror production packages in `app/src/test/` and `app/src/androidTest/`. Prefer
 
 - Store and calculate money as `Long` cents. Use `BigDecimal` for rates and rounding, and reuse `convertCents` for currency conversion.
 - Preserve original transaction amounts and historical currency snapshots. Reuse `MoneyValuation` for valuation and `primaryAmount` and `primaryBalance` for primary-currency totals. Keep the source and destination amounts of cross-currency transfers distinct.
-- Keep transaction writes and related account balance updates atomic. Preserve import duplicate detection and backup validation. Room schema v9 is the current baseline. When changing the schema, add and register any required migration in `DatabaseModule.kt`.
+- Keep transaction writes and related account balance updates atomic. Preserve import duplicate detection. Room schema v1 is the initial release baseline. When changing the schema after release, add and register any required migration in `DatabaseModule.kt`.
 - Avoid `!!`, empty catches, and swallowing coroutine cancellation.
 - Expose read-only state flows and inject coroutine dispatchers.
 - Keep DAOs and Room entities out of UI/ViewModels. Coordinate feature navigation through `navigation/`.
@@ -52,4 +52,4 @@ Mirror production packages in `app/src/test/` and `app/src/androidTest/`. Prefer
 
 ## Change Scope
 
-Keep changes limited to the task. Preserve existing calculations, database and backup compatibility, persisted preferences, and unrelated UI layout, appearance, and interactions.
+Keep changes limited to the task. Preserve existing calculations, database compatibility, persisted preferences, and unrelated UI layout, appearance, and interactions.

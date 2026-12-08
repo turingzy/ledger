@@ -9,14 +9,12 @@ import cn.turingzy.ledger.ui.feature.settings.screen.CardTemplateManagementScree
 import cn.turingzy.ledger.ui.feature.settings.screen.GeneralSettingsScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.OpenSourceLibrariesScreen
 import cn.turingzy.ledger.ui.feature.settings.screen.ParseRulesScreen
-import cn.turingzy.ledger.ui.feature.settings.screen.WalletSettingsScreen
 import cn.turingzy.ledger.ui.component.base.BaseAlertDialog
 import cn.turingzy.ledger.ui.component.base.ScrollTitleContainerBase
 import androidx.compose.foundation.lazy.rememberLazyListState
 import cn.turingzy.ledger.ui.component.MaterialSymbols
 import cn.turingzy.ledger.navigation.SettingsDestination
 import cn.turingzy.ledger.navigation.SettingsNavigation
-import cn.turingzy.ledger.navigation.TopLevelDestination
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,19 +85,18 @@ fun SettingsScreen(
                 uiState = uiState,
                 onGeneralSettingsClick = { navigate(SettingsDestination.GENERAL) },
                 onAnalyticsSettingsClick = { navigate(SettingsDestination.ANALYTICS) },
-                onWalletSettingsClick = { navigate(SettingsDestination.WALLET) },
                 onParseRulesClick = { navigate(SettingsDestination.PARSE_RULES) },
                 onCardManagementClick = { navigate(SettingsDestination.CARDS) },
                 onBillTransferClick = { navigate(SettingsDestination.BILL_TRANSFER) },
                 onAboutClick = { navigate(SettingsDestination.ABOUT) },
             )
-            SettingsDestination.GENERAL -> GeneralSettingsScreen(onBack = back, viewModel = appStateViewModel)
-            SettingsDestination.ANALYTICS -> AnalyticsSettingsScreen(onBack = back, viewModel = chartPreferencesViewModel)
-            SettingsDestination.WALLET -> WalletSettingsScreen(
-                accounts = (uiState as? SettingsUiState.Success)?.accounts,
+            SettingsDestination.GENERAL -> GeneralSettingsScreen(
                 onBack = back,
-                viewModel = walletSettingsViewModel,
+                viewModel = appStateViewModel,
+                accounts = (uiState as? SettingsUiState.Success)?.accounts.orEmpty(),
+                walletSettingsViewModel = walletSettingsViewModel,
             )
+            SettingsDestination.ANALYTICS -> AnalyticsSettingsScreen(onBack = back, viewModel = chartPreferencesViewModel)
             SettingsDestination.PARSE_RULES -> ParseRulesScreen(
                 categories = (uiState as? SettingsUiState.Success)?.categories.orEmpty(),
                 rules = parseRulePreviews,
@@ -144,7 +141,6 @@ fun SettingsScreen(
  * @param modifier 修饰符
  * @param onGeneralSettingsClick 点击通用设置入口的回调
  * @param onAnalyticsSettingsClick 点击图表排序和显示入口的回调
- * @param onWalletSettingsClick 点击钱包设置入口的回调
  */
 @Composable
 fun SettingsContent(
@@ -156,7 +152,6 @@ fun SettingsContent(
     modifier: Modifier = Modifier,
     onGeneralSettingsClick: () -> Unit = {},
     onAnalyticsSettingsClick: () -> Unit = {},
-    onWalletSettingsClick: () -> Unit = {},
 ) {
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     PageFrameBase(modifier) {
@@ -195,7 +190,6 @@ fun SettingsContent(
                                     val entries = listOf(
                                         SettingsEntry(MaterialSymbols.Tune, textResources.getString(R.string.general_settings), onGeneralSettingsClick),
                                         SettingsEntry(MaterialSymbols.Leaderboard, textResources.getString(R.string.analytics_settings), onAnalyticsSettingsClick),
-                                        SettingsEntry(TopLevelDestination.WALLET.icon, textResources.getString(R.string.wallet_settings), onWalletSettingsClick),
                                         SettingsEntry(MaterialSymbols.DashboardCustomize, textResources.getString(R.string.ui_card_designs), onCardManagementClick),
                                         SettingsEntry(MaterialSymbols.Code, textResources.getString(R.string.ui_import_rules), onParseRulesClick),
                                         SettingsEntry(MaterialSymbols.ImportExport, textResources.getString(R.string.ui_import_and_export), onBillTransferClick),

@@ -1,17 +1,13 @@
 package cn.turingzy.ledger.di
 
 import cn.turingzy.ledger.data.repository.account.AccountRepository
-import cn.turingzy.ledger.data.repository.backup.BackupConfigRepository
 import cn.turingzy.ledger.data.repository.account.CardTemplateRepository
 import cn.turingzy.ledger.data.repository.category.CategoryRepository
 import cn.turingzy.ledger.data.repository.account.DefaultAccountRepository
-import cn.turingzy.ledger.data.repository.backup.DefaultBackupConfigRepository
 import cn.turingzy.ledger.data.repository.account.DefaultCardTemplateRepository
 import cn.turingzy.ledger.data.repository.category.DefaultCategoryRepository
-import cn.turingzy.ledger.data.repository.category.DefaultIconRepository
 import cn.turingzy.ledger.data.repository.settings.DefaultParseRuleRepository
 import cn.turingzy.ledger.data.repository.transaction.DefaultTransactionRepository
-import cn.turingzy.ledger.data.repository.category.IconRepository
 import cn.turingzy.ledger.data.repository.settings.ParseRuleRepository
 import cn.turingzy.ledger.data.repository.transaction.TransactionRepository
 import cn.turingzy.ledger.data.repository.settings.DefaultLedgerCardAppearanceRepository
@@ -92,15 +88,6 @@ interface DataModule {
     ): CategoryRepository
 
     /**
-     * 绑定分类图标仓储实现。
-     */
-    @Binds
-    @Singleton
-    fun bindsIconRepository(
-        impl: DefaultIconRepository,
-    ): IconRepository
-
-    /**
      * 绑定账户卡面背景模板仓储实现。
      */
     @Binds
@@ -117,14 +104,4 @@ interface DataModule {
     fun bindsParseRuleRepository(
         impl: DefaultParseRuleRepository,
     ): ParseRuleRepository
-
-    /**
-     * 绑定数据备份与恢复配置仓储实现。
-     */
-    @Binds
-    @Singleton
-    fun bindsBackupConfigRepository(
-        impl: DefaultBackupConfigRepository,
-    ): BackupConfigRepository
 }
-

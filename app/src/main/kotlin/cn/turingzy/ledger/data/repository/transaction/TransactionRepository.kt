@@ -4,7 +4,6 @@ import cn.turingzy.ledger.model.transaction.Transaction
 import cn.turingzy.ledger.model.currency.CurrencyAmountOverride
 import cn.turingzy.ledger.model.transaction.TransactionDetail
 import cn.turingzy.ledger.model.transaction.TransactionBatchChange
-import cn.turingzy.ledger.model.transaction.TransactionType
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -13,14 +12,6 @@ import kotlinx.coroutines.flow.Flow
  * 提供交易流水明细的查询、检索、多维度统计（收支汇总/分类汇总）、单笔增删改以及批量修改/删除能力。
  */
 interface TransactionRepository {
-    /**
-     * 获取最近交易明细列表流。
-     *
-     * @param limit 返回的最大记录数，默认为 100
-     * @return 包含关联账户、分类与图标的交易明细列表流
-     */
-    fun getTransactionsStream(limit: Int = 100): Flow<List<TransactionDetail>>
-
     /**
      * 根据搜索关键字检索交易列表流（匹配备注、分类名称、账户名称等）。
      *
@@ -70,27 +61,6 @@ interface TransactionRepository {
      * @return 交易明细列表流
      */
     fun getTransactionsByCategory(categoryId: Long): Flow<List<TransactionDetail>>
-
-    /**
-     * 统计指定时间范围内某收支类型的折算金额总和流。
-     *
-     * @param type 交易类型（支出或收入）
-     * @param startTime 起始时间戳（毫秒）
-     * @param endTime 截止时间戳（毫秒）
-     * @param currency 汇总币种；若为 null 则使用当前主币种
-     * @return 折合后的金额总和流（单位：分）
-     */
-    fun getAmountSum(type: TransactionType, startTime: Long, endTime: Long, currency: String? = null): Flow<Long>
-
-    /**
-     * 统计指定时间范围内某个分类折算为主币种后的金额总和流。
-     *
-     * @param categoryId 分类 ID
-     * @param startTime 起始时间戳（毫秒）
-     * @param endTime 截止时间戳（毫秒）
-     * @return 折合后的金额总和流（单位：分）
-     */
-    fun getCategoryAmountSum(categoryId: Long, startTime: Long, endTime: Long): Flow<Long>
 
     /**
      * 创建单笔交易，并在事务中原子扣减或增加关联账户余额。

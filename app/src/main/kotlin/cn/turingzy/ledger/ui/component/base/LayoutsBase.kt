@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -359,6 +360,17 @@ internal fun LoadingSpinnerBase(modifier: Modifier = Modifier) {
         color = LedgerStyle.colors.success,
         strokeWidth = 2.dp,
     )
+}
+
+/** 在页面内容区居中显示与操作反馈同尺寸的加载圈。 */
+@Composable
+internal fun PageLoadingBase(description: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier.fillMaxWidth().heightIn(min = LedgerStyle.dimensions.touchTarget),
+        contentAlignment = Alignment.Center,
+    ) {
+        LoadingSpinnerBase(Modifier.semantics { contentDescription = description })
+    }
 }
 
 /** 列表分割线从标题起点开始，尾部与行内容对齐。 */

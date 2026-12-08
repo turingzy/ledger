@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import cn.turingzy.ledger.ui.component.base.DropdownMenuBase
 import cn.turingzy.ledger.ui.theme.LedgerStyle
@@ -44,10 +45,8 @@ import cn.turingzy.ledger.ui.theme.LedgerStyle
  * @param optionLabel 将选项转换为显示文案的映射函数。
  * @param onSelect 选中某选项时的回调。
  * @param modifier 应用于该组件的修饰符。
- * @param alignMenuToStart 菜单弹出时是否与锚点左侧（Start）对齐；为 false 时与右侧（End）对齐。
  * @param menuWidth 弹出菜单的宽度。
  * @param direction 菜单相对字段的展开方向。
- * @param underlined 是否使用标签和底部细线的样式。
  * @param menuTestTag 菜单的测试标签。
  * @param isSelected 判断某选项是否处于选中状态的函数，默认根据文本匹配。
  * @param searchPlaceholder 非空时在菜单中显示搜索框。
@@ -60,12 +59,10 @@ internal fun <T> FormDropdown(
     optionLabel: (T) -> String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    alignMenuToStart: Boolean = false,
     menuTestTag: String = "accountDropdownOptions",
     isSelected: (T) -> Boolean = { optionLabel(it) == value },
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     direction: DropdownDirection = DropdownDirection.DOWN,
-    underlined: Boolean = false,
     searchPlaceholder: String? = null,
 ) {
     LedgerDropdown(
@@ -74,7 +71,6 @@ internal fun <T> FormDropdown(
         isSelected = isSelected,
         onSelect = onSelect,
         modifier = modifier,
-        alignMenuToStart = alignMenuToStart,
         menuTestTag = menuTestTag,
         direction = direction,
         menuWidth = menuWidth,
@@ -84,12 +80,11 @@ internal fun <T> FormDropdown(
             label = label,
             modifier = anchorModifier.semantics { contentDescription = label },
             focused = expanded,
-            underlined = underlined,
             onClick = onToggle,
         ) {
             Text(
                 value, Modifier.weight(1f),
-                style = if (underlined) LedgerStyle.typography.bodyMedium else MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             DropdownIndicatorBase(expanded, opensUp = opensUp)
@@ -107,7 +102,6 @@ internal fun <T> FormDropdown(
  * @param isSelected 判断选项是否被选中的回调。
  * @param onSelect 选项选中回调。
  * @param modifier 外部修饰符。
- * @param alignMenuToStart 是否将弹窗菜单左对齐。
  * @param menuWidth 弹出菜单的宽度。
  * @param menuTestTag 菜单测试标签。
  * @param direction 菜单展开方向（向上或向下）。
@@ -123,13 +117,13 @@ internal fun <T> LedgerDropdown(
     isSelected: (T) -> Boolean,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    alignMenuToStart: Boolean = false,
     menuTestTag: String = "dropdownOptions",
     direction: DropdownDirection = DropdownDirection.UP,
     menuWidth: Dp = LedgerStyle.dimensions.dropdownWidth,
     centerSelectedOptionOnOpen: Boolean = false,
     optionIcon: (T) -> (@Composable () -> Unit)? = { null },
     searchPlaceholder: String? = null,
+    optionText: ((T) -> AnnotatedString)? = null,
     anchor: @Composable (modifier: Modifier, expanded: Boolean, opensUp: Boolean, onToggle: () -> Unit) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -147,8 +141,8 @@ internal fun <T> LedgerDropdown(
             }
         }
     }
-    val menuPositionProvider = remember(alignMenuToStart, direction, keyboardTop) {
-        FormMenuPositionProvider(alignMenuToStart, direction, keyboardTop)
+    val menuPositionProvider = remember(direction, keyboardTop) {
+        FormMenuPositionProvider(direction, keyboardTop)
     }
     fun updateMenuHeight(coordinates: LayoutCoordinates) {
         if (keyboardTop != null) return
@@ -190,6 +184,7 @@ internal fun <T> LedgerDropdown(
                 centerSelectedOptionOnOpen = centerSelectedOptionOnOpen,
                 optionIcon = optionIcon,
                 searchPlaceholder = searchPlaceholder,
+                optionText = optionText,
                 modifier = Modifier.testTag(menuTestTag),
             )
         }
@@ -216,12 +211,10 @@ internal enum class DropdownDirection {
 /**
  * 表单下拉菜单的弹窗位置计算器。
  *
- * @property alignToStart 是否与锚点起始边对齐。
  * @property direction 菜单展开方向。
  * @property keyboardTop 搜索菜单可在定位时读取输入法上边缘，并在空间不足时换边或上移。
  */
 internal class FormMenuPositionProvider(
-    private val alignToStart: Boolean,
     private val direction: DropdownDirection = DropdownDirection.UP,
     private val keyboardTop: (() -> Int)? = null,
 ) : PopupPositionProvider {
@@ -231,7 +224,7 @@ internal class FormMenuPositionProvider(
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset = IntOffset(
-        x = (if (alignToStart) anchorBounds.left else anchorBounds.right - popupContentSize.width)
+        x = (anchorBounds.right - popupContentSize.width)
             .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)),
         y = menuTop(anchorBounds, windowSize.height, popupContentSize.height),
     )

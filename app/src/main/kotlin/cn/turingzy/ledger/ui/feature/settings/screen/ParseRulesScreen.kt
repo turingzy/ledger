@@ -300,7 +300,7 @@ internal fun ParseRuleEditor(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.ui_column_mapping), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 SettingsInfoButton(
-                    title = stringResource(R.string.bill_rule_mapping_info_title),
+                    title = stringResource(R.string.ui_column_mapping),
                     message = stringResource(R.string.bill_rule_mapping_info_body),
                 )
             }
@@ -329,7 +329,13 @@ internal fun ParseRuleEditor(
                     onColumnsChange = { updateRule(draft.copy(noteColumns = it)) },
                 )
             }
-            Text(stringResource(R.string.ui_default_category), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.ui_default_category), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                SettingsInfoButton(
+                    title = stringResource(R.string.ui_default_category),
+                    message = stringResource(R.string.bill_rule_default_category_hint),
+                )
+            }
             RuleFieldGroup {
                 listOf(CategoryType.EXPENSE, CategoryType.INCOME).forEachIndexed { index, type ->
                     if (index > 0) RuleDivider()
@@ -352,7 +358,6 @@ internal fun ParseRuleEditor(
                     )
                 }
             }
-            Text(stringResource(R.string.bill_rule_default_category_hint), style = MaterialTheme.typography.bodySmall, color = LedgerStyle.colors.textSupporting)
         }
     }
     if (showDeleteConfirmation && onDelete != null) BaseAlertDialog(

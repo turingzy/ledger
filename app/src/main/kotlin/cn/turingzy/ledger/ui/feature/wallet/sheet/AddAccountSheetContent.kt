@@ -33,8 +33,8 @@ import cn.turingzy.ledger.model.account.Account
 import cn.turingzy.ledger.model.account.AccountType
 import cn.turingzy.ledger.model.account.CardTemplate
 import cn.turingzy.ledger.model.account.resolveBuiltInAppearance
+import cn.turingzy.ledger.ui.component.base.ActionButtonBase
 import cn.turingzy.ledger.ui.component.base.BottomSheetHeaderBase
-import cn.turingzy.ledger.ui.component.base.ButtonBase
 import cn.turingzy.ledger.ui.component.base.primaryActionSheetHeight
 import cn.turingzy.ledger.ui.component.biz.LocalCurrencyBiz
 import cn.turingzy.ledger.ui.component.biz.currencyOptionsBiz
@@ -157,17 +157,18 @@ internal fun AddAccountSheetContent(
             Modifier.padding(horizontal = spacing.section),
             color = MaterialTheme.colorScheme.error,
         )
-        ButtonBase(
-            label = stringResource(R.string.ui_save_account),
+        ActionButtonBase(
             onClick = {
-                val account = result ?: return@ButtonBase
+                val account = result ?: return@ActionButtonBase
                 focusManager.clearFocus()
                 onConfirm(account)
             },
             enabled = result != null && !saving,
             modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.section)
                 .padding(top = spacing.medium, bottom = spacing.large),
-        )
+        ) {
+            Text(stringResource(R.string.ui_save_account))
+        }
     }
     if (showCardFaceDialog) {
         AccountCardFaceDialog(

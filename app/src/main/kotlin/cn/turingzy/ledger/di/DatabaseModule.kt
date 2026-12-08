@@ -6,10 +6,8 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import cn.turingzy.ledger.data.database.LedgerDatabase
 import cn.turingzy.ledger.data.database.dao.AccountDao
-import cn.turingzy.ledger.data.database.dao.BackupConfigDao
 import cn.turingzy.ledger.data.database.dao.CardTemplateDao
 import cn.turingzy.ledger.data.database.dao.CategoryDao
-import cn.turingzy.ledger.data.database.dao.IconDao
 import cn.turingzy.ledger.data.database.dao.ParseRuleDao
 import cn.turingzy.ledger.data.database.dao.TransactionDao
 import cn.turingzy.ledger.data.database.seed.DefaultDatabaseSeeder
@@ -71,12 +69,6 @@ object DatabaseModule {
     }
 
     /**
-     * 提供图标数据访问对象 [IconDao]。
-     */
-    @Provides
-    fun providesIconDao(database: LedgerDatabase): IconDao = database.iconDao()
-
-    /**
      * 提供卡面模板数据访问对象 [CardTemplateDao]。
      */
     @Provides
@@ -105,11 +97,4 @@ object DatabaseModule {
      */
     @Provides
     fun providesParseRuleDao(database: LedgerDatabase): ParseRuleDao = database.parseRuleDao()
-
-    /**
-     * 提供备份配置数据访问对象 [BackupConfigDao]。
-     */
-    @Provides
-    fun providesBackupConfigDao(database: LedgerDatabase): BackupConfigDao = database.backupConfigDao()
 }
-

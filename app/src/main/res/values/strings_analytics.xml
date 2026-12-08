@@ -1,0 +1,36 @@
+<resources>
+  <!-- Dashboard, charts, and rankings -->
+  <string name="ui_loading_statistics">正在加载统计</string>
+  <string name="ui_select_analytics_period">选择分析日期</string>
+  <string name="ui_select_analytics_start_date">选择分析开始日期</string>
+  <string name="ui_select_analytics_end_date">选择分析结束日期</string>
+  <string name="ui_net_balance">净结余</string>
+  <string name="ui_monthly_cash_flow">收支与结余</string>
+  <string name="ui_monthly_income_expenses_and_balance">收入支出双柱与结余折线组合图</string>
+  <string name="ui_income_and_expenses">收支统计</string>
+  <string name="ui_category_breakdown">分类占比</string>
+  <string name="ui_cumulative_expenses">累计支出对比</string>
+  <string name="analytics_expense_pace_description">累计支出对比，%1$s 至 %2$s，实线为本期，虚线为上期</string>
+  <string name="ui_top_transactions">收支Top10</string>
+  <string name="ui_transaction_rank">排名</string>
+  <string name="ui_group_top_transactions">按分类聚合</string>
+  <string name="ui_close_transactions">关闭交易明细</string>
+  <string name="ui_no_expenses">暂无支出记录</string>
+  <string name="ui_no_income">暂无收入记录</string>
+  <string name="ui_increase">环比增长</string>
+  <string name="ui_decrease">环比下降</string>
+  <string name="ui_daily_average">日均支出</string>
+  <string name="ui_monthly_average">月均支出</string>
+  <string name="ui_yearly_average">年均支出</string>
+
+  <!-- Spending calendar -->
+  <string name="ui_spending_calendar">消费日历</string>
+  <string name="ui_close_spending_calendar">关闭消费日历</string>
+  <string name="calendar_month_expense">%1$d月总支出 </string>
+  <string name="calendar_day_count">%1$s 共%2$d笔消费</string>
+  <string name="ui_no_expenses_on_this_day">这一天没有支出</string>
+  <string name="calendar_empty_supporting">休息一下，这是个省钱的日子</string>
+  <string name="ui_record_selected_date">记一笔</string>
+  <string name="ui_more">多</string>
+  <string name="ui_less">少</string>
+</resources>

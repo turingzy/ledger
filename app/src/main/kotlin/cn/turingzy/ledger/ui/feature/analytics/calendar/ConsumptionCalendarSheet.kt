@@ -232,7 +232,7 @@ internal fun ConsumptionCalendarContent(
                                     }
                                     if (entries.isEmpty()) item(key = "empty") {
                                         when {
-                                            dashboard.loading -> EmptyStateBase(title = textResources.getString(R.string.ui_loading_transactions))
+                                            dashboard.loading -> PageLoadingBase(textResources.getString(R.string.ui_loading_transactions))
                                             else -> ConsumptionCalendarEmptyState(onRecord = { onRecordTransaction(selectedDate) })
                                         }
                                     }

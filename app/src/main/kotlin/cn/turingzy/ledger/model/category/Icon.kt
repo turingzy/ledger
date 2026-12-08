@@ -1,6 +1,5 @@
 package cn.turingzy.ledger.model.category
 
-import kotlinx.serialization.Serializable
 
 /**
  * 图标数据模型。
@@ -15,7 +14,6 @@ import kotlinx.serialization.Serializable
  * @property sortOrder 显示排序顺序，数值越小越靠前
  * @property isDeleted 软删除标记，true 表示已被删除
  */
-@Serializable
 data class Icon(
     val id: Long = 0L,
     val keyName: String,

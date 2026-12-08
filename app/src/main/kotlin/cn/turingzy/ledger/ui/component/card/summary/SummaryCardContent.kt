@@ -133,7 +133,7 @@ fun SummaryCardContent(
                         text = leftLabel,
                         fontSize = LedgerStyle.typography.caption.fontSize,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.70f),
+                        color = LedgerStyle.colors.expense,
                         style = TextStyle(
                             shadow = androidx.compose.ui.graphics.Shadow(
                                 color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.70f),
@@ -151,7 +151,7 @@ fun SummaryCardContent(
                         style = TextStyle(
                             fontSize = LedgerStyle.typography.body.fontSize,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.error,
+                            color = LedgerStyle.colors.expense,
                             shadow = androidx.compose.ui.graphics.Shadow(
                                 color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.75f),
                                 offset = androidx.compose.ui.geometry.Offset(0f, 2f),
@@ -170,7 +170,7 @@ fun SummaryCardContent(
                         text = rightLabel,
                         fontSize = LedgerStyle.typography.caption.fontSize,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.70f),
+                        color = LedgerStyle.colors.income,
                         style = TextStyle(
                             shadow = androidx.compose.ui.graphics.Shadow(
                                 color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.70f),
@@ -188,7 +188,7 @@ fun SummaryCardContent(
                         style = TextStyle(
                             fontSize = LedgerStyle.typography.body.fontSize,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.tertiary,
+                            color = LedgerStyle.colors.income,
                             shadow = androidx.compose.ui.graphics.Shadow(
                                 color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.75f),
                                 offset = androidx.compose.ui.geometry.Offset(0f, 2f),

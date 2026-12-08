@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cn.turingzy.ledger.R
+import cn.turingzy.ledger.ui.component.base.PageLoadingBase
 import cn.turingzy.ledger.ui.theme.LedgerStyle
 import kotlin.math.abs
 
@@ -158,4 +159,10 @@ fun SummaryCard(
             }
         }
     }
+}
+
+/** 等待数据时保留汇总卡位置，避免已就绪的内容移动。 */
+@Composable
+internal fun SummaryCardLoading(loadingDescription: String) {
+    PageLoadingBase(loadingDescription, Modifier.height(SummaryCardHeight))
 }

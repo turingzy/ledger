@@ -17,12 +17,6 @@ interface ExchangeRateDao {
     suspend fun rows(): List<ExchangeRateEntity>
 
     /**
-     * 清空汇率表中的所有记录。
-     */
-    @Query("DELETE FROM tb_exchange_rate")
-    suspend fun clear()
-
-    /**
      * 批量插入或替换汇率记录。
      *
      * @param rows 汇率实体列表

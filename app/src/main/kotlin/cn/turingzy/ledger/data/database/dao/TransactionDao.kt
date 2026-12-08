@@ -65,16 +65,10 @@ interface TransactionDao {
     suspend fun updateValuation(id: Long, originalAmount: Long, originalTime: Long, amount: Long?, currency: String?, rate: String?, date: String?, toAmount: Long?, transferRate: String?, snapshots: String)
 
     /**
-     * 查询所有交易记录，供数据备份使用。
+     * 查询所有交易记录，供账单导入查找重复项。
      */
     @Query("SELECT * FROM tb_transaction")
-    suspend fun backupRows(): List<TransactionEntity>
-
-    /**
-     * 清空所有交易记录（通常用于恢复备份前的数据清理）。
-     */
-    @Query("DELETE FROM tb_transaction")
-    suspend fun clearRows()
+    suspend fun getAllTransactionsOnce(): List<TransactionEntity>
 
     /**
      * 插入单个交易记录，主键冲突时替换。
@@ -101,16 +95,6 @@ interface TransactionDao {
      */
     @Query("UPDATE tb_transaction SET is_deleted = 1 WHERE transaction_id = :id")
     suspend fun softDeleteTransaction(id: Long): Int
-
-    /**
-     * 获取指定条数的未删除关联交易记录列表流。
-     *
-     * @param limit 返回记录最大数量，默认为 100
-     * @return 聚合交易记录列表流，按交易时间倒序排列
-     */
-    @Transaction
-    @Query("SELECT * FROM tb_transaction WHERE is_deleted = 0 ORDER BY transaction_time DESC, transaction_id DESC LIMIT :limit")
-    fun getPopulatedTransactions(limit: Int = 100): Flow<List<PopulatedTransaction>>
 
     /**
      * 观察指定 ID 的未删除关联交易记录详情。
@@ -162,4 +146,3 @@ interface TransactionDao {
     @Query("SELECT * FROM tb_transaction WHERE transaction_id = :id AND is_deleted = 0")
     suspend fun getTransactionByIdOnce(id: Long): TransactionEntity?
 }
-

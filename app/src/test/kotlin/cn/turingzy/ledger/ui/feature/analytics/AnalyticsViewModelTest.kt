@@ -103,22 +103,6 @@ class AnalyticsViewModelTest {
         )
 
         coEvery {
-            transactionRepository.getAmountSum(
-                TransactionType.EXPENSE,
-                any(),
-                any(),
-                "CNY",
-            )
-        } returns flowOf(10000L)
-        coEvery {
-            transactionRepository.getAmountSum(
-                TransactionType.INCOME,
-                any(),
-                any(),
-                "CNY",
-            )
-        } returns flowOf(25000L)
-        coEvery {
             transactionRepository.getTransactionsBetween(
                 any(),
                 any(),
@@ -155,7 +139,6 @@ class AnalyticsViewModelTest {
 
     @Test
     fun setTimeScope_updatesScopeAndResetsOffset() = runTest {
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(
             emptyList()
         )
@@ -183,7 +166,6 @@ class AnalyticsViewModelTest {
 
     @Test
     fun setCategoryType_switchesRankingsTarget() = runTest {
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(
             emptyList()
         )
@@ -211,7 +193,6 @@ class AnalyticsViewModelTest {
 
     @Test
     fun selectPeriod_queriesFullCalendarPeriodAndNavigatesFromSelection() = runTest {
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(
             emptyList()
         )
@@ -265,7 +246,6 @@ class AnalyticsViewModelTest {
 
     @Test
     fun selectRange_queriesExactBoundariesAndScopeChangeRestoresCalendarPeriod() = runTest {
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(emptyList())
         viewModel = AnalyticsViewModel(transactionRepository, testDispatcher, currencies)
         val start = LocalDate.of(2024, 2, 27)
@@ -299,7 +279,6 @@ class AnalyticsViewModelTest {
 
     @Test
     fun confirmedCalendarMonth_navigatesByMonthAcrossLeapDay() = runTest {
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(emptyList())
         viewModel = AnalyticsViewModel(transactionRepository, testDispatcher, currencies)
 
@@ -325,7 +304,6 @@ class AnalyticsViewModelTest {
 
     @Test
     fun threeMonthScope_navigatesWholeMonthsAcrossYearBoundary() = runTest {
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(emptyList())
         viewModel = AnalyticsViewModel(transactionRepository, testDispatcher, currencies)
 
@@ -357,11 +335,6 @@ class AnalyticsViewModelTest {
         val januaryEnd = LocalDate.of(2024, 2, 1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
         val februaryStart = LocalDate.of(2024, 2, 1).atStartOfDay(zone).toInstant().toEpochMilli()
         val februaryEnd = LocalDate.of(2024, 3, 1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), "CNY") } returns flowOf(0L)
-        coEvery { transactionRepository.getAmountSum(TransactionType.INCOME, januaryStart, januaryEnd, "CNY") } returns flowOf(20000L)
-        coEvery { transactionRepository.getAmountSum(TransactionType.EXPENSE, januaryStart, januaryEnd, "CNY") } returns flowOf(12000L)
-        coEvery { transactionRepository.getAmountSum(TransactionType.INCOME, februaryStart, februaryEnd, "CNY") } returns flowOf(30000L)
-        coEvery { transactionRepository.getAmountSum(TransactionType.EXPENSE, februaryStart, februaryEnd, "CNY") } returns flowOf(10000L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), "CNY") } returns flowOf(emptyList())
         fun rows(income: Long, expense: Long) = listOf(TransactionType.INCOME to income, TransactionType.EXPENSE to expense).mapIndexed { index, (type, amount) ->
             TransactionDetail(Transaction(id = index.toLong() + 1, type = type, amount = amount, accountId = 1, categoryId = 1, transactionTime = 1),
@@ -457,7 +430,6 @@ class AnalyticsViewModelTest {
             assertEquals(0L, empty.balance)
             assertTrue(empty.rankings.isEmpty())
         }
-        coVerify(exactly = 0) { transactionRepository.getAmountSum(any(), any(), any(), "CNY") }
     }
 
     @Test
@@ -495,7 +467,6 @@ class AnalyticsViewModelTest {
 
     @Test
     fun currencySwitchUpdatesCurrentPeriodComparisonAndAllTimeQueries() = runTest {
-        coEvery { transactionRepository.getAmountSum(any(), any(), any(), any()) } returns flowOf(0L)
         coEvery { transactionRepository.getTransactionsBetween(any(), any(), any()) } returns flowOf(emptyList())
         viewModel = AnalyticsViewModel(transactionRepository, testDispatcher, currencies)
         viewModel.uiState.test {

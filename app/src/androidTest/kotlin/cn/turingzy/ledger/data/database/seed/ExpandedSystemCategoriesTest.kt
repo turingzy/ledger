@@ -19,7 +19,7 @@ class ExpandedSystemCategoriesTest {
         try {
             coroutineScope { DefaultDatabaseSeeder.seedInitialData(database, this) }
 
-            val categories = database.categoryDao().backupRows()
+            val categories = database.categoryDao().getAllCategoriesOnce()
             assertEquals(23, categories.count { it.type == CategoryType.EXPENSE })
             assertEquals(19, categories.count { it.type == CategoryType.INCOME })
             assertEquals(1, categories.count { it.type == CategoryType.TRANSFER })

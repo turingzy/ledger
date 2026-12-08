@@ -22,12 +22,15 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import cn.turingzy.ledger.ui.component.base.IconButtonBase
+import cn.turingzy.ledger.ui.component.base.keepSheetAnchorDuringIme
+import cn.turingzy.ledger.ui.component.card.summary.TopBarIconButton
+import cn.turingzy.ledger.ui.interaction.rememberUiAction
 import cn.turingzy.ledger.ui.feature.wallet.sheet.WalletAddAccountSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -82,13 +85,20 @@ internal fun RecordAccountSheet(
     val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     var addingAccount by rememberSaveable { mutableStateOf(false) }
     val addAction: @Composable () -> Unit = {
-        IconButtonBase(MaterialSymbols.Add, stringResource(R.string.ui_add_account), { addingAccount = true })
+        TopBarIconButton(
+            imageVector = MaterialSymbols.Add,
+            contentDescription = stringResource(R.string.ui_add_account),
+            onClick = rememberUiAction({ addingAccount = true }),
+            modifier = Modifier.minimumInteractiveComponentSize(),
+            contentColor = LedgerStyle.colors.textSecondary,
+        )
     }
     ModalBottomSheetBase(
         onDismissRequest = onDismiss,
         contentHandlesInsets = true,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        dragHandle = null,
+        // 上层新增表单消化键盘边距，当前选择器按原窗口高度定位。
+        modifier = Modifier.keepSheetAnchorDuringIme(),
     ) {
         Column(Modifier.height(height).testTag("recordAccountDrawer").navigationBarsPadding()) {
             if (header != null) header(addAction)

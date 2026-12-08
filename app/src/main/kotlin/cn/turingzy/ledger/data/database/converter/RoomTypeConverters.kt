@@ -2,7 +2,6 @@ package cn.turingzy.ledger.data.database.converter
 
 import androidx.room.TypeConverter
 import cn.turingzy.ledger.model.account.AccountType
-import cn.turingzy.ledger.model.backup.BackupProviderType
 import cn.turingzy.ledger.model.category.CategoryType
 import cn.turingzy.ledger.model.transaction.TransactionType
 
@@ -51,18 +50,5 @@ class RoomTypeConverters {
     @TypeConverter
     fun stringToAccountType(value: String?): AccountType? =
         value?.let { runCatching { AccountType.valueOf(it) }.getOrNull() }
-
-    /**
-     * 将 [BackupProviderType] 枚举转换为字符串。
-     */
-    @TypeConverter
-    fun backupProviderTypeToString(type: BackupProviderType?): String? = type?.name
-
-    /**
-     * 将字符串反序列化为 [BackupProviderType] 枚举。
-     */
-    @TypeConverter
-    fun stringToBackupProviderType(value: String?): BackupProviderType? =
-        value?.let { runCatching { BackupProviderType.valueOf(it) }.getOrNull() }
 }
 

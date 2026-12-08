@@ -1,5 +1,97 @@
 <resources>
-    <string name="app_name">Ledger</string>
-    <string name="ui_scroll_to_top">回到顶部</string>
-    <string name="calendar_empty_supporting">休息一下，这是个省钱的日子</string>
+  <!-- App name and bottom navigation -->
+  <string name="app_name">Ledger</string>
+  <string name="ui_bill">账本</string>
+  <string name="ui_wallet">钱包</string>
+  <string name="ui_analytics">统计</string>
+  <string name="ui_settings">设置</string>
+  <string name="ui_record_transaction">记一笔</string>
+  <string name="ui_open_navigation_menu">打开导航菜单</string>
+  <string name="ui_close_navigation_menu">收起导航菜单</string>
+  <string name="ui_move_navigation_menu_left">将导航收起到左侧</string>
+  <string name="ui_move_navigation_menu_right">将导航收起到右侧</string>
+  <string name="ui_show_navigation_tabs">恢复横排导航</string>
+
+  <!-- Common actions and states -->
+  <string name="ui_back">返回</string>
+  <string name="ui_scroll_to_top">回到顶部</string>
+  <string name="ui_cancel">取消</string>
+  <string name="ui_confirm">确认</string>
+  <string name="ui_ok">确定</string>
+  <string name="bill_delete_action">删除</string>
+  <string name="ui_retry">重试</string>
+  <string name="ui_expanded">已展开</string>
+  <string name="ui_collapsed">已折叠</string>
+  <string name="ui_selected">已选择</string>
+  <string name="ui_all">全部</string>
+  <string name="ui_operation_failed_please_try_again">操作失败，请重试</string>
+  <string name="ui_no_matching_options">未找到匹配选项</string>
+  <string name="ui_clear_search">清空搜索</string>
+  <string name="ui_close_named_sheet">关闭%1$s</string>
+
+  <!-- Dates and periods -->
+  <string name="ui_mon">一</string>
+  <string name="ui_tue">二</string>
+  <string name="ui_wed">三</string>
+  <string name="ui_thu">周四</string>
+  <string name="ui_fri">五</string>
+  <string name="ui_sat">六</string>
+  <string name="ui_sun">周日</string>
+  <string name="ui_mon_2">周一</string>
+  <string name="ui_tue_2">周二</string>
+  <string name="ui_wed_2">周三</string>
+  <string name="ui_thu_2">四</string>
+  <string name="ui_fri_2">周五</string>
+  <string name="ui_sat_2">周六</string>
+  <string name="ui_sun_2">日</string>
+  <string name="ui_hour">小时</string>
+  <string name="ui_minute">分钟</string>
+  <string name="ui_week">周</string>
+  <string name="ui_month">月</string>
+  <string name="ui_year">年</string>
+  <string name="ui_this_week">（本周）</string>
+  <string name="ui_select_month">选择月份</string>
+  <string name="ui_select_year">选择年份</string>
+  <string name="ui_previous_period">上一周期</string>
+  <string name="ui_next_period">下一周期</string>
+  <string name="ui_start_date">开始日期</string>
+  <string name="ui_end_date">结束日期</string>
+  <string name="ui_close_date_picker">关闭日期选择</string>
+
+  <!-- Accounts, transactions, and amounts -->
+  <string name="ui_account">账户</string>
+  <string name="ui_select_account">选择账户</string>
+  <string name="ui_close_account_picker">关闭账户选择</string>
+  <string name="ui_add_account">添加账户</string>
+  <string name="ui_no_accounts">暂无账户</string>
+  <string name="ui_category">分类</string>
+  <string name="ui_amount">金额</string>
+  <string name="ui_note">备注</string>
+  <string name="ui_expense">支出</string>
+  <string name="ui_income">收入</string>
+  <string name="ui_transfer">转账</string>
+  <string name="ui_balance">结余</string>
+  <string name="ui_total_expenses">总支出</string>
+  <string name="ui_total_income">总收入</string>
+  <string name="ui_enter_a_valid_amount">请输入有效金额</string>
+  <string name="ui_loading_transactions">正在加载账单</string>
+  <string name="ui_no_transactions">暂无交易记录</string>
+  <string name="ui_missing_exchange_rate_summary">缺少汇率，暂时无法汇总金额。</string>
+  <string name="ui_checking_exchange_rates">正在查询汇率</string>
+  <string name="ui_search_currencies">搜索币种</string>
+  <string name="business_deleted">已删除</string>
+  <string name="business_uncategorized">未分类</string>
+  <string name="business_unavailable_account">目标账户不可用</string>
+  <string name="business_received_amount">到账 %1$s</string>
+
+  <!-- Summary cards and card designs -->
+  <string name="ui_show_amounts">显示卡片金额</string>
+  <string name="ui_hide_amounts">隐藏卡片金额</string>
+  <string name="ui_card_settings">打开卡片设置</string>
+  <string name="ui_close_card_settings">关闭卡片设置</string>
+  <string name="ui_change_card_image">更换背景</string>
+  <string name="ui_card_iridescent">流光钛金</string>
+  <string name="ui_card_pearl_dark">深海珠光</string>
+  <string name="ui_no_cards">暂无卡片</string>
+  <string name="ui_new_card_design">新增卡面</string>
 </resources>

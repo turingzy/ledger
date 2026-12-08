@@ -1,11 +1,10 @@
 package cn.turingzy.ledger.model.transfer
 
-import kotlinx.serialization.Serializable
 
 /**
  * 账单导入解析规则数据模型。
  *
- * 对应数据库持久化存储与备份结构，包含列映射策略及默认分类配置。
+ * 保存列映射策略及默认分类配置。
  *
  * @property id 规则唯一标识，自增主键
  * @property name 规则显示名称
@@ -14,7 +13,6 @@ import kotlinx.serialization.Serializable
  * @property isSystem 是否为系统预置规则
  * @property isDeleted 软删除标记，true 表示已被删除
  */
-@Serializable
 data class ParseRule(
     val id: Long = 0L,
     val name: String,

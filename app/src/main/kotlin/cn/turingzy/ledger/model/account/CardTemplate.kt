@@ -1,6 +1,5 @@
 package cn.turingzy.ledger.model.account
 
-import kotlinx.serialization.Serializable
 
 /**
  * 卡片外观模板数据模型。
@@ -14,7 +13,6 @@ import kotlinx.serialization.Serializable
  * @property isSystem 是否为系统内置模板
  * @property isDeleted 软删除标记，true 表示已被删除
  */
-@Serializable
 data class CardTemplate(
     val id: Long = 0L,
     val name: String,

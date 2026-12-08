@@ -1,0 +1,42 @@
+<resources>
+  <!-- Wallet summary and account list -->
+  <string name="ui_total_assets">总资产</string>
+  <string name="ui_loading_wallet_summary">正在加载钱包汇总</string>
+  <string name="ui_debit_card">储蓄卡</string>
+  <string name="ui_credit_card">信用卡</string>
+  <string name="ui_digital_wallet">数字钱包</string>
+  <string name="wallet_account_unavailable">账户已不可用</string>
+
+  <!-- Account form and card face -->
+  <string name="ui_account_name">账户名称</string>
+  <string name="ui_salary_account">工资卡</string>
+  <string name="ui_account_type">账户类型</string>
+  <string name="ui_currency">币种</string>
+  <string name="ui_include_in_total_assets">计入总资产</string>
+  <string name="ui_yes">是</string>
+  <string name="ui_no">否</string>
+  <string name="ui_opening_balance">初始余额</string>
+  <string name="wallet_card_number">卡号</string>
+  <string name="wallet_invalid_card_number">请输入 13 至 19 位卡号</string>
+  <string name="wallet_invalid_account_name">账户名称须为 1 至 10 个字符</string>
+  <string name="ui_card_design">卡面</string>
+  <string name="ui_select_card_design">选择卡面</string>
+  <string name="ui_apply_card_design">应用卡面</string>
+  <string name="ui_save_account">保存账户</string>
+  <string name="wallet_account_save_failed">账户保存失败，请重试</string>
+
+  <!-- Account details and activity -->
+  <string name="wallet_account_details">账户详情</string>
+  <string name="wallet_account_balance">余额</string>
+  <string name="wallet_account_excluded_from_total">此账户不计入总资产</string>
+  <string name="wallet_show_card_number">显示卡号</string>
+  <string name="wallet_hide_card_number">隐藏卡号</string>
+  <string name="wallet_copy_card_number">复制卡号</string>
+  <string name="wallet_card_number_copied">卡号已复制</string>
+  <string name="wallet_copy">复制</string>
+  <string name="wallet_balance_chart">余额走势</string>
+  <string name="wallet_no_balance_points">暂无余额数据</string>
+  <string name="wallet_account_transactions">交易流水</string>
+  <string name="ui_delete_account">删除账户</string>
+  <string name="wallet_delete_account_confirmation">删除“%1$s”？历史交易仍会保留。</string>
+</resources>

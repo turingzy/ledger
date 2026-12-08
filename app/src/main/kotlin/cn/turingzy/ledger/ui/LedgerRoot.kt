@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.LocaleList
 import android.view.ContextThemeWrapper
 import android.view.Window
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,6 @@ import cn.turingzy.ledger.model.settings.AppPreferences
 import cn.turingzy.ledger.model.settings.GeneralOptions
 import cn.turingzy.ledger.model.settings.WalletAccountPreferences
 import cn.turingzy.ledger.ui.component.base.ActionButtonBase
-import cn.turingzy.ledger.ui.component.base.LoadingSpinnerBase
 import cn.turingzy.ledger.ui.component.base.StatusMessageBase
 import cn.turingzy.ledger.ui.component.biz.LocalCurrencyBiz
 import cn.turingzy.ledger.ui.component.biz.LocalWalletAccountPreferences
@@ -108,11 +108,18 @@ internal fun LedgerRoot(window: Window, viewModel: AppStateViewModel = hiltViewM
                             },
                             onConfirm = viewModel::completeSetup,
                         )
-                        else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            if (message == null) LoadingSpinnerBase()
-                            else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                StatusMessageBase(message.orEmpty(), color = MaterialTheme.colorScheme.error)
-                                ActionButtonBase(onClick = viewModel::retryInitialization) { Text(stringResource(R.string.ui_retry)) }
+                        else -> {
+                            // 先读取偏好再进入账本，加载反馈由首个页面负责。
+                            Box(
+                                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                message?.let { error ->
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        StatusMessageBase(error, color = MaterialTheme.colorScheme.error)
+                                        ActionButtonBase(onClick = viewModel::retryInitialization) { Text(stringResource(R.string.ui_retry)) }
+                                    }
+                                }
                             }
                         }
                     }

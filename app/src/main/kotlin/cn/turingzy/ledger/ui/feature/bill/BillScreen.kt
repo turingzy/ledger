@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import cn.turingzy.ledger.ui.component.navigation.LocalBottomBarContentPadding
 import cn.turingzy.ledger.ui.component.base.PageFrameBase
 import cn.turingzy.ledger.ui.component.base.PrimaryPageHeaderBase
-import cn.turingzy.ledger.ui.component.base.EmptyStateBase
 import cn.turingzy.ledger.ui.component.base.CenteredEmptyStateBase
 import cn.turingzy.ledger.ui.component.biz.TransactionRowBiz
 import cn.turingzy.ledger.ui.component.biz.MissingExchangeRateNoticeBiz
@@ -55,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.component.card.bank.BankCardAspectRatio
 import cn.turingzy.ledger.ui.component.card.summary.TopBarIconButton
+import cn.turingzy.ledger.ui.component.card.summary.SummaryCardLoading
 import cn.turingzy.ledger.ui.component.card.summary.LocalSummaryAmountsObscured
 import cn.turingzy.ledger.ui.component.biz.categoryGlyphBiz
 import cn.turingzy.ledger.model.transaction.TransactionDetail
@@ -227,30 +227,28 @@ fun BillContent(
                                 onClick = rememberUiAction(onOpenSearch, UiInteractionKind.Navigation),
                             )
                         }
-                        if (periodState != null) {
-                            if (periodState.amountsAvailable) {
-                                SummaryHeroBanner(
-                                    cardMonthDisplay = periodState.cardMonthDisplay,
-                                    balance = periodState.monthBalance,
-                                    expense = periodState.monthExpense,
-                                    income = periodState.monthIncome,
-                                    currency = periodState.currency,
-                                    amountPeriodKey = Triple(periodState.filterType, start, end),
-                                    background = cardBackground,
-                                    settingsEnabled = cardSettingsEnabled,
-                                    onBackgroundSelected = onCardBackgroundSelected,
-                                )
-                            } else {
-                                MissingExchangeRateNoticeBiz()
-                            }
+                        if (periodState == null) {
+                            SummaryCardLoading(stringResource(R.string.ui_loading_transactions))
+                        } else if (periodState.amountsAvailable) {
+                            SummaryHeroBanner(
+                                cardMonthDisplay = periodState.cardMonthDisplay,
+                                balance = periodState.monthBalance,
+                                expense = periodState.monthExpense,
+                                income = periodState.monthIncome,
+                                currency = periodState.currency,
+                                amountPeriodKey = Triple(periodState.filterType, start, end),
+                                background = cardBackground,
+                                settingsEnabled = cardSettingsEnabled,
+                                onBackgroundSelected = onCardBackgroundSelected,
+                            )
+                        } else {
+                            MissingExchangeRateNoticeBiz()
                         }
                     }
                 }
 
                 when {
-                    periodState == null -> item(key = "loading") {
-                        BillListStatus(textResources.getString(cn.turingzy.ledger.R.string.ui_loading_transactions))
-                    }
+                    periodState == null -> Unit
                     periodState.dayGroups.isEmpty() -> item(key = "empty_placeholder") {
                         val message = when (periodState.filterType) {
                             DateFilterType.WEEK -> R.string.ui_no_data_this_week
@@ -293,17 +291,6 @@ fun BillContent(
         )
     }
 
-}
-
-/** 在交易列表的内容区展示加载或空状态提示。 */
-@Composable
-internal fun BillListStatus(message: String) {
-    EmptyStateBase(
-        title = message,
-        contentPadding = PaddingValues(vertical = LedgerStyle.spacing.block * 2),
-        titleStyle = LedgerStyle.typography.bodyMedium,
-        titleColor = LedgerStyle.colors.textSupporting,
-    )
 }
 
 /**

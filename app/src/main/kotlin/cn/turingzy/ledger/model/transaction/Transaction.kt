@@ -28,7 +28,6 @@ import kotlinx.serialization.Serializable
  * @property transferRate 转账汇率（转出币种兑转入币种的汇率），用于跨币种转账
  * @property currencySnapshots 交易发生时的多币种换算历史快照列表
  */
-@Serializable
 data class Transaction(
     val id: Long = 0L,
     val type: TransactionType,
@@ -60,7 +59,6 @@ data class Transaction(
  * @property toAccount 转账目标账户，非转账场景为 null
  * @property category 关联的分类及其图标信息
  */
-@Serializable
 data class TransactionDetail(
     val transaction: Transaction,
     val account: Account?,

@@ -84,7 +84,7 @@ private fun SupportSQLiteDatabase.seedCommonCategories(
     }
 }
 
-/** 按稳定键查找系统图标，避免与用户或备份中的图标主键冲突。 */
+/** 按稳定键查找系统图标，避免与现有图标主键冲突。 */
 private fun SupportSQLiteDatabase.insertSystemCategoryIcon(name: String, symbol: String, order: Int): String {
     val key = "ic_category_$symbol"
     execSQL(
