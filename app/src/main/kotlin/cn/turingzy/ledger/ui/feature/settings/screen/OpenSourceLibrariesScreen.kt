@@ -20,7 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import cn.turingzy.ledger.R
 import cn.turingzy.ledger.ui.component.MaterialSymbols
 
 /**
@@ -31,17 +33,19 @@ import cn.turingzy.ledger.ui.component.MaterialSymbols
  */
 private data class OpenSourceLibrary(val name: String, val url: String)
 
-/** 应用所依赖的核心开源库与组件列表。 */
+/** Release 运行时开源库及随 APK 分发的第三方组件。AndroidX 公共条目覆盖未单列的传递依赖。 */
 private val openSourceLibraries = listOf(
     OpenSourceLibrary("Kotlin", "https://github.com/JetBrains/kotlin"),
     OpenSourceLibrary("Jetpack Compose", "https://developer.android.com/jetpack/androidx/releases/compose"),
     OpenSourceLibrary("Material 3", "https://developer.android.com/jetpack/androidx/releases/compose-material3"),
+    OpenSourceLibrary("AndroidX", "https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt"),
     OpenSourceLibrary("AndroidX Core", "https://developer.android.com/jetpack/androidx/releases/core"),
     OpenSourceLibrary("AndroidX Palette", "https://developer.android.com/jetpack/androidx/releases/palette"),
     OpenSourceLibrary("AndroidX Activity", "https://developer.android.com/jetpack/androidx/releases/activity"),
     OpenSourceLibrary("AndroidX Lifecycle", "https://developer.android.com/jetpack/androidx/releases/lifecycle"),
     OpenSourceLibrary("Navigation Compose", "https://developer.android.com/jetpack/androidx/releases/navigation"),
     OpenSourceLibrary("Dagger / Hilt", "https://github.com/google/dagger"),
+    OpenSourceLibrary("Jakarta Dependency Injection", "https://jakarta.ee/specifications/dependency-injection/2.0/"),
     OpenSourceLibrary("AndroidX Hilt Navigation Compose", "https://developer.android.com/jetpack/androidx/releases/hilt"),
     OpenSourceLibrary("Room", "https://developer.android.com/jetpack/androidx/releases/room"),
     OpenSourceLibrary("DataStore", "https://developer.android.com/jetpack/androidx/releases/datastore"),
@@ -62,10 +66,9 @@ private val openSourceLibraries = listOf(
  */
 @Composable
 internal fun OpenSourceLibrariesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val textResources = androidx.compose.ui.platform.LocalContext.current.resources
     val uriHandler = LocalUriHandler.current
     SettingsSubpageScaffold(
-        title = textResources.getString(cn.turingzy.ledger.R.string.ui_open_source_licenses),
+        title = stringResource(R.string.ui_open_source_licenses),
         onBack = onBack,
         modifier = modifier,
     ) {

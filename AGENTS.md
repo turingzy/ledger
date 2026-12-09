@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository.
 
 ## Project Overview
 
-Ledger is a local-first Android finance app built with Kotlin, Jetpack Compose, Room, Preferences DataStore, and Hilt. `:app` is the only application module. Build conventions live in `build-logic/` and dependency versions in `gradle/libs.versions.toml`. Gradle uses the daemon JVM configured in `gradle/gradle-daemon-jvm.properties`. The Android application convention sets Java source and target compatibility to 17.
+Ledger is a local-first Android finance app built with Kotlin, Jetpack Compose, Room, Preferences DataStore, and Hilt. `:app` is the only application module. Android build configuration lives in `app/build.gradle.kts`, and dependency and plugin versions live in `gradle/libs.versions.toml`. Gradle uses the daemon JVM configured in `gradle/gradle-daemon-jvm.properties`. The app sets Java source and target compatibility to 17.
 
 ## Local Validation
 

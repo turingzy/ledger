@@ -37,12 +37,6 @@ turbine = "1.2.0"
 mockk = "1.13.16"
 
 [libraries]
-# Build Logic Gradle Plugins
-android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
-kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
-ksp-gradlePlugin = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
-hilt-gradlePlugin = { group = "com.google.dagger", name = "hilt-android-gradle-plugin", version.ref = "hilt" }
-
 # AndroidX Core & Lifecycle
 androidx-palette = { group = "androidx.palette", name = "palette", version.ref = "palette" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -91,17 +85,7 @@ mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-android-library = { id = "com.android.library", version.ref = "agp" }
-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
-
-# Project Convention Plugins
-ledger-android-application = { id = "ledger.android.application" }
-ledger-android-library = { id = "ledger.android.library" }
-ledger-android-compose = { id = "ledger.android.compose" }
-ledger-android-room = { id = "ledger.android.room" }
-ledger-android-hilt = { id = "ledger.android.hilt" }
-ledger-jvm-library = { id = "ledger.jvm.library" }

@@ -127,7 +127,7 @@ fun AboutScreen(
             updateState = updateState,
             latestVersion = latestVersion,
             onOpenSourceClick = onOpenSourceClick,
-            onLicenseClick = { uriHandler.openUri("https://github.com/turingzy/ledger?tab=MIT-1-ov-file") },
+            onLicenseClick = { uriHandler.openUri("https://github.com/turingzy/ledger/blob/main/LICENSE") },
             onSourceClick = { uriHandler.openUri("https://github.com/turingzy/ledger") },
             onCheckUpdate = {
                 if (updateState == UpdateCheckState.AVAILABLE) uriHandler.openUri("https://github.com/turingzy/ledger/releases/latest")
